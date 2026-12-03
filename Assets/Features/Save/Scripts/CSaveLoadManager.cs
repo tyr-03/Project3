@@ -1,0 +1,96 @@
+using Cysharp.Threading.Tasks;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Playables;
+
+public class CSaveLoadManager : MonoBehaviour 
+{
+    //타이틀 씬에서 생성
+
+    private static CSaveLoadManager _instance; 
+
+    public static CSaveLoadManager Instance => _instance;
+     
+    private void Awake()
+    {
+        if(_instance != null && _instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        _instance = this;
+
+        DontDestroyOnLoad(gameObject);   
+    }
+
+    private void OnDestroy()
+    {
+        if (_instance != null)
+        {
+            _instance = null; 
+        }
+    }
+     
+    public void RefreshData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> data) 
+        where TGameData : class where TSaveData : class
+    {
+        data.RefreshData();
+    }
+    public void SaveData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
+        where TGameData : class where TSaveData : class
+    {  
+          
+        if(string.IsNullOrWhiteSpace(SaveData.Name))
+        {
+            Debug.Log($"{SaveData.Name}의 이름 다시 확인");
+            return;
+        }
+
+        string json = JsonUtility.ToJson(SaveData, true);
+
+        string path = Path.Combine(Application.persistentDataPath, SaveData.Name+".json"); 
+
+        File.WriteAllText(path, json);
+
+        Debug.Log("저장완료");
+
+    }
+     
+    public void LoadData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
+        where TGameData : class where TSaveData : class
+    {
+        if(!SearchingFile(SaveData))
+        {
+            Debug.Log($"{SaveData}파일이 없습니다");
+
+            string empty = Path.Combine(Application.persistentDataPath, SaveData.Name + ".json");
+
+            File.Create(empty);
+
+            Debug.Log($"파일 생성 완료"); 
+            return;
+        }
+
+        string path = Path.Combine(Application.persistentDataPath, SaveData.Name + ".json");
+
+        string read = File.ReadAllText(path);
+
+        JsonUtility.FromJsonOverwrite(read, SaveData);
+
+        Debug.Log("로드 완료");
+        Debug.Log($"로드 데이터{read}");
+    }
+
+    private bool SearchingFile<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
+        where TGameData : class where TSaveData : class
+    {
+        string path = Path.Combine(Application.persistentDataPath, SaveData.Name + ".json");
+         
+        return File.Exists(path);
+         
+    } 
+}
+
