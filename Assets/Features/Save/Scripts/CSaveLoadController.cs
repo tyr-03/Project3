@@ -6,9 +6,9 @@ using UnityEngine.Playables;
 
 public class CSaveLoadController : MonoBehaviour
 {
-    //메인 씬에서 직접 참조
+    //메인 씬에서 직접 참조하여 사용
 
-    [SerializeField] private CTestPlayer player;
+    [SerializeField] private CTestPlayer _player;
 
     #region 내부 변수
     private CPlayerData _playerData = new CPlayerData();
@@ -16,12 +16,10 @@ public class CSaveLoadController : MonoBehaviour
     #endregion
      
     private void Start()
-    {
-        CSaveLoadManager.Instance.LoadData(_playerData);
-        _playerData.InjectReference(player);
-        _playerData.InjectData(_playerData);
+    { 
+        InitData(_playerData, _player, _playerData);
     }
-      
+     
     private void OnApplicationPause(bool pause)
     {
         if(!_firstPauseReturn)
@@ -35,5 +33,13 @@ public class CSaveLoadController : MonoBehaviour
     { 
         CSaveLoadManager.Instance.SaveData(_playerData); 
     }
-    
+
+    private void InitData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> data, TGameData gamedata, TSaveData savedata)
+       where TGameData : class where TSaveData : class
+    {
+        CSaveLoadManager.Instance.LoadData(data);
+        data.InjectReference(gamedata);
+        data.InjectData(savedata); 
+    }
+
 }
