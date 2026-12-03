@@ -26,6 +26,13 @@ public class CCompanionInventory
     public List<OwnedCompanion> owned = new List<OwnedCompanion>();
     #endregion
 
+    #region 이벤트
+    /// <summary>
+    /// 보유 목록이 바뀔 때 호출 (동료 획득 등). UI 갱신과 저장 요청에 사용
+    /// </summary>
+    public event Action OnChanged;
+    #endregion
+
     #region 커스텀 (public)
     public bool Has(string id) => Get(id) != null;
 
@@ -61,6 +68,7 @@ public class CCompanionInventory
         }
 
         owned.Add(new OwnedCompanion(data));
+        OnChanged?.Invoke();
 
         return CompanionAddResult.New;
     }
