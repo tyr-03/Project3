@@ -9,7 +9,7 @@ public class CTestPlayer : MonoBehaviour
 {
     private float _gold;
      
-    public float gold => _gold;
+    public float Gold => _gold;
  
     public void GetData(CPlayerData data)
     {

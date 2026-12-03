@@ -29,14 +29,10 @@ public abstract class CDataStorage<TGameData, TSaveData>
 [Serializable]
 public class CPlayerData : CDataStorage<CTestPlayer, CPlayerData>
 {
-    [SerializeField] private float gold;
+    [SerializeField] private float _gold;
 
     //Test
-    public float Gold
-    {
-        get { return gold; }
-        set { gold = value; }
-    }
+    public float Gold => _gold; 
 
     public CPlayerData()
     {
@@ -55,7 +51,7 @@ public class CPlayerData : CDataStorage<CTestPlayer, CPlayerData>
             return;
         }
 
-        gold = _data.gold;
+        _gold = _data.Gold;
     }
 
     public override void InjectData(CPlayerData data)

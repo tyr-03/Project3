@@ -34,10 +34,10 @@ public class CSaveLoadManager : MonoBehaviour
         }
     }
      
-    public void RefreshData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> data) 
+    public void RefreshData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
         where TGameData : class where TSaveData : class
     {
-        data.RefreshData();
+        SaveData.RefreshData();
     }
     public void SaveData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
         where TGameData : class where TSaveData : class
