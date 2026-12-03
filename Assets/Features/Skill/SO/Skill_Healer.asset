@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a43e0f8b43272a145b024eb14354869f, type: 3}
+  m_Name: Skill_Healer
+  m_EditorClassIdentifier: 
+  _skillId: skill_healer_01
+  displayName: "\uD790"
+  description: "\uC77C\uC815\uB7C9\uC758 \uCCB4\uB825\uC744 \uD68C\uBCF5\uC2DC\uD0A8\uB2E4."
+  cooldown: 10
+  duration: 0
+  value: 0
+  range: 0
+  starUnlocks:
+  - star: 0
+    effect: 0
+    value: 10
+    description: "\uC77C\uBC18\uC801\uC778 \uCCB4\uB825 \uD68C\uBCF5"
+  - star: 2
+    effect: 1
+    value: 0
+    description: "\uB514\uBC84\uD504 \uD6A8\uACFC \uC81C\uAC70"
+  - star: 3
+    effect: 2
+    value: 0
+    description: "\uC274\uB4DC \uC0DD\uC131"
+  - star: 4
+    effect: 3
+    value: 0
+    description: "\uCD08\uACFC\uB41C \uD790\uB7C9 \uC274\uB4DC\uB85C \uC804\uD658"
+  - star: 5
+    effect: 4
+    value: 1
+    description: "\uB3D9\uB8CC 1\uBA85 \uBD80\uD65C"
