@@ -1,16 +1,11 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-public class IDamageable : MonoBehaviour
+/// <summary>
+/// 데미지 받을 대상에 대한 정보 입력
+/// </summary>
+public interface IDamageable
 {
-    void Start()
-    {
-        
-    }
-
-    void Update()
-    {
-        
-    }
+    bool IsAlive { get; }
+    Transform Transform { get; }
+    void ApplyDamage(in DamageContext context);
 }

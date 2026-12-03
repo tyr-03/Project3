@@ -1,16 +1,9 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+using System;
 
-public class EDamageSourceType : MonoBehaviour
+public enum EDamageSourceType
 {
-    void Start()
-    {
-        
-    }
-
-    void Update()
-    {
-        
-    }
+    Bullet,
+    ActiveSkill,
+    AreaDot,
+    EnemyAttack
 }
