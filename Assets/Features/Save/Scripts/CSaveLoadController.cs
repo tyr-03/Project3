@@ -8,7 +8,7 @@ public class CSaveLoadController : MonoBehaviour
 {
     //메인 씬에서 직접 참조하여 사용
 
-    [SerializeField] private CTestPlayer _player;
+    [SerializeField] private CPlayerStat _player;
 
     #region 내부 변수
     private CPlayerData _playerData = new CPlayerData();
@@ -25,8 +25,7 @@ public class CSaveLoadController : MonoBehaviour
 
         InitData(_playerData, _player, _playerData);
     }
-
-   
+     
     private void OnApplicationPause(bool pause)
     {
         if(!_firstPauseReturn)

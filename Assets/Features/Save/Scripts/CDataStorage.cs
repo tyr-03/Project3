@@ -8,14 +8,14 @@ public abstract class CDataStorage<TGameData, TSaveData>
 {
     //저장될 이름
     protected string _name;
-    protected TGameData _data;
+    protected TGameData _gameData;
 
     public string Name => _name;
-    public TGameData Data => _data;
+    public TGameData GameData => _gameData;
      
     public void InjectReference(TGameData data)
     {
-        _data = data;
+        _gameData = data;
     }
     public void InitializeData()
     {
@@ -38,13 +38,12 @@ public abstract class CDataStorage<TGameData, TSaveData>
 }
 
 [Serializable]
-public class CPlayerData : CDataStorage<CTestPlayer, CPlayerData>
-{
-    //Test Field
-    [SerializeField] private float _gold;
+public class CPlayerData : CDataStorage<CPlayerStat, CPlayerData>
+{ 
+    [SerializeField] private CombatStatData _statData = new CombatStatData();
      
-    public float Gold => _gold; 
-
+    public CombatStatData StatData => _statData;
+     
     public CPlayerData()
     {
         InitData();
@@ -57,17 +56,16 @@ public class CPlayerData : CDataStorage<CTestPlayer, CPlayerData>
 
     public override void RefreshData()
     {
-        if (_data == null)
+        if (_gameData == null)
         {
             return;
         }
-
-        _gold = _data.Gold;
+        _statData = _gameData.FinalStat; 
     }
     
     public override void InjectData(CPlayerData data)
     {
-        _data.ApplyData(data);
+        //_data.ApplyData(data);
     }
 }
  
