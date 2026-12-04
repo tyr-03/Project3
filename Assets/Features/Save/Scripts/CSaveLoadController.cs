@@ -14,12 +14,19 @@ public class CSaveLoadController : MonoBehaviour
     private CPlayerData _playerData = new CPlayerData();
     private bool _firstPauseReturn = false;
     #endregion
-     
+ 
     private void Start()
     { 
+        if(_player == null)
+        {
+            Debug.Log("인스펙터가 비어있다");
+            return;
+        }
+
         InitData(_playerData, _player, _playerData);
     }
-     
+
+   
     private void OnApplicationPause(bool pause)
     {
         if(!_firstPauseReturn)
