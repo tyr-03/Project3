@@ -5,13 +5,13 @@ using Unity.VisualScripting;
 using UnityEngine;
 
 [Serializable]
-public class CTestPlayer : MonoBehaviour
+public class CTestPlayer : MonoBehaviour , ISaveData<CPlayerData>
 {
     private float _gold;
      
     public float Gold => _gold;
  
-    public void GetData(CPlayerData data)
+    public void ApplyData(CPlayerData data)
     {
         _gold = data.Gold;
     }  
