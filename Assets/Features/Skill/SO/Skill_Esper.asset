@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a43e0f8b43272a145b024eb14354869f, type: 3}
+  m_Name: Skill_Esper
+  m_EditorClassIdentifier: 
+  _skillId: skill_esper_01
+  displayName: "\uC5D0\uC2A4\uD37C \uC2A4\uD0AC"
+  description: "\uC801\uC5D0\uAC8C \uCD08\uC778\uC801\uC778 \uB2A5\uB825\uC744 \uBC1C\uC0AC\uD55C\uB2E4."
+  cooldown: 10
+  duration: 0
+  value: 0
+  range: 0
+  starUnlocks:
+  - star: 0
+    effect: 5
+    value: 0
+    description: 
+  - star: 2
+    effect: 6
+    value: 0
+    description: 
+  - star: 3
+    effect: 7
+    value: 0
+    description: 
+  - star: 4
+    effect: 8
+    value: 0
+    description: 
+  - star: 5
+    effect: 8
+    value: 0
+    description: 
