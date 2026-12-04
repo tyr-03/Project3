@@ -12,12 +12,12 @@ public class CSaveLoadControllerTest<TGameData, TSaveData> : MonoBehaviour
     [SerializeField] private TGameData _gameData;
 
     #region 내부 변수
-    private TSaveData _saveData = new();
+    protected TSaveData _saveData = new();
     private bool _firstPauseReturn = false;
     #endregion
 
 
-    private void Start()
+    protected virtual void Start()
     {
         if (_gameData == null)
         {

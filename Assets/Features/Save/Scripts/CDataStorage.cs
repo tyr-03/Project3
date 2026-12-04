@@ -31,7 +31,7 @@ public abstract class CDataStorage<TGameData, TSaveData>
     public abstract void RefreshData();  
    
      
-    public virtual void InjectData(TSaveData data)
+    public virtual void InjectData()
     {
          
     }
@@ -40,6 +40,7 @@ public abstract class CDataStorage<TGameData, TSaveData>
 [Serializable]
 public class CPlayerData : CDataStorage<CPlayerStat, CPlayerData>
 { 
+    //최종 스텟이 아니라 강화 정도를 저장해야 한다
     [SerializeField] private CombatStatData _statData = new CombatStatData();
      
     public CombatStatData StatData => _statData;
@@ -63,9 +64,9 @@ public class CPlayerData : CDataStorage<CPlayerStat, CPlayerData>
         _statData = _gameData.FinalStat; 
     }
     
-    public override void InjectData(CPlayerData data)
-    {
-        //_data.ApplyData(data);
+    public override void InjectData()
+    { 
+        //_data.ApplyData(_statData);
     }
 }
  
@@ -95,4 +96,29 @@ public class CUIData
 public class CCurrencyData
 {
 
+}
+[Serializable]
+public class CPartyStorage : CDataStorage<CPartySaveData, CPartyStorage>
+{
+    [SerializeField] private CPartySaveData _partyData;
+
+    public CPartySaveData PartySaveData => _partyData;
+
+    public CPartyStorage()
+    {
+        InitData();
+    }
+    protected override void InitData()
+    {
+        _name = "PartySaveData";
+    }
+    public override void RefreshData()
+    {
+        _partyData = CPartyManager.Instance.CreateSaveData();
+    }
+     
+    public override void InjectData()
+    {
+        CPartyManager.Instance.ApplyData(_partyData);
+    }
 }
