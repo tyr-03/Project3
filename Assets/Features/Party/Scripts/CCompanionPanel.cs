@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -20,6 +20,10 @@ public class CCompanionPanel : MonoBehaviour
 
     [Header("안내 메세지")]
     [SerializeField] private TMP_Text _messageText;
+
+    [Header("동료 상세 정보")]
+    [SerializeField] private CCompanionDetailPanel _detailPanel;
+
     #endregion
 
     #region 내부 변수
@@ -30,6 +34,8 @@ public class CCompanionPanel : MonoBehaviour
 
     private string selectedCompanionId; // 목록에서 선택한 동료
     private int selectedSlot = -1;      // 이동하려고 선택한 슬롯
+    private string viewedCompanionId;  // 상세 정보에 보여주는 동료 (선택을 해제해도 마지막으로 본 동료를 유지)
+
 
     private bool initialized;
     #endregion
@@ -52,10 +58,11 @@ public class CCompanionPanel : MonoBehaviour
         }
     }
 
-    private void OnDisable()
+private void OnDisable()
     {
         Unsubscribe();
         ClearSelection();
+        viewedCompanionId = null;   // 패널을 닫으면 상세 정보도 초기화
     }
     #endregion
 
@@ -127,6 +134,8 @@ public class CCompanionPanel : MonoBehaviour
 
         RefreshList(manager);
         RefreshSlots(manager);
+        RefreshDetail(manager);
+
     }
 
     private void RefreshList(CPartyManager manager)
@@ -169,6 +178,33 @@ public class CCompanionPanel : MonoBehaviour
             _slotUIs[i].Setup(i, data, i == selectedSlot, OnClickSlot, OnClickUnequip);
         }
     }
+
+private void RefreshDetail(CPartyManager manager)
+    {
+        if (_detailPanel == null)
+        {
+            return;
+        }
+
+        // 목록에서 고른 동료를 우선하고, 없으면 이동하려고 고른 슬롯의 동료를 보여준다.
+        if (!string.IsNullOrEmpty(selectedCompanionId))
+        {
+            viewedCompanionId = selectedCompanionId;
+        }
+        else if (selectedSlot >= 0)
+        {
+            string slotId = manager.Party.GetSlot(selectedSlot);
+
+            if (!string.IsNullOrEmpty(slotId))
+            {
+                viewedCompanionId = slotId;
+            }
+        }
+
+        var owned = string.IsNullOrEmpty(viewedCompanionId) ? null : manager.Inventory.Get(viewedCompanionId);
+        _detailPanel.Show(owned);   // 보유하지 않은 ID거나 null이면 빈 상태
+    }
+
 
     private void OnClickCompanion(string id)
     {
