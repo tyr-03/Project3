@@ -6,6 +6,7 @@ using UnityEngine;
 public abstract class CDataStorage<TGameData, TSaveData>
     where TGameData : class where TSaveData : class
 {
+    //저장될 이름
     protected string _name;
     protected TGameData _data;
 
@@ -22,16 +23,16 @@ public abstract class CDataStorage<TGameData, TSaveData>
 
     public virtual void InjectData(TSaveData data)
     {
-
+         
     }
 }
 
 [Serializable]
 public class CPlayerData : CDataStorage<CTestPlayer, CPlayerData>
 {
+    //Test Field
     [SerializeField] private float _gold;
-
-    //Test
+     
     public float Gold => _gold; 
 
     public CPlayerData()
@@ -56,7 +57,7 @@ public class CPlayerData : CDataStorage<CTestPlayer, CPlayerData>
 
     public override void InjectData(CPlayerData data)
     {
-        _data.GetData(data);
+        _data.ApplyData(data);
     }
 }
 
@@ -74,6 +75,11 @@ public class CStageData
 
 [Serializable]
 public class CUIData
+{
+
+}
+[Serializable]
+public class CCurrencyData
 {
 
 }
