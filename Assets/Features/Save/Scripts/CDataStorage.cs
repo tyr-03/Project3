@@ -12,15 +12,25 @@ public abstract class CDataStorage<TGameData, TSaveData>
 
     public string Name => _name;
     public TGameData Data => _data;
-
-    protected abstract void InitData();
-    public abstract void RefreshData();
-
+     
     public void InjectReference(TGameData data)
     {
         _data = data;
     }
+    public void InitializeData()
+    {
+        if (CSaveLoadManager.Instance == null)
+        {
+            return;
+        }
 
+        CSaveLoadManager.Instance.LoadInitalData(this);
+    }
+
+    protected abstract void InitData(); 
+    public abstract void RefreshData();  
+   
+     
     public virtual void InjectData(TSaveData data)
     {
          
@@ -54,15 +64,20 @@ public class CPlayerData : CDataStorage<CTestPlayer, CPlayerData>
 
         _gold = _data.Gold;
     }
-
+    
     public override void InjectData(CPlayerData data)
     {
         _data.ApplyData(data);
     }
 }
-
+ 
 [Serializable]
-public class CGachaData
+public class CInventoryData
+{
+
+}
+[Serializable]
+public class CEquipmentWindowData
 {
 
 }

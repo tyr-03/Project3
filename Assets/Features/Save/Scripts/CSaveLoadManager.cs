@@ -48,6 +48,12 @@ public class CSaveLoadManager : MonoBehaviour
         if(string.IsNullOrWhiteSpace(SaveData.Name))
         {
             Debug.Log($"{SaveData.Name}의 이름 다시 확인");
+
+            if(SaveData.Name != null)
+            { 
+                SaveData.Name.Replace(" ", "");
+            }
+
             return;
         }
 
@@ -85,7 +91,23 @@ public class CSaveLoadManager : MonoBehaviour
         Debug.Log("로드 완료");
         Debug.Log($"로드 데이터{read}");
     }
+    public void LoadInitalData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData)
+        where TGameData : class where TSaveData : class
+    { 
+        string path = Path.Combine(Application.streamingAssetsPath,"InitialData", SaveData.Name + "Initial" + _extension);
+        
+        if (!File.Exists(path))
+        {
+            Debug.Log($"{SaveData.Name + "Initial" + _extension}파일이 없습니다");
+            return;
+        }    
+        
+        string read = File.ReadAllText(path);
 
+        JsonUtility.FromJsonOverwrite(read, SaveData);
+
+        Debug.Log("초기화 완료"); 
+    }
     private bool SearchingFile<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
         where TGameData : class where TSaveData : class
     {
@@ -93,6 +115,7 @@ public class CSaveLoadManager : MonoBehaviour
          
         return File.Exists(path);
          
-    } 
+    }
+  
 }
 
