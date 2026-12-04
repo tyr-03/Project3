@@ -23,7 +23,7 @@ public class CSaveLoadController : MonoBehaviour
             return;
         }
 
-        InitData(_playerData, _player, _playerData);
+        InitData(_playerData, _player);
     }
      
     private void OnApplicationPause(bool pause)
@@ -40,12 +40,12 @@ public class CSaveLoadController : MonoBehaviour
         CSaveLoadManager.Instance.SaveData(_playerData); 
     }
 
-    private void InitData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> data, TGameData gamedata, TSaveData savedata)
+    private void InitData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> data, TGameData gamedata)
        where TGameData : class where TSaveData : class
     {
         CSaveLoadManager.Instance.LoadData(data);
         data.InjectReference(gamedata);
-        data.InjectData(savedata); 
+        data.InjectData(); 
     }
 
 }

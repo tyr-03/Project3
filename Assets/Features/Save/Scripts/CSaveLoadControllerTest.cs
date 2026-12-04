@@ -24,8 +24,8 @@ public class CSaveLoadControllerTest<TGameData, TSaveData> : MonoBehaviour
             Debug.Log("인스펙터가 비어있다");
             return;
         }
-
-        InitData(_saveData, _gameData, _saveData);
+        
+        InitData(_saveData, _gameData);
     }
 
     protected virtual void OnApplicationPause(bool pause)
@@ -42,11 +42,11 @@ public class CSaveLoadControllerTest<TGameData, TSaveData> : MonoBehaviour
         CSaveLoadManager.Instance.SaveData(_saveData);
     }
 
-    private void InitData(CDataStorage<TGameData, TSaveData> data, TGameData gamedata, TSaveData savedata)
+    private void InitData(CDataStorage<TGameData, TSaveData> data, TGameData gamedata)
     {
         CSaveLoadManager.Instance.LoadData(data);
         data.InjectReference(gamedata);
-        data.InjectData(savedata);
+        data.InjectData();
     }
 
 }
