@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a43e0f8b43272a145b024eb14354869f, type: 3}
+  m_Name: Skill_Operator
+  m_EditorClassIdentifier: 
+  _skillId: 
+  displayName: 
+  description: 
+  cooldown: 10
+  duration: 0
+  value: 0
+  range: 0
+  starUnlocks:
+  - star: 0
+    effect: 13
+    value: 0
+    description: "\uC2A4\uD0AC \uD6A8\uACFC \uC99D\uAC00"
+  - star: 2
+    effect: 14
+    value: 0
+    description: "\uBB3C\uC9C8 \uD68D\uB4DD\uB7C9 \uC99D\uAC00"
+  - star: 3
+    effect: 15
+    value: 0
+    description: "\uCF54\uC5B4 \uB4DC\uB78D \uD655\uB960 \uC99D\uAC00"
+  - star: 4
+    effect: 16
+    value: 0
+    description: "\uACF5\uACA9\uB825 \uC99D"
+  - star: 5
+    effect: 16
+    value: 0
+    description: 

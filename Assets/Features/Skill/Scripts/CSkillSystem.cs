@@ -212,7 +212,7 @@ public class CSkillSystem : MonoBehaviour
             Skill = skill,
             Star = star,
             Level = level,
-            GrowthMultiplier = 1f + growthRate * Mathf.Max(0, level - 1),
+            GrowthMultiplier = CStatCalculator.GetSkillMultiplier(growthRate, level),
             Origin = _player != null ? _player.transform.position : transform.position
         };
 
