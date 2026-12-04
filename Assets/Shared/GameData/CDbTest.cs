@@ -29,6 +29,13 @@ public class DbTest : MonoBehaviour
         {
             var data = db.GetCompanion(o.companionId);
             Debug.Log($"{data.displayName} / 등급 {data.grade} / 성급 {o.Star} / 레벨 {o.Level}");
+
+            // 레벨·성급별 최종 수치 확인
+            var stat = CStatCalculator.GetCompanionStat(o);
+            Debug.Log($"  └ 공격력 {stat.attack:0.##} / 스킬 수치 {CStatCalculator.GetSkillValue(o):0.##}");
+
+            var lv10 = CStatCalculator.GetCompanionStat(data, 10, o.Star);
+            Debug.Log($"  └ 레벨 10 기준 공격력 {lv10.attack:0.##} / 스킬 수치 {CStatCalculator.GetSkillValue(data, 10):0.##}");
         }
     }
 }

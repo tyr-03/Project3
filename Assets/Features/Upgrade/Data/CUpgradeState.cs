@@ -17,22 +17,22 @@ public class UpgradeState
     { 
         this.id = id;
         level = 1;
-        star = Mathf.Clamp(startStar, 1, UpgradeTableData.MaxStar);
+        star = Mathf.Clamp(startStar, 1, CUpgradeTableData.MaxStar);
     }
 
-    public int LevelCap(UpgradeTableData t) => t.GetLevelCap(star);
+    public int LevelCap(CUpgradeTableData t) => t.GetLevelCap(star);
 
-    public bool IsAtLevelCap(UpgradeTableData t) => level >= LevelCap(t);
+    public bool IsAtLevelCap(CUpgradeTableData t) => level >= LevelCap(t);
 
-    public int LevelUpCost(UpgradeTableData t) => t.GetLevelUpCost(level);
+    public int LevelUpCost(CUpgradeTableData t) => t.GetLevelUpCost(level);
 
-    public bool CanLevelUp(UpgradeTableData t, int gold) => !IsAtLevelCap(t) && gold >= LevelUpCost(t);
+    public bool CanLevelUp(CUpgradeTableData t, int gold) => !IsAtLevelCap(t) && gold >= LevelUpCost(t);
 
-    public int StarUpCost(UpgradeTableData t) => t.GetStarUpCost(star);
+    public int StarUpCost(CUpgradeTableData t) => t.GetStarUpCost(star);
     #endregion
 
     #region 커스텀 (public)
-    public void ApplyLevelUp(UpgradeTableData t)
+    public void ApplyLevelUp(CUpgradeTableData t)
     {
         if (!IsAtLevelCap(t))
         {
@@ -40,7 +40,7 @@ public class UpgradeState
         }
     }
 
-    public bool CanStarUp(UpgradeTableData t, int pieces)
+    public bool CanStarUp(CUpgradeTableData t, int pieces)
     {
         int cost = StarUpCost(t);
 
@@ -49,7 +49,7 @@ public class UpgradeState
 
     public void ApplyStarUp()
     {
-        if (star < UpgradeTableData.MaxStar)
+        if (star < CUpgradeTableData.MaxStar)
         {
             star++;
         }
