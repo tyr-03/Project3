@@ -1,0 +1,403 @@
+﻿using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// [SK-01] 파티 슬롯 순서대로 동료 스킬을 시전하고, 성급까지 해금된 효과를 모두 실행
+/// 연동 방법
+///  - 전투 매니저: 공용 데미지 파이프라인이 있으면 SetPipeline(pipeline)으로 넘겨줌. (없으면 자체 파이프라인 사용)
+///  - 주인공: player 슬롯에 연결. IHealable 구현 + CSkillStatusReceiver를 피격 처리에 연결
+///  - 적: IDamageable(+ 선택적으로 IStatusEffectTarget) 구현, enemyLayer에 포함된 콜라이더 보유
+///  - 스킬 버튼 UI: TryCastSlot(index), GetCooldownRemaining(index)
+/// </summary>
+public class CSkillSystem : MonoBehaviour
+{
+    #region 싱글톤
+    public static CSkillSystem Instance { get; private set; }
+    #endregion
+
+    #region 인스펙터
+    [Header("대상")]
+    [SerializeField] private GameObject _player;
+    [SerializeField] private LayerMask _enemyLayer;
+
+    [Header("데이터에 값이 0일 때 쓰는 기본값")]
+    [SerializeField] private float _defaultDuration = 3f;
+    [SerializeField] private float _defaultRange = 5f;
+    [SerializeField] private float _defaultForce = 8f;
+
+    [Header("스킬 피해 치명타 (주인공 스탯 연동 전 임시값)")]
+    [Range(0f, 1f)] public float critChance = 0f;
+    public float critDamageMultiplier = 1.5f;
+
+    [Header("딜러 스킬")]
+    [SerializeField] private float _fireballSpeed = 15f;
+    [SerializeField] private float _fireballExplosionRadius = 2.5f;
+    [SerializeField] private float _windFieldTickInterval = 0.5f;
+    [SerializeField] private int _defaultLightningChains = 3;
+    [SerializeField] private float _lightningChainRange = 4f;
+
+    [Header("연출 (선택)")]
+    public GameObject fireballVfx;
+    public GameObject windFieldVfx;
+    #endregion
+
+    #region 내부 변수
+    private readonly Collider[] _overlapBuffer = new Collider[64];
+    private readonly HashSet<IDamageable> _dedupe = new HashSet<IDamageable>();
+    private readonly float[] _readyTimes = new float[CPartyData.SlotCount];
+
+    private CDamagePipeline _pipeline;
+    private CSkillBuffDamageModifier _buffModifier;
+    #endregion
+
+    #region 이벤트
+    /// <summary>
+    /// (슬롯 번호, 스킬) 시전 성공 시 호출. 슬롯 없이 직접 시전하면 -1
+    /// </summary>
+    public event Action<int, CSkillData> OnSkillCast;
+    #endregion
+
+    #region 프로퍼티
+    public CSkillBuffManager Buffs { get; } = new CSkillBuffManager();
+    public CDamagePipeline Pipeline => _pipeline;
+
+    public GameObject Player => _player;
+    public IHealable PlayerHealable { get; private set; }
+    public CSkillStatusReceiver PlayerStatus { get; private set; }
+
+    public float DefaultDuration => _defaultDuration;
+    public float DefaultRange => _defaultRange;
+    public float DefaultForce => _defaultForce;
+    public float FireballSpeed => _fireballSpeed;
+    public float FireballExplosionRadius => _fireballExplosionRadius;
+    public float WindFieldTickInterval => _windFieldTickInterval;
+    public int DefaultLightningChains => _defaultLightningChains;
+    public float LightningChainRange => _lightningChainRange;
+    #endregion
+
+    #region 이벤트 함수
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+
+        _buffModifier = new CSkillBuffDamageModifier(Buffs);
+
+        if (_pipeline == null)
+        {
+            var pipeline = new CDamagePipeline();
+            pipeline.AddModifier(new CCriticalModifier());
+            SetPipeline(pipeline);
+        }
+
+        SetPlayer(_player);
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+    #endregion
+
+    #region 커스텀 (public) - 연동
+    /// <summary>
+    /// 전투 매니저의 공용 파이프라인을 사용하도록 교체. 버프 모디파이어가 함께 등록된다.
+    /// </summary>
+    public void SetPipeline(CDamagePipeline pipeline)
+    {
+        if (pipeline == null || pipeline == _pipeline)
+        {
+            return;
+        }
+
+        if (_buffModifier == null)
+        {
+            _buffModifier = new CSkillBuffDamageModifier(Buffs);
+        }
+
+        _pipeline = pipeline;
+        _pipeline.AddModifier(_buffModifier);
+    }
+
+    public void SetPlayer(GameObject player)
+    {
+        _player = player;
+        PlayerHealable = null;
+        PlayerStatus = null;
+
+        if (player == null)
+        {
+            return;
+        }
+
+        PlayerHealable = player.GetComponent<IHealable>();
+        PlayerStatus = player.GetComponent<CSkillStatusReceiver>();
+
+        if (PlayerStatus == null)
+        {
+            PlayerStatus = player.AddComponent<CSkillStatusReceiver>();
+        }
+    }
+
+    /// <summary>
+    /// 전투 시작 시 쿨다운과 버프 초기화
+    /// </summary>
+    public void ResetForBattle()
+    {
+        Array.Clear(_readyTimes, 0, _readyTimes.Length);
+        Buffs.Clear();
+    }
+    #endregion
+
+    #region 커스텀 (public) - 시전
+    public float GetCooldownRemaining(int slotIndex)
+    {
+        if (slotIndex < 0 || slotIndex >= _readyTimes.Length)
+        {
+            return 0f;
+        }
+
+        return Mathf.Max(0f, _readyTimes[slotIndex] - Time.time);
+    }
+
+    /// <summary>
+    /// 파티 슬롯의 동료 스킬을 시전. 빈 슬롯 / 스킬 없음 / 쿨다운 중이면 false
+    /// </summary>
+    public bool TryCastSlot(int slotIndex)
+    {
+        var party = CPartyManager.Instance;
+
+        if (party == null || !party.Party.IsValidSlot(slotIndex) || GetCooldownRemaining(slotIndex) > 0f)
+        {
+            return false;
+        }
+
+        string id = party.Party.GetSlot(slotIndex);
+        var data = string.IsNullOrEmpty(id) ? null : CGameDatabase.Instance.GetCompanion(id);
+        var owned = string.IsNullOrEmpty(id) ? null : party.Inventory.Get(id);
+
+        if (data == null || data.skill == null || owned == null)
+        {
+            return false;
+        }
+
+        Cast(data.skill, owned.Star, owned.Level, data.skillGrowthRate);
+        _readyTimes[slotIndex] = Time.time + data.skill.cooldown;
+        OnSkillCast?.Invoke(slotIndex, data.skill);
+
+        return true;
+    }
+
+    /// <summary>
+    /// 쿨다운과 무관하게 스킬 효과를 즉시 실행 (테스트 / 특수 연출용)
+    /// </summary>
+    public void Cast(CSkillData skill, int star, int level, float growthRate)
+    {
+        if (skill == null)
+        {
+            return;
+        }
+
+        var context = new SkillCastContext
+        {
+            System = this,
+            Skill = skill,
+            Star = star,
+            Level = level,
+            GrowthMultiplier = CStatCalculator.GetSkillMultiplier(growthRate, level),
+            Origin = _player != null ? _player.transform.position : transform.position
+        };
+
+        // GetUnlocksUpTo는 에셋 순서를 따르므로 성급 순으로 정렬 (Heal → ConvertMaxHealToShield 순서 보장)
+        var unlocks = skill.GetUnlocksUpTo(star);
+        unlocks.Sort((a, b) => a.star.CompareTo(b.star));
+
+        if (unlocks.Count == 0)
+        {
+            Debug.LogWarning($"[SkillSystem] 스킬 '{skill.Id}'에 ★{star}까지 해금된 효과가 없음.");
+            return;
+        }
+
+        // 같은 효과가 여러 성급에 등록된 경우 한 번만 실행하고, 가장 높은 성급의 수치를 사용
+        var order = new List<SkillEffectType>();
+        var latest = new Dictionary<SkillEffectType, StarUnlock>();
+
+        foreach (var unlock in unlocks)
+        {
+            if (!latest.ContainsKey(unlock.effect))
+            {
+                order.Add(unlock.effect);
+            }
+
+            latest[unlock.effect] = unlock;
+        }
+
+        foreach (var type in order)
+        {
+            var effect = CSkillEffectRegistry.Get(type);
+
+            if (effect == null)
+            {
+                Debug.LogWarning($"[SkillSystem] 실행 로직이 없는 효과: {type}");
+                continue;
+            }
+
+            context.Unlock = latest[type];
+            effect.Execute(context);
+        }
+    }
+    #endregion
+
+    #region 커스텀 (public) - 효과에서 쓰는 도우미
+    /// <summary>
+    /// 파괴된 오브젝트(유니티 null)까지 걸러낸 생존 확인
+    /// </summary>
+    public static bool IsValid(IDamageable target)
+    {
+        if (target == null || (target is UnityEngine.Object obj && obj == null))
+        {
+            return false;
+        }
+
+        return target.IsAlive;
+    }
+
+    /// <summary>
+    /// 범위 안의 살아 있는 적을 찾는다. (중복 콜라이더 제거)
+    /// </summary>
+    public void FindEnemies(Vector3 center, float radius, List<IDamageable> results)
+    {
+        results.Clear();
+        _dedupe.Clear();
+
+        int count = Physics.OverlapSphereNonAlloc(center, radius, _overlapBuffer, _enemyLayer, QueryTriggerInteraction.Collide);
+
+        for (int i = 0; i < count; i++)
+        {
+            var target = _overlapBuffer[i].GetComponentInParent<IDamageable>();
+
+            if (IsValid(target) && _dedupe.Add(target))
+            {
+                results.Add(target);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 기준점에서 가장 가까운 적 (exclude에 포함된 적 제외)
+    /// </summary>
+    public IDamageable FindNearestEnemy(Vector3 center, float radius, ICollection<IDamageable> exclude = null)
+    {
+        var list = new List<IDamageable>();
+        FindEnemies(center, radius, list);
+
+        IDamageable nearest = null;
+        float best = float.MaxValue;
+
+        foreach (var e in list)
+        {
+            if (exclude != null && exclude.Contains(e))
+            {
+                continue;
+            }
+
+            float d = (e.Transform.position - center).sqrMagnitude;
+
+            if (d < best)
+            {
+                best = d;
+                nearest = e;
+            }
+        }
+
+        return nearest;
+    }
+
+    /// <summary>
+    /// 공용 데미지 파이프라인으로 스킬 피해를 적용
+    /// </summary>
+    public void DealDamage(IDamageable target, float amount, EDamageSourceType sourceType)
+    {
+        if (!IsValid(target) || amount <= 0f)
+        {
+            return;
+        }
+
+        var context = new DamageContext
+        {
+            Attacker = _player != null ? _player : gameObject,
+            Target = target,
+            sourceType = sourceType,
+            Tags = EDamageTag.CanCrit,
+            BaseDamage = amount,
+            DamageMultiplier = 1f,
+            CritChance = critChance,
+            CritDamageMultiplier = critDamageMultiplier,
+            HitPoint = target.Transform.position
+        };
+
+        _pipeline.Execute(ref context);
+    }
+
+    /// <summary>
+    /// 넉백 / 끌어당김. IStatusEffectTarget이 없으면 Rigidbody에 힘을 가한다.
+    /// </summary>
+    public void Push(IDamageable target, Vector3 direction, float force)
+    {
+        if (!IsValid(target))
+        {
+            return;
+        }
+
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.0001f)
+        {
+            return;
+        }
+
+        direction.Normalize();
+
+        var status = target.Transform.GetComponentInParent<IStatusEffectTarget>();
+
+        if (status != null)
+        {
+            if (status.IsAlive)
+            {
+                status.ApplyKnockback(direction, force);
+            }
+            return;
+        }
+
+        var rb = target.Transform.GetComponentInParent<Rigidbody>();
+
+        if (rb != null && !rb.isKinematic)
+        {
+            rb.AddForce(direction * force, ForceMode.Impulse);
+        }
+    }
+
+    public void Stun(IDamageable target, float duration)
+    {
+        if (!IsValid(target))
+        {
+            return;
+        }
+
+        var status = target.Transform.GetComponentInParent<IStatusEffectTarget>();
+
+        if (status != null && status.IsAlive)
+        {
+            status.ApplyStun(duration);
+        }
+    }
+    #endregion
+}

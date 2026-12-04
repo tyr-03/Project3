@@ -1,0 +1,98 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+ 
+public abstract class CDataStorage<TGameData, TSaveData>
+    where TGameData : class where TSaveData : class
+{
+    //저장될 이름
+    protected string _name;
+    protected TGameData _gameData;
+
+    public string Name => _name;
+    public TGameData GameData => _gameData;
+     
+    public void InjectReference(TGameData data)
+    {
+        _gameData = data;
+    }
+    public void InitializeData()
+    {
+        if (CSaveLoadManager.Instance == null)
+        {
+            return;
+        }
+
+        CSaveLoadManager.Instance.LoadInitalData(this);
+    }
+
+    protected abstract void InitData(); 
+    public abstract void RefreshData();  
+   
+     
+    public virtual void InjectData(TSaveData data)
+    {
+         
+    }
+}
+
+[Serializable]
+public class CPlayerData : CDataStorage<CPlayerStat, CPlayerData>
+{ 
+    [SerializeField] private CombatStatData _statData = new CombatStatData();
+     
+    public CombatStatData StatData => _statData;
+     
+    public CPlayerData()
+    {
+        InitData();
+    }
+
+    protected override void InitData()
+    {
+        _name = "PlayerData";
+    }
+
+    public override void RefreshData()
+    {
+        if (_gameData == null)
+        {
+            return;
+        }
+        _statData = _gameData.FinalStat; 
+    }
+    
+    public override void InjectData(CPlayerData data)
+    {
+        //_data.ApplyData(data);
+    }
+}
+ 
+[Serializable]
+public class CInventoryData
+{
+
+}
+[Serializable]
+public class CEquipmentWindowData
+{
+
+}
+
+[Serializable]
+public class CStageData
+{
+
+}
+
+[Serializable]
+public class CUIData
+{
+
+}
+[Serializable]
+public class CCurrencyData
+{
+
+}

@@ -73,6 +73,14 @@ public class CCompanionInventory
         return CompanionAddResult.New;
     }
 
+    /// <summary>
+    /// 불러오기 등으로 보유 목록이 외부에서 바뀌었을 때 UI 갱신을 알린다. (PT-04)
+    /// </summary>
+    public void NotifyChanged()
+    {
+        OnChanged?.Invoke();
+    }
+
     public List<OwnedCompanion> GetList(CompanionSortType sort, CompanionType? filterType = null, HashSet<string> partyIds = null)
     {
         var db = CGameDatabase.Instance;

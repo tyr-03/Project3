@@ -10,15 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e66a879dd47fd174696599f986c96fba, type: 3}
-  m_Name: Companion_Esper
+  m_Name: Companion_Operator_C
   m_EditorClassIdentifier: 
-  _id: comp_esper_01
-  displayName: "\uC5D0\uC2A4\uD37C_01"
-  grade: 1
+  _id: comp_operator_01
+  displayName: "\uC624\uD37C_01"
+  grade: 0
   icon: {fileID: 0}
   upgradeTable: {fileID: 11400000, guid: fd0b093b8ebaf4e4fb35a877412b2742, type: 2}
-  type: 1
-  skill: {fileID: 11400000, guid: 0dbe6da1a19d2154caad394a2ac37e09, type: 2}
+  type: 3
+  skill: {fileID: 11400000, guid: 17c8881a5d9999149a46df42f6bc44ab, type: 2}
   illust: {fileID: 0}
   baseStat:
     hp: 0

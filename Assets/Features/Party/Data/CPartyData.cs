@@ -126,6 +126,14 @@ public class CPartyData
     }
 
     /// <summary>
+    /// 불러오기 등으로 편성이 외부에서 바뀌었을 때 UI 갱신을 알린다. (PT-04)
+    /// </summary>
+    public void NotifyChanged()
+    {
+        OnChanged?.Invoke();
+    }
+
+    /// <summary>
     /// 불러오기 직후 호출: 슬롯 수를 맞추고, 보유하지 않은 동료 ID는 비운다. (PT-04)
     /// </summary>
     public void Sanitize(CCompanionInventory inventory)
