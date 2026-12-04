@@ -9,7 +9,7 @@ using System.Collections.Generic;
 public class CPartyData
 {
     #region 상수
-    public const int SlotCount = 3;
+    public const int SlotCount = 4;
     #endregion
 
     #region 필드
