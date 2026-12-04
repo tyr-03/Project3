@@ -9,7 +9,9 @@ public class CSaveLoadManager : MonoBehaviour
 {
     //타이틀 씬에서 생성
 
-    private static CSaveLoadManager _instance; 
+    private static CSaveLoadManager _instance;
+
+    private string _extension = ".json";
 
     public static CSaveLoadManager Instance => _instance;
      
@@ -51,7 +53,7 @@ public class CSaveLoadManager : MonoBehaviour
 
         string json = JsonUtility.ToJson(SaveData, true);
 
-        string path = Path.Combine(Application.persistentDataPath, SaveData.Name+".json"); 
+        string path = Path.Combine(Application.persistentDataPath, SaveData.Name+ _extension); 
 
         File.WriteAllText(path, json);
 
@@ -66,7 +68,7 @@ public class CSaveLoadManager : MonoBehaviour
         {
             Debug.Log($"{SaveData}파일이 없습니다");
 
-            string empty = Path.Combine(Application.persistentDataPath, SaveData.Name + ".json");
+            string empty = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
 
             File.Create(empty);
 
@@ -74,7 +76,7 @@ public class CSaveLoadManager : MonoBehaviour
             return;
         }
 
-        string path = Path.Combine(Application.persistentDataPath, SaveData.Name + ".json");
+        string path = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
 
         string read = File.ReadAllText(path);
 
@@ -87,7 +89,7 @@ public class CSaveLoadManager : MonoBehaviour
     private bool SearchingFile<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
         where TGameData : class where TSaveData : class
     {
-        string path = Path.Combine(Application.persistentDataPath, SaveData.Name + ".json");
+        string path = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
          
         return File.Exists(path);
          
