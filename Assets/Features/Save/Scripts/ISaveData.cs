@@ -2,8 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public interface ISaveData<T> where T : class  
+public interface ISaveData<TSaveData> where TSaveData : class  
 {
-    public void ApplyData(T data);
+    public void ApplyData(TSaveData data);
 
 }
