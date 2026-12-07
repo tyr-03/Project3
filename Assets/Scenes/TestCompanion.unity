@@ -3285,6 +3285,83 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 649488393}
   m_CullTransparentMesh: 1
+--- !u!1 &651575860
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 651575863}
+  - component: {fileID: 651575862}
+  - component: {fileID: 651575861}
+  m_Layer: 0
+  m_Name: SkillSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &651575861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 651575860}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec30a73d5d5bc4048bcfabf3d93ea978, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _autoCastOnStart: 1
+  _castInterval: 0.3
+  _requireEnemyNearby: 1
+  _enemyDetectRadius: 15
+--- !u!114 &651575862
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 651575860}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f42aa609d033aa4296521aa758da4fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _player: {fileID: 0}
+  _enemyLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  _defaultDuration: 3
+  _defaultRange: 5
+  _defaultForce: 8
+  critChance: 0
+  critDamageMultiplier: 1.5
+  _fireballSpeed: 15
+  _fireballExplosionRadius: 2.5
+  _windFieldTickInterval: 0.5
+  _defaultLightningChains: 3
+  _lightningChainRange: 4
+  fireballVfx: {fileID: 0}
+  windFieldVfx: {fileID: 0}
+--- !u!4 &651575863
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 651575860}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 554.50214, y: 433.08374, z: -3.6186075}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &680702372
 GameObject:
   m_ObjectHideFlags: 0
@@ -4889,7 +4966,7 @@ GameObject:
   - component: {fileID: 915176953}
   - component: {fileID: 915176954}
   m_Layer: 0
-  m_Name: CPartyManager
+  m_Name: PartyManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6706,6 +6783,55 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1442572745}
   m_CullTransparentMesh: 1
+--- !u!1 &1468417300
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1468417302}
+  - component: {fileID: 1468417301}
+  m_Layer: 0
+  m_Name: SkillSlotTestUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1468417301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1468417300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4580c7a410474d55a35110c4df96e193, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _font: {fileID: 11400000, guid: 5c1f0d0c0e33721448c228c449ea1c58, type: 2}
+  _slotSize: {x: 110, y: 110}
+  _spacing: 16
+  _bottomMargin: 30
+  _enableKeyboard: 1
+--- !u!4 &1468417302
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1468417300}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 741.0844, y: 321.60074, z: -2.7001293}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1539034202
 GameObject:
   m_ObjectHideFlags: 0
@@ -9420,3 +9546,5 @@ SceneRoots:
   - {fileID: 915176953}
   - {fileID: 349464658}
   - {fileID: 1672441129}
+  - {fileID: 1468417302}
+  - {fileID: 651575863}

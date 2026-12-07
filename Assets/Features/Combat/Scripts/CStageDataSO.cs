@@ -1,16 +1,47 @@
-using System.Collections;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CStageDataSO : MonoBehaviour
+[Serializable]
+public struct EnemySpawnWeight
 {
-    void Start()
-    {
-        
-    }
+    public CEnemyDataSO EnemyData;
+    public float Weight;
+}
 
-    void Update()
-    {
-        
-    }
+[CreateAssetMenu(fileName = "StageData", menuName = "ScriptableObjects/Combat/StageData")]
+public class CStageDataSO : ScriptableObject
+{
+    #region Inspector
+    [Header("Stage Info")]
+    [SerializeField] private int _floorIndex;
+    [SerializeField] private int _targetKillCount = 30;
+    [SerializeField] private float _enemyStatMultiplier = 1.0f;
+    [SerializeField] private float _baseSpawnInterval = 1.2f;
+
+    [Header("Horde Settings")]
+    [SerializeField][Range(0.0f, 1.0f)] private float _hordeTriggerProgress = 0.7f;
+    [SerializeField] private float _hordeSpawnInterval = 0.4f;
+    [SerializeField] private float _hordeDuration = 10.0f;
+
+    [Header("Spawn Table")]
+    [SerializeField] private List<EnemySpawnWeight> _spawnTable = new List<EnemySpawnWeight>();
+
+    [Header("Clear Rewards")]
+    [SerializeField] private int _clearCoreReward = 10;
+    [SerializeField] private string _unlockFeatureId;   // NPC ÇØ±Ý¿ë
+    #endregion
+
+    #region Properties
+    public int FloorIndex => _floorIndex;
+    public int TargetKillCount => _targetKillCount;
+    public float EnemyStatMultiplier => _enemyStatMultiplier;
+    public float BaseSpawnInterval => _baseSpawnInterval;
+    public float HordeTriggerProgress => _hordeTriggerProgress;
+    public float HordeSpawnInterval => _hordeSpawnInterval;
+    public float HordeDuration => _hordeDuration;
+    public IReadOnlyList<EnemySpawnWeight> SpawnTable => _spawnTable;
+    public int ClearCoreReward => _clearCoreReward;
+    public string UnlockFeatureId => _unlockFeatureId;
+    #endregion
 }
