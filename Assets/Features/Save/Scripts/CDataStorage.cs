@@ -39,6 +39,10 @@ public abstract class CDataStorage<TGameData, TSaveData>
     {
          
     }
+    public virtual void InjectData(TSaveData data)
+    {
+         
+    }
 }
 
 [Serializable]
@@ -68,7 +72,7 @@ public class CPlayerSaveData : CDataStorage<CPlayerStat, CPlayerSaveData>
         _statData = _gameData.FinalStat; 
     }
     
-    public override void InjectData()
+    public override void InjectData(CPlayerSaveData data)
     { 
         //_data.ApplyData(_statData);
     }
@@ -82,7 +86,7 @@ public class CInventorySaveData
 [Serializable]
 public class CEquipmentSaveData
 {
-
+    
 }
 
 [Serializable]
@@ -97,10 +101,34 @@ public class CUISaveData
 
 }
 [Serializable]
-public class CCurrencySaveData
+public class CCurrencySaveData : CDataStorage<CCurrencyRepositoryBase, CCurrencySaveData>
 {
+    [SerializeField] private static float _repliMaterial;
+    [SerializeField] private static float _repliCore;
 
+    public float RepliMaterial => _repliMaterial;
+    public float RepliCore => _repliCore;
+
+    public CCurrencySaveData()
+    {
+        InitData();
+    }
+    protected override void InitData()
+    {
+        _name = "CurrencySaveData";
+    }
+    public override void RefreshData()
+    {
+        _repliMaterial = _gameData.RepliMaterial;
+        _repliCore = _gameData.RepliCore;
+    }
+     
+    public override void InjectData(CCurrencySaveData data)
+    {
+        _gameData.ApplyData(data);
+    }
 }
+
 [Serializable]
 public class CPartySaveStorage : CDataStorage<CPartySaveData, CPartySaveStorage>
 {

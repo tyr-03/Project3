@@ -7,10 +7,10 @@ using UnityEngine.SocialPlatforms.Impl;
 /// <summary>
 /// 필요한 씬마다 생성하여 사용
 /// </summary>
-public class CCurrencyRepositoryBase : MonoBehaviour
+public class CCurrencyRepositoryBase : MonoBehaviour, ISaveData<CCurrencySaveData>
 { 
-    private static float _repliMaterial;
-    private static float _repliCore;
+    protected static float _repliMaterial;
+    protected static float _repliCore;
 
     public float RepliMaterial => _repliMaterial;
     public float RepliCore => _repliCore;
@@ -73,5 +73,11 @@ public class CCurrencyRepositoryBase : MonoBehaviour
 
         return true;
     }
-      
+
+    public void ApplyData(CCurrencySaveData data)
+    {
+        _repliMaterial = data.RepliMaterial;
+        _repliCore = data.RepliCore;
+    }
+
 }

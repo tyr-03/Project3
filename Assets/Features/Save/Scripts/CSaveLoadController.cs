@@ -42,15 +42,22 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
         CSaveLoadManager.Instance.SaveData(_saveData);
     }
 
-    protected void InitData(CDataStorage<TGameData, TSaveData> data, TGameData gamedata)
+    protected void InitData(CDataStorage<TGameData, TSaveData> data, TGameData gamedata, TSaveData saveData = null)
     {
         CSaveLoadManager.Instance.LoadData(data);
         data.InjectReference(gamedata);
-        data.InjectData();
+
+        if(saveData == null)
+        {
+            data.InjectData();
+            return;
+        }
+
+        data.InjectData(saveData);
     }
     protected void InitData(CDataStorage<TGameData, TSaveData> data)
     {
-        CSaveLoadManager.Instance.LoadData(data); 
+        CSaveLoadManager.Instance.LoadData(data);
         data.InjectData();
     }
 

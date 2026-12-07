@@ -14,4 +14,6 @@ public class CCurrencyRepositoryVillage : CCurrencyRepositoryBase
     {
         //구독 해제
     }
+
+    
 }

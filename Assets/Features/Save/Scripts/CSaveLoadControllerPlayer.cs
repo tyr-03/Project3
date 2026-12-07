@@ -10,7 +10,7 @@ public class CSaveLoadControllerPlayer : CSaveLoadController<CPlayerStat, CPlaye
     {
         base.Start();
 
-        InitData(_saveData, _gameData);
+        InitData(_saveData, _gameData, _saveData);
          
     }
 }

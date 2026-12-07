@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CCurrencyRepositoryMain : CCurrencyRepositoryBase
+public class CCurrencyRepositoryMain : CCurrencyRepositoryBase 
 {
 
     protected override void Awake()
@@ -15,4 +15,5 @@ public class CCurrencyRepositoryMain : CCurrencyRepositoryBase
     {
         //구독 해제
     }
+     
 }
