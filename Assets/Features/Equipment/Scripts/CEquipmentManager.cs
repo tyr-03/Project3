@@ -340,7 +340,12 @@ public class CEquipmentManager : MonoBehaviour
 
         if (_playerStat != null)
         {
-            _playerStat.SetWeaponStat(ToCombatStat(stat));
+            // 총기 공속(attackSpeed)은 주인공 공속에 더하지 않고 연사 배율로 쓴다.
+            // (CCombatEquipmentBinder가 CWeaponShooter.SetWeapon으로 전달, 최종 연사 = 주인공 공속 x 총기 배율)
+            var weaponStat = ToCombatStat(stat);
+            weaponStat.AttackSpeed = 0f;
+
+            _playerStat.SetWeaponStat(weaponStat);
         }
 
         OnEquippedStatChanged?.Invoke(stat);
