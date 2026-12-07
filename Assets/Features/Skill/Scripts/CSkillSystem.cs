@@ -372,7 +372,7 @@ public class CSkillSystem : MonoBehaviour
         {
             Attacker = _player != null ? _player : gameObject,
             Target = target,
-            sourceType = sourceType,
+            SourceType = sourceType,
             Tags = EDamageTag.CanCrit,
             BaseDamage = amount,
             DamageMultiplier = 1f,
