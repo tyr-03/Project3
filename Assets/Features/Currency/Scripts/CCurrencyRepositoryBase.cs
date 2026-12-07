@@ -7,7 +7,7 @@ using UnityEngine.SocialPlatforms.Impl;
 /// <summary>
 /// 필요한 씬마다 생성하여 사용
 /// </summary>
-public class CCurrencyRepository : MonoBehaviour
+public class CCurrencyRepositoryBase : MonoBehaviour
 { 
     private static float _repliMaterial;
     private static float _repliCore;
@@ -15,7 +15,7 @@ public class CCurrencyRepository : MonoBehaviour
     public float RepliMaterial => _repliMaterial;
     public float RepliCore => _repliCore;
      
-    private void Awake()
+    protected virtual void Awake()
     {
         // TODO
         // 연결
