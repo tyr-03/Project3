@@ -1,16 +1,10 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-public class EEnemyType : MonoBehaviour
+public enum EEnemyType
 {
-    void Start()
-    {
-        
-    }
-
-    void Update()
-    {
-        
-    }
+    Normal,
+    Runner,
+    Tank,
+    // TODO
+    Ranged
 }
