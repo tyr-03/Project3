@@ -2,7 +2,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
- 
+ /// <summary>
+ /// 저장할 데이터 묶음
+ /// </summary>
+ /// <typeparam name="TGameData"></typeparam>
+ /// <typeparam name="TSaveData"></typeparam>
 public abstract class CDataStorage<TGameData, TSaveData>
     where TGameData : class where TSaveData : class
 {
@@ -38,14 +42,14 @@ public abstract class CDataStorage<TGameData, TSaveData>
 }
 
 [Serializable]
-public class CPlayerData : CDataStorage<CPlayerStat, CPlayerData>
+public class CPlayerSaveData : CDataStorage<CPlayerStat, CPlayerSaveData>
 { 
     //최종 스텟이 아니라 강화 정도를 저장해야 한다
     [SerializeField] private CombatStatData _statData = new CombatStatData();
      
     public CombatStatData StatData => _statData;
      
-    public CPlayerData()
+    public CPlayerSaveData()
     {
         InitData();
     }
@@ -71,40 +75,40 @@ public class CPlayerData : CDataStorage<CPlayerStat, CPlayerData>
 }
  
 [Serializable]
-public class CInventoryData
+public class CInventorySaveData
 {
 
 }
 [Serializable]
-public class CEquipmentWindowData
-{
-
-}
-
-[Serializable]
-public class CStageData
+public class CEquipmentSaveData
 {
 
 }
 
 [Serializable]
-public class CUIData
+public class CStageSaveData
+{
+
+}
+
+[Serializable]
+public class CUISaveData
 {
 
 }
 [Serializable]
-public class CCurrencyData
+public class CCurrencySaveData
 {
 
 }
 [Serializable]
-public class CPartyStorage : CDataStorage<CPartySaveData, CPartyStorage>
+public class CPartySaveStorage : CDataStorage<CPartySaveData, CPartySaveStorage>
 {
     [SerializeField] private CPartySaveData _partyData;
 
     public CPartySaveData PartySaveData => _partyData;
 
-    public CPartyStorage()
+    public CPartySaveStorage()
     {
         InitData();
     }
@@ -118,7 +122,7 @@ public class CPartyStorage : CDataStorage<CPartySaveData, CPartyStorage>
     }
      
     public override void InjectData()
-    {
-        CPartyManager.Instance.ApplyData(_partyData);
+    { 
+        CPartyManager.Instance.ApplyData(_partyData); 
     }
 }
