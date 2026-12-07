@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum PartyEditResult
@@ -11,7 +12,7 @@ public enum PartyEditResult
 
 /// <summary>
 /// [PT-02, PT-03] 보유 동료 목록과 파티 편성을 들고 있는 매니저
-/// 저장/불러오기(PT-04)는 저장 파트와 연동하며, 지금은 메모리에서만 유지
+/// 저장/불러오기(PT-04)는 CreateSaveData / ApplyData / OnSaveRequested로 저장 파트와 연동
 /// </summary>
 public class CPartyManager : MonoBehaviour
 {
@@ -29,6 +30,14 @@ public class CPartyManager : MonoBehaviour
     public bool IsLocked { get; private set; }
     #endregion
 
+    #region 이벤트
+    /// <summary>
+    /// 보유 목록이나 편성이 바뀌어 저장이 필요할 때 호출 (PT-04)
+    /// 저장 파트에서 구독해 CreateSaveData()로 받은 값을 저장하면 된다.
+    /// </summary>
+    public event Action OnSaveRequested;
+    #endregion
+
     #region 이벤트 함수
     private void Awake()
     {
@@ -39,6 +48,21 @@ public class CPartyManager : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
+        Party.OnChanged += RequestSave;
+        Inventory.OnChanged += RequestSave;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance != this)
+        {
+            return;
+        }
+
+        Party.OnChanged -= RequestSave;
+        Inventory.OnChanged -= RequestSave;
+        Instance = null;
     }
     #endregion
 
@@ -120,7 +144,63 @@ public class CPartyManager : MonoBehaviour
     }
     #endregion
 
+    #region 커스텀 (public) - 저장/불러오기 (PT-04)
+    /// <summary>
+    /// 현재 보유 목록과 편성을 저장용 데이터로 복사해서 반환
+    /// </summary>
+    public CPartySaveData CreateSaveData()
+    {
+        return new CPartySaveData
+        {
+            owned = new List<OwnedCompanion>(Inventory.owned),
+            slotIds = (string[])Party.slotIds.Clone()
+        };
+    }
+
+    /// <summary>
+    /// 불러온 데이터를 보유 목록과 편성에 반영하고, Sanitize로 슬롯을 정리한 뒤 UI 갱신을 알린다.
+    /// (저장 파트의 ISaveData&lt;T&gt;.ApplyData와 같은 형태)
+    /// </summary>
+    public void ApplyData(CPartySaveData data)
+    {
+        if (data == null)
+        {
+            return;
+        }
+
+        var loadedOwned = data.owned != null ? new List<OwnedCompanion>(data.owned) : new List<OwnedCompanion>();
+        Inventory.owned.Clear();
+
+        foreach (var o in loadedOwned)
+        {
+            // 중복이나 ID가 없는 항목은 버린다
+            if (o != null && !string.IsNullOrEmpty(o.companionId) && !Inventory.Has(o.companionId))
+            {
+                Inventory.owned.Add(o);
+            }
+        }
+
+        Party.slotIds = data.slotIds != null ? (string[])data.slotIds.Clone() : new string[CPartyData.SlotCount];
+        Party.Sanitize(Inventory);
+
+        // 불러오기 중에는 저장 요청을 보내지 않는다
+        Party.OnChanged -= RequestSave;
+        Inventory.OnChanged -= RequestSave;
+
+        Inventory.NotifyChanged();
+        Party.NotifyChanged();
+
+        Party.OnChanged += RequestSave;
+        Inventory.OnChanged += RequestSave;
+    }
+    #endregion
+
     #region 커스텀 (private)
+    private void RequestSave()
+    {
+        OnSaveRequested?.Invoke();
+    }
+
     [ContextMenu("Test/Add All Companions")]
     private void TestAddAllCompanions()
     {

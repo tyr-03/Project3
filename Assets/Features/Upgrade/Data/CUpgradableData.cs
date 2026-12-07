@@ -12,7 +12,7 @@ public abstract class CUpgradableData : ScriptableObject, IDataId
 	public string displayName;
 	public Grade grade;
 	public Sprite icon;
-	public UpgradeTableData upgradeTable;
+	public CUpgradeTableData upgradeTable;
 	#endregion
 
 	#region 프로퍼티

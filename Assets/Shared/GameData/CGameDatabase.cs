@@ -20,7 +20,7 @@ public class CGameDatabase : MonoBehaviour
     [SerializeField] private List<CSkillData> skills = new List<CSkillData>();
     [SerializeField] private List<CEquipmentData> equipments = new List<CEquipmentData>();
     [SerializeField] private List<CStatUpgradeData> statUpgrades = new List<CStatUpgradeData>();
-    [SerializeField] private List<UpgradeTableData> upgradeTables = new List<UpgradeTableData>();
+    [SerializeField] private List<CUpgradeTableData> upgradeTables = new List<CUpgradeTableData>();
     #endregion
 
     #region 내부 변수
@@ -35,7 +35,7 @@ public class CGameDatabase : MonoBehaviour
     // 스탯 종류로 조회하기 위한 맵 (스탯 종류마다 SO는 하나)
     private readonly Dictionary<StatType, CStatUpgradeData> statTypeMap = new Dictionary<StatType, CStatUpgradeData>();
 
-    private readonly Dictionary<string, UpgradeTableData> tableMap = new Dictionary<string, UpgradeTableData>();
+    private readonly Dictionary<string, CUpgradeTableData> tableMap = new Dictionary<string, CUpgradeTableData>();
     #endregion
 
     #region 프로퍼티
@@ -45,7 +45,7 @@ public class CGameDatabase : MonoBehaviour
     public CEquipmentData GetEquipment(string id) => equipmentMap.TryGetValue(id, out var v) ? v : null;
     public CStatUpgradeData GetStatUpgrade(string id) => statUpgradeMap.TryGetValue(id, out var v) ? v : null;
     public CStatUpgradeData GetStatUpgrade(StatType type) => statTypeMap.TryGetValue(type, out var v) ? v : null;
-    public UpgradeTableData GetUpgradeTable(string id) => tableMap.TryGetValue(id, out var v) ? v : null;
+    public CUpgradeTableData GetUpgradeTable(string id) => tableMap.TryGetValue(id, out var v) ? v : null;
 
     public IEnumerable<CCompanionData> AllCompanions => companionMap.Values;
     public IEnumerable<CEquipmentData> AllEquipments => equipmentMap.Values;
@@ -168,7 +168,7 @@ public class CGameDatabase : MonoBehaviour
         skills = FindAll<CSkillData>();
         equipments = FindAll<CEquipmentData>();
         statUpgrades = FindAll<CStatUpgradeData>();
-        upgradeTables = FindAll<UpgradeTableData>();
+        upgradeTables = FindAll<CUpgradeTableData>();
 
         EditorUtility.SetDirty(this);
 

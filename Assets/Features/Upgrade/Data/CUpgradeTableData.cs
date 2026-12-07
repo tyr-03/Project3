@@ -3,7 +3,7 @@
     // 레벨업 비용 / 성급별 레벨 상한 / 성급 필요 조각 수 (CM-01)
     // 수치는 전부 임시값이며 밸런싱 시 SO 수정만으로 조정한다.
 [CreateAssetMenu(menuName = "GameData/UpgradeTable", fileName = "UpgradeTable_")]
-public class UpgradeTableData : ScriptableObject, IDataId
+public class CUpgradeTableData : ScriptableObject, IDataId
 {
     #region 상수
     public const int MaxStar = 5;
@@ -21,6 +21,13 @@ public class UpgradeTableData : ScriptableObject, IDataId
 
     [Tooltip("인덱스 0 = ★1→★2, 1 = ★2→★3 ... 길이 4")]
     public int[] starUpPieceCosts = { 5, 10, 20, 40 };
+
+    [Header("공격력 성장 = baseStat.attack x (1 + statGrowthPerLevel x (level-1)) x 성급 배율")]
+    [Tooltip("레벨당 공격력 증가율 (0.05 = 레벨당 +5%)")]
+    public float statGrowthPerLevel = 0.05f;
+
+    [Tooltip("인덱스 0 = ★1 배율, 4 = ★5 배율")]
+    public float[] starStatMultipliers = { 1f, 1.1f, 1.25f, 1.45f, 1.7f };
     #endregion
 
     #region 프로퍼티
@@ -51,6 +58,29 @@ public class UpgradeTableData : ScriptableObject, IDataId
         }
 
         return starUpPieceCosts[currentStar - 1];
+    }
+
+    /// <summary>
+    /// 레벨에 따른 공격력 배율. 레벨 1 = 1.0
+    /// </summary>
+    public float GetLevelMultiplier(int level)
+    {
+        return 1f + statGrowthPerLevel * Mathf.Max(0, level - 1);
+    }
+
+    /// <summary>
+    /// 성급에 따른 공격력 배율. 배열이 비어 있거나 짧으면 1.0
+    /// </summary>
+    public float GetStarMultiplier(int star)
+    {
+        int i = Mathf.Clamp(star, 1, MaxStar) - 1;
+
+        if (starStatMultipliers == null || i >= starStatMultipliers.Length)
+        {
+            return 1f;
+        }
+
+        return starStatMultipliers[i];
     }
     #endregion
 

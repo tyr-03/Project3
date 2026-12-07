@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// [SK-01] 방치형 자동 시전. 파티 슬롯 순서대로 쿨다운이 끝난 동료 스킬을 자동으로 시전
+/// 연동 방법
+///  - CSkillSystem과 같은 씬에 두면 동작 (같은 오브젝트에 붙여도 됨)
+///  - 전투 매니저: 전투 시작 시 BeginBattle(), 종료 시 EndBattle() 호출 (호출하지 않아도 autoCastOnStart가 켜져 있으면 바로 자동 시전 시작)
+///  - 자동 시전 토글 UI: SetAutoCast(bool), IsAutoCasting
+/// </summary>
+public class CCompanionAutoCaster : MonoBehaviour
+{
+    #region 인스펙터
+    [Header("자동 시전")]
+    [SerializeField] private bool _autoCastOnStart = true;
+
+    [Tooltip("같은 프레임에 여러 스킬이 몰리지 않도록 두는 시전 간 최소 간격 (초)")]
+    [SerializeField] private float _castInterval = 0.3f;
+
+    [Header("적 감지")]
+    [Tooltip("켜면 주변에 적이 있을 때만 시전 (적이 없을 때 쿨다운 낭비 방지)")]
+    [SerializeField] private bool _requireEnemyNearby = true;
+    [SerializeField] private float _enemyDetectRadius = 15f;
+    #endregion
+
+    #region 내부 변수
+    private readonly List<IDamageable> _enemyBuffer = new List<IDamageable>();
+    private float _nextCastTime;
+    private int _nextSlot;
+    #endregion
+
+    #region 프로퍼티
+    public bool IsAutoCasting { get; private set; }
+    #endregion
+
+    #region 이벤트 함수
+    private void Start()
+    {
+        IsAutoCasting = _autoCastOnStart;
+    }
+
+    private void Update()
+    {
+        if (!IsAutoCasting || Time.time < _nextCastTime)
+        {
+            return;
+        }
+
+        var skillSystem = CSkillSystem.Instance;
+
+        if (skillSystem == null || CPartyManager.Instance == null || !CanCast(skillSystem))
+        {
+            return;
+        }
+
+        // 직전에 시전한 슬롯 다음부터 한 바퀴 돌며 준비된 스킬 하나만 시전 (슬롯 순서 유지)
+        for (int i = 0; i < CPartyData.SlotCount; i++)
+        {
+            int slot = (_nextSlot + i) % CPartyData.SlotCount;
+
+            if (skillSystem.TryCastSlot(slot))
+            {
+                _nextSlot = (slot + 1) % CPartyData.SlotCount;
+                _nextCastTime = Time.time + _castInterval;
+                return;
+            }
+        }
+    }
+    #endregion
+
+    #region 커스텀 (public)
+    public void SetAutoCast(bool enabled)
+    {
+        IsAutoCasting = enabled;
+    }
+
+    /// <summary>
+    /// 전투 시작: 쿨다운/버프 초기화, 파티 편성 잠금, 자동 시전 시작
+    /// </summary>
+    public void BeginBattle()
+    {
+        CSkillSystem.Instance?.ResetForBattle();
+        CPartyManager.Instance?.SetLocked(true);
+
+        _nextSlot = 0;
+        _nextCastTime = 0f;
+        IsAutoCasting = true;
+    }
+
+    /// <summary>
+    /// 전투 종료: 자동 시전 중지, 파티 편성 잠금 해제
+    /// </summary>
+    public void EndBattle()
+    {
+        IsAutoCasting = false;
+        CPartyManager.Instance?.SetLocked(false);
+    }
+    #endregion
+
+    #region 커스텀 (private)
+    private bool CanCast(CSkillSystem skillSystem)
+    {
+        // 주인공이 쓰러졌으면 시전하지 않음
+        var player = skillSystem.PlayerHealable;
+
+        if (player != null && !(player is Object obj && obj == null) && !player.IsAlive)
+        {
+            return false;
+        }
+
+        if (!_requireEnemyNearby)
+        {
+            return true;
+        }
+
+        Vector3 center = skillSystem.Player != null ? skillSystem.Player.transform.position : skillSystem.transform.position;
+        skillSystem.FindEnemies(center, _enemyDetectRadius, _enemyBuffer);
+
+        return _enemyBuffer.Count > 0;
+    }
+    #endregion
+}

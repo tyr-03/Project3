@@ -1,0 +1,104 @@
+﻿using UnityEngine;
+
+// [SK] 힐러 스킬 효과. 동료/무기는 체력이 없으므로 모든 대상은 주인공
+
+/// <summary>
+/// 주인공 체력을 Amount만큼 회복. 최대 체력을 넘은 양은 context.Overheal에 기록
+/// </summary>
+public class CHealEffect : ISkillEffect
+{
+    public SkillEffectType Type => SkillEffectType.Heal;
+
+    public void Execute(SkillCastContext context)
+    {
+        var player = context.System.PlayerHealable;
+
+        if (player == null || !player.IsAlive)
+        {
+            return;
+        }
+
+        float amount = context.Amount;
+        float healed = player.Heal(amount);
+        context.Overheal += Mathf.Max(0f, amount - healed);
+    }
+}
+
+/// <summary>
+/// 주인공의 디버프 제거 (IDebuffable 구현 시)
+/// </summary>
+public class CDebuffCleanseEffect : ISkillEffect
+{
+    public SkillEffectType Type => SkillEffectType.DebuffCleanse;
+
+    public void Execute(SkillCastContext context)
+    {
+        var player = context.System.Player;
+
+        if (player != null && player.TryGetComponent<IDebuffable>(out var debuffable))
+        {
+            debuffable.CleanseDebuffs();
+        }
+    }
+}
+
+/// <summary>
+/// 주인공에게 Amount만큼 쉴드를 Duration 동안 부여
+/// </summary>
+public class CShieldEffect : ISkillEffect
+{
+    public SkillEffectType Type => SkillEffectType.Shield;
+
+    public void Execute(SkillCastContext context)
+    {
+        var status = context.System.PlayerStatus;
+
+        if (status != null)
+        {
+            status.AddShield(context.Amount, context.Duration);
+        }
+    }
+}
+
+/// <summary>
+/// Heal에서 넘친 회복량을 쉴드로 전환. 성급 수치는 전환 비율 (0이면 100%)
+/// </summary>
+public class CConvertMaxHealToShieldEffect : ISkillEffect
+{
+    public SkillEffectType Type => SkillEffectType.ConvertMaxHealToShield;
+
+    public void Execute(SkillCastContext context)
+    {
+        var status = context.System.PlayerStatus;
+
+        if (status == null || context.Overheal <= 0f)
+        {
+            return;
+        }
+
+        float ratio = context.Unlock.value > 0f ? context.Unlock.value : 1f;
+        status.AddShield(context.Overheal * ratio, context.Duration);
+        context.Overheal = 0f;
+    }
+}
+
+/// <summary>
+/// 주인공이 쓰러지면 1회 자동 부활. 성급 수치는 부활 횟수 (0이면 1회, 쌓이지 않음)
+/// </summary>
+public class CReviveEffect : ISkillEffect
+{
+    public SkillEffectType Type => SkillEffectType.Revive;
+
+    public void Execute(SkillCastContext context)
+    {
+        var status = context.System.PlayerStatus;
+
+        if (status == null)
+        {
+            return;
+        }
+
+        int charges = Mathf.Max(1, Mathf.RoundToInt(context.Unlock.value));
+        status.GrantRevive(charges);
+    }
+}
