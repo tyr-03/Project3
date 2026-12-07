@@ -84,7 +84,7 @@ public class CInventorySaveData
 
 }
 [Serializable]
-public class CEquipmentSaveData
+public class CEquipmentSaveStorage
 {
     
 }
