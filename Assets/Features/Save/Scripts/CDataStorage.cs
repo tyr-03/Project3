@@ -119,13 +119,11 @@ public class CUISaveData
 }
 [Serializable]
 public class CCurrencySaveData : CDataStorage<CCurrencyRepositoryBase, CCurrencySaveData>
-{
-    [SerializeField] private static float _repliMaterial;
-    [SerializeField] private static float _repliCore;
+{ 
+    [SerializeField] private CCurrencyContainer _container;
 
-    public float RepliMaterial => _repliMaterial;
-    public float RepliCore => _repliCore;
-
+    public CCurrencyContainer Container => _container;
+     
     public CCurrencySaveData()
     {
         InitData();
@@ -136,8 +134,7 @@ public class CCurrencySaveData : CDataStorage<CCurrencyRepositoryBase, CCurrency
     }
     public override void RefreshData()
     {
-        _repliMaterial = _gameData.RepliMaterial;
-        _repliCore = _gameData.RepliCore;
+        _container = _gameData.Container;
     }
      
     public override void InjectData(CCurrencySaveData data)

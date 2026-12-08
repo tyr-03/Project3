@@ -13,14 +13,16 @@ public class CGachaManager : MonoBehaviour
     [SerializeField] List<CCompanionData>  _companionDatas;
     [SerializeField] List<CEquipmentData> _equipmentDatas;
      
+    //가챠 실행 시 한번만 실행되는 것
     public Action OnWeaponSingleGacha;
     public Action OnWeaponMultiGacha;
 
     public Action OnCompanionSingleGacha;
     public Action OnCompanionMultiGacha;
 
-    public Action<EquipmentAddResult,float> OnWeaponResult;
-    public Action<CompanionAddResult,float> OnCompanionResult;
+    //개별 아이템 효과 - Result,Grade마다 다른 이펙트, 조각얻음
+    public Action<EquipmentAddResult, Grade, float> OnWeaponResult;
+    public Action<CompanionAddResult,Grade,float> OnCompanionResult;
 
     private void Awake()
     {
@@ -34,16 +36,18 @@ public class CGachaManager : MonoBehaviour
     {  
         if(_currency.UpdateCore(core))
         {
-            SummonEquipment(core);
             OnWeaponSingleGacha?.Invoke();
+
+            SummonEquipment(core);
         } 
     }
     public void WeaponMultiGacha(float core, int num)
     {
         if (_currency.UpdateCore(core * num))
         {
-            SummonEquipment(core,num);
             OnWeaponMultiGacha?.Invoke();
+
+            SummonEquipment(core,num);
         }
     }
 
@@ -51,9 +55,9 @@ public class CGachaManager : MonoBehaviour
     {  
         if(_currency.UpdateCore(core))
         { 
-            SummonCompanion(core);
-
             OnCompanionSingleGacha?.Invoke();
+
+            SummonCompanion(core); 
         } 
     }
 
@@ -61,9 +65,9 @@ public class CGachaManager : MonoBehaviour
     {
         if (_currency.UpdateCore(core * num))
         {
-            SummonCompanion(core,num);
-
             OnCompanionMultiGacha?.Invoke();
+
+            SummonCompanion(core,num);
         }
     }
      
@@ -84,16 +88,18 @@ public class CGachaManager : MonoBehaviour
                 case CompanionAddResult.New:
                     break;
                 case CompanionAddResult.Duplicate:
-                    _currency.UpdateCore(Refund(core));
+                    _currency.UpdateComFrag(companion.grade, GetFrag(companion.grade));
                     break;
                 case CompanionAddResult.Invalid:
                     continue;
             }
 
-            OnCompanionResult?.Invoke(Result, Refund(core)); 
+            OnCompanionResult?.Invoke(Result, companion.grade, GetFrag(companion.grade)); 
         } 
     }
      
+
+    
     private void SummonEquipment(float core, int num = 1)
     {
         for (int i = 0; i < num; i++)
@@ -108,16 +114,16 @@ public class CGachaManager : MonoBehaviour
 
             switch (Result)
             {
-                case EquipmentAddResult.New:
+                case EquipmentAddResult.New: 
                     break;
                 case EquipmentAddResult.Duplicate:
-                    _currency.UpdateCore(Refund(core));
+                    _currency.UpdateWeaponFrag(equipment.grade, GetFrag(equipment.grade));
                     break;
                 case EquipmentAddResult.Invalid:
                     continue;
             }
 
-            OnWeaponResult?.Invoke(Result, Refund(core));
+            OnWeaponResult?.Invoke(Result, equipment.grade, GetFrag(equipment.grade));
         }
     }
 
@@ -142,11 +148,31 @@ public class CGachaManager : MonoBehaviour
         }
     }
      
-    private float Refund(float core)
-    {
-        float refundCore = -core;
+    
+    private float GetFrag(Grade grade)
+    { 
+        //TODO
+        //등급마다 다른 조각숫자?
 
-        return refundCore;
+        float Frag = 0f;
+
+        switch(grade)
+        {
+            case Grade.C:
+                Frag = 1f;
+                break;
+            case Grade.R:
+                Frag = 2f;
+                break;
+            case Grade.SR:
+                Frag = 3f;
+                break;
+            case Grade.SSR:
+                Frag = 4f;
+                break;
+        }
+
+        return Frag;
     }
       
 }
