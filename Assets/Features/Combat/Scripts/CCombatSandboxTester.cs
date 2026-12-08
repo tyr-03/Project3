@@ -74,35 +74,7 @@ public class CCombatSandboxTester : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Space))
-		{
-			StartTestStage();
-		}
-
-		if (Input.GetKeyDown(KeyCode.Alpha1))
-		{
-			CastFireballWithKnockback();
-		}
-
-		if (Input.GetKeyDown(KeyCode.Alpha2))
-		{
-			CastWindDotArea();
-		}
-
-		if (Input.GetKeyDown(KeyCode.Alpha3))
-		{
-			CastChainLightning();
-		}
-
-		if (Input.GetKeyDown(KeyCode.Alpha4))
-		{
-			CastHealerSupport();
-		}
-
-		if (Input.GetKeyDown(KeyCode.Alpha5))
-		{
-			ToggleAttackPercentBuff();
-		}
+        
     }
 
 	[ContextMenu("0. Start Test Stage (Space)")]
