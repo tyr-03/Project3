@@ -130,6 +130,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -4748361991329772099, guid: e2a6fc23dfede3542811fc11da0860b6, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: bb33be8a4449eeb4e8abd8c1b4422eaf, type: 2}
     - target: {fileID: -3910990755373119420, guid: e2a6fc23dfede3542811fc11da0860b6, type: 3}
       propertyPath: m_LocalPosition.x
       value: 1.0943043
@@ -236,26 +240,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: -4161369568681901532, guid: ffad6f36592c00f4d82e52fa8b18dc08, type: 3}
---- !u!1 &593368912 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 8771091787928289351, guid: cbf956ec4082ec64a918b2ce94ab66e7, type: 3}
-  m_PrefabInstance: {fileID: 952248062}
-  m_PrefabAsset: {fileID: 0}
---- !u!111 &593368915
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 593368912}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Animation: {fileID: 2337968772592446531, guid: cbf956ec4082ec64a918b2ce94ab66e7, type: 3}
-  m_Animations: []
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_CullingType: 0
 --- !u!1001 &603576327
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -321,6 +305,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -4748361991329772099, guid: cbf956ec4082ec64a918b2ce94ab66e7, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 6a893004477d58f408a5dde616b5e831, type: 2}
+    - target: {fileID: -4748361991329772099, guid: cbf956ec4082ec64a918b2ce94ab66e7, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: -3910990755373119420, guid: cbf956ec4082ec64a918b2ce94ab66e7, type: 3}
       propertyPath: m_LocalPosition.x
       value: -1.0522985
@@ -365,14 +357,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Meshy_AI_obese_zombie_bandaged_remeshed_20261207_animate
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: -4748361991329772099, guid: cbf956ec4082ec64a918b2ce94ab66e7, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 8771091787928289351, guid: cbf956ec4082ec64a918b2ce94ab66e7, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 593368915}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: -4161369568681901532, guid: cbf956ec4082ec64a918b2ce94ab66e7, type: 3}
 --- !u!1 &982267621
 GameObject:
