@@ -33,16 +33,12 @@ public abstract class CDataStorage<TGameData, TSaveData>
 
     protected abstract void InitData(); 
     public abstract void RefreshData();  
+    
+    public virtual void InjectData(TSaveData data = null)
+    {
+         
+    }
    
-     
-    public virtual void InjectData()
-    {
-         
-    }
-    public virtual void InjectData(TSaveData data)
-    {
-         
-    }
 }
 
 [Serializable]
@@ -84,9 +80,30 @@ public class CInventorySaveData
 
 }
 [Serializable]
-public class CEquipmentSaveStorage
+public class CEquipmentSaveStorage : CDataStorage<CEquipmentSaveData, CEquipmentSaveStorage>
 {
-    
+    [SerializeField] CEquipmentSaveData _equipmentData;
+
+    public CEquipmentSaveData EquipmentSaveData => _equipmentData;
+
+    public CEquipmentSaveStorage()
+    {
+        InitData();
+    }
+    protected override void InitData()
+    {
+        _name = "EquipmentSaveData";
+    }
+    public override void RefreshData()
+    {
+        _equipmentData = CEquipmentManager.Instance.CreateSaveData();
+    }
+     
+    public override void InjectData(CEquipmentSaveStorage data)
+    {
+        CEquipmentManager.Instance.ApplyData(_equipmentData);
+    }
+   
 }
 
 [Serializable]
@@ -149,7 +166,7 @@ public class CPartySaveStorage : CDataStorage<CPartySaveData, CPartySaveStorage>
         _partyData = CPartyManager.Instance.CreateSaveData();
     }
      
-    public override void InjectData()
+    public override void InjectData(CPartySaveStorage data)
     { 
         CPartyManager.Instance.ApplyData(_partyData); 
     }
