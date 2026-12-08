@@ -8,7 +8,7 @@ using UnityEngine;
 ///  - 전투 매니저: 공용 데미지 파이프라인이 있으면 SetPipeline(pipeline)으로 넘겨줌. (없으면 자체 파이프라인 사용)
 ///  - 주인공: player 슬롯에 연결. IHealable 구현 + CSkillStatusReceiver를 피격 처리에 연결
 ///  - 적: IDamageable(+ 선택적으로 IStatusEffectTarget) 구현, enemyLayer에 포함된 콜라이더 보유
-///  - 스킬 버튼 UI: TryCastSlot(index), GetCooldownRemaining(index)
+///  - 스킬 버튼 UI: CSkillSlotController를 통해 연동 (TryCastSlot / GetCooldownRemaining / GetCooldownRatio를 직접 써도 됨)
 /// </summary>
 public class CSkillSystem : MonoBehaviour
 {
@@ -46,6 +46,7 @@ public class CSkillSystem : MonoBehaviour
     private readonly Collider[] _overlapBuffer = new Collider[64];
     private readonly HashSet<IDamageable> _dedupe = new HashSet<IDamageable>();
     private readonly float[] _readyTimes = new float[CPartyData.SlotCount];
+    private readonly float[] _cooldownDurations = new float[CPartyData.SlotCount]; // 마지막 시전 시 적용된 쿨다운 (게이지 비율 계산용)
 
     private CDamagePipeline _pipeline;
     private CSkillBuffDamageModifier _buffModifier;
@@ -56,6 +57,11 @@ public class CSkillSystem : MonoBehaviour
     /// (슬롯 번호, 스킬) 시전 성공 시 호출. 슬롯 없이 직접 시전하면 -1
     /// </summary>
     public event Action<int, CSkillData> OnSkillCast;
+
+    /// <summary>
+    /// ResetForBattle로 모든 슬롯 쿨다운이 초기화될 때 호출
+    /// </summary>
+    public event Action OnCooldownsReset;
     #endregion
 
     #region 프로퍼티
@@ -153,7 +159,9 @@ public class CSkillSystem : MonoBehaviour
     public void ResetForBattle()
     {
         Array.Clear(_readyTimes, 0, _readyTimes.Length);
+        Array.Clear(_cooldownDurations, 0, _cooldownDurations.Length);
         Buffs.Clear();
+        OnCooldownsReset?.Invoke();
     }
     #endregion
 
@@ -166,6 +174,34 @@ public class CSkillSystem : MonoBehaviour
         }
 
         return Mathf.Max(0f, _readyTimes[slotIndex] - Time.time);
+    }
+
+    /// <summary>
+    /// 마지막 시전 때 적용된 쿨다운 전체 시간 (시전 전이면 0)
+    /// </summary>
+    public float GetCooldownDuration(int slotIndex)
+    {
+        if (slotIndex < 0 || slotIndex >= _cooldownDurations.Length)
+        {
+            return 0f;
+        }
+
+        return _cooldownDurations[slotIndex];
+    }
+
+    /// <summary>
+    /// 남은 쿨다운 비율 (1 = 방금 시전, 0 = 준비 완료). 쿨다운 게이지 표시용
+    /// </summary>
+    public float GetCooldownRatio(int slotIndex)
+    {
+        float duration = GetCooldownDuration(slotIndex);
+
+        if (duration <= 0f)
+        {
+            return 0f;
+        }
+
+        return Mathf.Clamp01(GetCooldownRemaining(slotIndex) / duration);
     }
 
     /// <summary>
@@ -191,6 +227,7 @@ public class CSkillSystem : MonoBehaviour
 
         Cast(data.skill, owned.Star, owned.Level, data.skillGrowthRate);
         _readyTimes[slotIndex] = Time.time + data.skill.cooldown;
+        _cooldownDurations[slotIndex] = data.skill.cooldown;
         OnSkillCast?.Invoke(slotIndex, data.skill);
 
         return true;
@@ -335,7 +372,7 @@ public class CSkillSystem : MonoBehaviour
         {
             Attacker = _player != null ? _player : gameObject,
             Target = target,
-            sourceType = sourceType,
+            SourceType = sourceType,
             Tags = EDamageTag.CanCrit,
             BaseDamage = amount,
             DamageMultiplier = 1f,

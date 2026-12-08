@@ -8,7 +8,7 @@ public struct DamageContext
 {
     public GameObject Attacker;
     public IDamageable Target;
-    public EDamageSourceType sourceType;
+    public EDamageSourceType SourceType;
     public EDamageTag Tags;
 
     public float BaseDamage;
