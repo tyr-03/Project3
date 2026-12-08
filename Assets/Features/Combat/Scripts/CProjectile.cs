@@ -24,6 +24,7 @@ public class CProjectile : MonoBehaviour, IPoolable
 	private Vector3 _direction;
 	private int _remainingPenetration;
 	private float _elapsedTime;
+	private float _lifeTime;
 	private bool _isActive;
 
 	private readonly HashSet<IDamageable> _hitTargets = new HashSet<IDamageable>();
@@ -44,10 +45,25 @@ public class CProjectile : MonoBehaviour, IPoolable
 		_remainingPenetration = Mathf.Max(0, penetrationCount);
 		_returnToPool = returnToPool;
 		_elapsedTime = 0.0f;
+		_lifeTime = _maxLifeTime;
 		_hitTargets.Clear();
 		_isActive = true;
 
 		transform.forward = _direction;
+	}
+
+	/// <summary>
+	/// Launch 직후 호출하면 이번 발사에 한해 최대 비행 거리를 제한한다. (화염방사기처럼 사거리가 짧은 탄)
+	/// 기본 수명(_maxLifeTime)보다 길게는 늘리지 않으며, 다음 Launch 때 기본값으로 돌아간다.
+	/// </summary>
+	public void SetMaxDistance(float distance)
+	{
+		if (distance <= 0.0f || _speed <= 0.0f)
+		{
+			return;
+		}
+
+		_lifeTime = Mathf.Min(_maxLifeTime, distance / _speed);
 	}
 
 	public void OnSpawnedFromPool()
@@ -81,7 +97,7 @@ public class CProjectile : MonoBehaviour, IPoolable
 		transform.position = currentPos + (_direction * stepDistance);
 		_elapsedTime += Time.deltaTime;
 
-		if (_elapsedTime >= _maxLifeTime)
+		if (_elapsedTime >= _lifeTime)
 		{
 			Release();
 		}

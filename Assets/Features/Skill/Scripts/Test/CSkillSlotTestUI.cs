@@ -77,10 +77,7 @@ public class CSkillSlotTestUI : MonoBehaviour
             return;
         }
 
-        if (_enableKeyboard)
-        {
-            HandleKeyboard();
-        }
+        HandleKeyboard();
 
         for (int i = 0; i < _views.Length; i++)
         {
@@ -112,14 +109,19 @@ public class CSkillSlotTestUI : MonoBehaviour
     #region 커스텀 (private) - 갱신
     private void HandleKeyboard()
     {
-        for (int i = 0; i < _views.Length && i < 9; i++)
+        // 숫자키 시전은 _enableKeyboard로 끌 수 있음 (다른 테스트 스크립트와 숫자키가 겹칠 때)
+        if (_enableKeyboard)
         {
-            if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+            for (int i = 0; i < _views.Length && i < 9; i++)
             {
-                _controller.RequestCast(i);
+                if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+                {
+                    _controller.RequestCast(i);
+                }
             }
         }
 
+        // Tab 자동 시전 토글은 항상 동작
         if (_autoCaster != null && Input.GetKeyDown(KeyCode.Tab))
         {
             _autoCaster.SetAutoCast(!_autoCaster.IsAutoCasting);
