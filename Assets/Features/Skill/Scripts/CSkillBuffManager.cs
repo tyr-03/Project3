@@ -81,14 +81,14 @@ public class CSkillBuffDamageModifier : IDamageModifier
     public void Modify(ref DamageContext context)
     {
         // 적의 공격에는 아군 버프를 적용하지 않음.
-        if (context.sourceType == EDamageSourceType.EnemyAttack)
+        if (context.SourceType == EDamageSourceType.EnemyAttack)
         {
             return;
         }
 
         context.FinalDamage *= _buffs.GetMultiplier(SkillEffectType.AttackUp);
 
-        if (context.sourceType == EDamageSourceType.ActiveSkill || context.sourceType == EDamageSourceType.AreaDot)
+        if (context.SourceType == EDamageSourceType.ActiveSkill || context.SourceType == EDamageSourceType.AreaDot)
         {
             context.FinalDamage *= _buffs.GetMultiplier(SkillEffectType.SkillPowerUp);
         }

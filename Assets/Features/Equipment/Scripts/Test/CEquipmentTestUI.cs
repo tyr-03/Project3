@@ -1,0 +1,201 @@
+﻿using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// [EQ-01 테스트 전용] 보유 총기 목록 + 장착 임시 UI (IMGUI)
+/// 실제 장비 UI(UI 담당)가 들어오면 이 파일과 Test 폴더째 삭제하면 된다.
+/// CEquipmentManager의 공개 API / 이벤트만 사용한다.
+/// 사용법
+///  - CGameDatabase(장비 SO 등록)가 있는 씬의 아무 오브젝트에 붙이고 플레이 (CEquipmentManager가 없으면 새 오브젝트로 자동 생성)
+///  - [모든 총기 획득]으로 보유 목록을 채우고, 목록의 [장착] 버튼으로 장착
+///  - 정렬 / 종류 필터 버튼으로 GetGunList 결과 확인, [전투 잠금]으로 Locked 결과 확인
+/// </summary>
+public class CEquipmentTestUI : MonoBehaviour
+{
+    #region 인스펙터
+    [SerializeField] private Rect _area = new Rect(20f, 20f, 520f, 640f);
+    [SerializeField] private int _fontSize = 16;
+    #endregion
+
+    #region 내부 변수
+    private CEquipmentManager _manager;
+    private List<GunListItem> _list = new List<GunListItem>();
+    private EquipmentSortType _sort = EquipmentSortType.Default;
+    private GunType? _filter;
+    private string _lastResult = "-";
+    private Vector2 _scroll;
+    #endregion
+
+    #region 이벤트 함수
+    private void Start()
+    {
+        _manager = CEquipmentManager.Instance;
+
+        if (_manager == null)
+        {
+            _manager = new GameObject("CEquipmentManager").AddComponent<CEquipmentManager>();
+        }
+
+        _manager.Inventory.OnChanged += Refresh;
+        _manager.OnEquippedGunChanged += HandleEquippedChanged;
+
+        Refresh();
+    }
+
+    private void OnDestroy()
+    {
+        if (_manager == null)
+        {
+            return;
+        }
+
+        _manager.Inventory.OnChanged -= Refresh;
+        _manager.OnEquippedGunChanged -= HandleEquippedChanged;
+    }
+
+    private void OnGUI()
+    {
+        if (_manager == null)
+        {
+            return;
+        }
+
+        GUI.skin.label.fontSize = _fontSize;
+        GUI.skin.button.fontSize = _fontSize;
+
+        GUILayout.BeginArea(_area, GUI.skin.box);
+
+        DrawHeader();
+        GUILayout.Space(8f);
+        DrawControls();
+        GUILayout.Space(8f);
+        DrawList();
+
+        GUILayout.EndArea();
+    }
+    #endregion
+
+    #region 커스텀 (private)
+    private void Refresh()
+    {
+        _list = _manager.GetGunList(_sort, _filter);
+    }
+
+    private void HandleEquippedChanged(CEquipmentData data)
+    {
+        Refresh();
+        Debug.Log($"[EquipmentTestUI] 장착 변경: {(data != null ? data.displayName : "없음")}");
+    }
+
+    private void DrawHeader()
+    {
+        var equipped = _manager.EquippedGunData;
+        var stat = _manager.GetEquippedGunStat();
+
+        GUILayout.Label(equipped != null
+            ? $"장착 중: {equipped.displayName} ({equipped.gunType}, {equipped.firePattern})"
+            : "장착 중: 없음");
+        GUILayout.Label($"공격력 {stat.attack:0.##} / 공속 {stat.attackSpeed:0.##} / 치명 {stat.critChance:P0} x{stat.critDamage:0.##}");
+        GUILayout.Label($"마지막 결과: {_lastResult}   잠금: {(_manager.IsLocked ? "ON" : "OFF")}");
+    }
+
+    private void DrawControls()
+    {
+        GUILayout.BeginHorizontal();
+
+        if (GUILayout.Button("모든 총기 획득"))
+        {
+            AddAllGuns();
+        }
+
+        if (GUILayout.Button($"정렬: {_sort}"))
+        {
+            _sort = (EquipmentSortType)(((int)_sort + 1) % System.Enum.GetValues(typeof(EquipmentSortType)).Length);
+            Refresh();
+        }
+
+        if (GUILayout.Button($"종류: {(_filter.HasValue ? _filter.Value.ToString() : "All")}"))
+        {
+            CycleFilter();
+            Refresh();
+        }
+
+        if (GUILayout.Button("전투 잠금"))
+        {
+            _manager.SetLocked(!_manager.IsLocked);
+        }
+
+        GUILayout.EndHorizontal();
+    }
+
+    private void DrawList()
+    {
+        GUILayout.Label($"보유 총기 {_list.Count}개");
+        _scroll = GUILayout.BeginScrollView(_scroll);
+
+        foreach (var item in _list)
+        {
+            GUILayout.BeginHorizontal(GUI.skin.box);
+
+            string name = item.Data != null ? item.Data.displayName : item.Id;
+            string type = item.Data != null ? item.Data.gunType.ToString() : "?";
+            string grade = item.Data != null ? item.Data.grade.ToString() : "?";
+
+            GUILayout.Label($"{(item.IsEquipped ? "[E] " : "")}{name} ({type}, {grade}) ★{item.Star} Lv.{item.Level}\n공격력 {item.Stat.attack:0.##} / 공속 {item.Stat.attackSpeed:0.##}");
+
+            GUI.enabled = !item.IsEquipped;
+
+            if (GUILayout.Button(item.IsEquipped ? "장착 중" : "장착", GUILayout.Width(90f), GUILayout.Height(44f)))
+            {
+                var result = _manager.Equip(item.Id);
+                _lastResult = $"{name} 장착 → {result}";
+                Debug.Log($"[EquipmentTestUI] {_lastResult}");
+            }
+
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+        }
+
+        GUILayout.EndScrollView();
+    }
+
+    private void AddAllGuns()
+    {
+        if (CGameDatabase.Instance == null)
+        {
+            _lastResult = "CGameDatabase 없음";
+            return;
+        }
+
+        int added = 0;
+
+        foreach (var e in CGameDatabase.Instance.GetEquipmentsByCategory(EquipCategory.Gun))
+        {
+            if (_manager.Inventory.Add(e) == EquipmentAddResult.New)
+            {
+                added++;
+            }
+        }
+
+        _lastResult = $"총기 {added}개 획득";
+    }
+
+    private void CycleFilter()
+    {
+        int count = System.Enum.GetValues(typeof(GunType)).Length;
+
+        if (!_filter.HasValue)
+        {
+            _filter = (GunType)0;
+        }
+        else if ((int)_filter.Value + 1 >= count)
+        {
+            _filter = null;
+        }
+        else
+        {
+            _filter = (GunType)((int)_filter.Value + 1);
+        }
+    }
+    #endregion
+}
