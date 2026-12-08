@@ -7,7 +7,11 @@ public class CEnemyDataSO : ScriptableObject
 	[Header("Identity")]
 	[SerializeField] private string _enemyId;
 	[SerializeField] private EEnemyType _enemyType;
-	[SerializeField] protected GameObject _visualPrefab;
+
+	[Header("Prefab & Pooling")]
+	[SerializeField] private CEnemyController _enemyPrefab;
+	[SerializeField] private GameObject _visualPrefab;
+	[SerializeField] private int _poolCapacity = 15;
 
 	[Header("Base Stats")]
 	[SerializeField]
@@ -28,7 +32,9 @@ public class CEnemyDataSO : ScriptableObject
 	#region Properties
 	public string EnemyId => _enemyId;
 	public EEnemyType EnemyType => _enemyType;
+	public CEnemyController EnemyPrefab => _enemyPrefab;
 	public GameObject VisualPrefab => _visualPrefab;
+	public int PoolCapacity => _poolCapacity;
 	public EnemyStatData BaseStat => _baseStat;
 	public int GoldReward => _goldReward;
 	#endregion

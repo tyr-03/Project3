@@ -6,6 +6,7 @@ public class CWeaponShooter : MonoBehaviour
 	[Header("Weapon Setup")]
 	[SerializeField] private Transform _muzzlePoint;
 	[SerializeField] private float _maxRange = 25.0f;
+	[SerializeField] private float _aimHeightOffset = 1.0f;
 
 	// 발사 방식 (장착 총기가 있으면 SetWeapon으로 덮어씀. 동료 / 총기 없음은 Single 1배)
 	[Header("Fire Pattern")]
@@ -199,7 +200,8 @@ public class CWeaponShooter : MonoBehaviour
 
 	private Vector3 GetDirectionTo(IDamageable target)
 	{
-		return (target.Transform.position - _muzzlePoint.position).normalized;
+		Vector3 targetPosition = target.Transform.position + (Vector3.up * _aimHeightOffset);
+		return (targetPosition - _muzzlePoint.position).normalized;
 	}
 
 	// maxDistance > 0 이면 그 거리만큼만 날아가고 사라짐 (화염방사기)
