@@ -16,28 +16,28 @@ MonoBehaviour:
   displayName: "\uC624\uD37C \uC2A4\uD0AC"
   description: "\uC131\uC7A5\uC5D0 \uB3C4\uC6C0\uC774 \uB418\uB294 \uBC84\uD504\uB97C
     \uC801\uC6A9\uD55C\uB2E4."
-  cooldown: 10
-  duration: 0
+  cooldown: 20
+  duration: 10
   value: 0
   range: 0
   starUnlocks:
-  - star: 0
+  - star: 1
     effect: 13
-    value: 0
+    value: 0.1
     description: "\uC2A4\uD0AC \uD6A8\uACFC \uC99D\uAC00"
   - star: 2
     effect: 14
-    value: 0
+    value: 0.1
     description: "\uBB3C\uC9C8 \uD68D\uB4DD\uB7C9 \uC99D\uAC00"
   - star: 3
     effect: 15
-    value: 0
+    value: 0.05
     description: "\uCF54\uC5B4 \uB4DC\uB78D \uD655\uB960 \uC99D\uAC00"
   - star: 4
     effect: 16
-    value: 0
+    value: 0.1
     description: "\uACF5\uACA9\uB825 \uC99D\uAC00"
   - star: 5
     effect: 16
-    value: 0
-    description: 
+    value: 0.2
+    description: "\uACF5\uACA9\uB825 \uC99D\uAC00\uB7C9 \uC0C1\uC2B9"

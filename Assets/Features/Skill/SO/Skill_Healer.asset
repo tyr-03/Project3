@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\uD790\uB7EC \uC2A4\uD0AC"
   description: "\uC774\uB85C\uC6B4 \uBC84\uD504\uB97C \uC81C\uACF5\uD55C\uB2E4."
   cooldown: 10
-  duration: 0
+  duration: 5
   value: 0
   range: 0
   starUnlocks:
@@ -30,11 +30,11 @@ MonoBehaviour:
     description: "\uB514\uBC84\uD504 \uD6A8\uACFC \uC81C\uAC70"
   - star: 3
     effect: 2
-    value: 0
+    value: 8
     description: "\uC274\uB4DC \uC0DD\uC131"
   - star: 4
     effect: 3
-    value: 0
+    value: 1
     description: "\uCD08\uACFC\uB41C \uD790\uB7C9 \uC274\uB4DC\uB85C \uC804\uD658"
   - star: 5
     effect: 4
