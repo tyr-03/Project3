@@ -14,13 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _floorIndex: 0
   _targetKillCount: 15
+  _maxActiveEnemies: 25
   _enemyStatMultiplier: 1
   _baseSpawnInterval: 1.2
   _hordeTriggerProgress: 0.7
   _hordeSpawnInterval: 0.4
   _hordeDuration: 10
   _spawnTable:
-  - EnemyData: {fileID: 11400000, guid: 9cbf8eca85285bb46843d0f9e3744a29, type: 2}
+  - EnemyData: {fileID: 11400000, guid: 7a232aba4acc24947b71d3c3eff11942, type: 2}
     Weight: 100
   _clearCoreReward: 10
+  _clearTicketReward: 1
   _unlockFeatureId: 

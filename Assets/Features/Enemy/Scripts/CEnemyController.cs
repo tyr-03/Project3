@@ -14,9 +14,18 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
     #region Inspector
     [Header("Visual Mount")]
     [SerializeField] private Transform _visualRoot;
+    [SerializeField] private Animator _animator;
+    [SerializeField] private Collider _hitCollider;
+
+    [SerializeField] private bool _useAnimationAttackEvent;
+    [SerializeField] private float _deathReturnDelay = 1.5f;
     #endregion
 
     #region Fields
+    private static readonly int _animIsMovingHash = Animator.StringToHash("IsMoving");
+    private static readonly int _animAttackHash = Animator.StringToHash("Attack");
+    private static readonly int _animDieHash = Animator.StringToHash("Die");
+
     private CEnemyDataSO _data;
     private EnemyStatData _runtimeStat;
     private CDamagePipeline _pipeline;
@@ -25,18 +34,40 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
 
     private float _currentHp;
     private float _attackTimer;
+    private float _deathTimer;
     private float _moveSpeedMultiplier = 1.0f;
     private bool _isStunned;
+    private bool _isWaitingPoolReturn;
     #endregion
 
     #region Properties
     public bool IsAlive => _state != EEnemyState.Dead && _currentHp > 0.0f;
     public Transform Transform => transform;
     public CEnemyDataSO Data => _data;
+    public EEnemyType EnemyType => _data != null ? _data.EnemyType : EEnemyType.Normal;
     public EnemyStatData RuntimeStat => _runtimeStat;
     #endregion
 
     public event Action<CEnemyController> OnEnemyDied;
+    public event Action<CEnemyController> OnReadyToReturnPool;
+
+    private void Awake()
+    {
+        if (_hitCollider == null)
+        {
+            TryGetComponent(out _hitCollider);
+        }
+
+        if (_animator == null)
+        {
+            _animator = GetComponentInChildren<Animator>();
+        }
+
+        if (_animator != null)
+        {
+            _animator.applyRootMotion = false;
+        }
+    }
 
     public void Initialize
     (
@@ -53,27 +84,53 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
 
         _currentHp = _runtimeStat.MaxHp;
         _attackTimer = 0.0f;
+        _deathTimer = 0.0f;
         _moveSpeedMultiplier = 1.0f;
         _isStunned = false;
-        _state = EEnemyState.Move;
+        _isWaitingPoolReturn = false;
+
+        if (_hitCollider != null)
+        {
+            _hitCollider.enabled = true;
+        }
+
+        ResetAnimatorState();
+        SetState(EEnemyState.Move);
     }
 
     public void OnSpawnedFromPool()
     {
         _attackTimer = 0.0f;
+        _deathTimer = 0.0f;
         _moveSpeedMultiplier = 1.0f;
         _isStunned = false;
+        _isWaitingPoolReturn = false;
     }
 
     public void OnReturnedToPool()
     {
+        _isWaitingPoolReturn = false;
         _state = EEnemyState.Dead;
         _playerTarget = null;
         OnEnemyDied = null;
+        OnReadyToReturnPool = null;
+
+        if (_hitCollider != null)
+        {
+            _hitCollider.enabled = false;
+        }
+
+        SetMovingAnimation(false);
     }
 
     private void Update()
     {
+        if (_state == EEnemyState.Dead)
+        {
+            UpdateDeathTimer();
+            return;
+        }
+
         if (!IsAlive | _isStunned || _playerTarget == null)
         {
             return;
@@ -90,14 +147,29 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
         }
     }
 
+    private void UpdateDeathTimer()
+    {
+        if (!_isWaitingPoolReturn)
+        {
+            return;
+        }
+
+        _deathTimer += Time.deltaTime;
+        if (_deathTimer >= _deathReturnDelay)
+        {
+            RequestReturnToPool();
+        }
+    }
+
     private void UpdateMove()
     {
         Vector3 toTarget = _playerTarget.Transform.position - transform.position;
+        toTarget.y = 0.0f;
         float distance = toTarget.magnitude;
 
         if (distance <= _runtimeStat.AttackRange)
         {
-            _state = EEnemyState.Attack;
+            SetState(EEnemyState.Attack);
             return;
         }
 
@@ -109,10 +181,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
 
     private void UpdateAttack()
     {
-        float distance = Vector3.Distance(transform.position, _playerTarget.Transform.position);
-        if (distance > _runtimeStat.AttackRange)
+        Vector3 toTarget = _playerTarget.Transform.position - transform.position;
+        toTarget.y = 0.0f;
+
+        if (toTarget.magnitude > _runtimeStat.AttackRange)
         {
-            _state = EEnemyState.Move;
+            SetState(EEnemyState.Move);
             return;
         }
 
@@ -122,12 +196,40 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
         if (_attackTimer >= interval)
         {
             _attackTimer = 0.0f;
-            PerformAttack();
+            TriggerAttack();
         }
     }
 
-    private void PerformAttack()
+    private void TriggerAttack()
     {
+        if (_animator != null)
+        {
+            _animator.SetTrigger(_animAttackHash);
+        }
+
+        if (!_useAnimationAttackEvent || _animator == null)
+        {
+            ExecuteAttackDamage();
+        }
+    }
+
+    public void OnAttackHitAnimationEvent()
+    {
+        if (!IsAlive || _state != EEnemyState.Attack)
+        {
+            return;
+        }
+
+        ExecuteAttackDamage();
+    }
+
+    private void ExecuteAttackDamage()
+    {
+        if (_playerTarget == null || !_playerTarget.IsAlive)
+        {
+            return;
+        }
+
         DamageContext context = new DamageContext
         {
             Attacker = gameObject,
@@ -163,13 +265,74 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
             return;
         }
 
-        transform.position += direction.normalized * distance;
-        _state = EEnemyState.Move;
+        direction.y = 0.0f;
+        if (direction.sqrMagnitude > 0.0001f)
+        {
+            transform.position += direction.normalized * distance;
+        }
+
+        SetState(EEnemyState.Move);
+    }
+
+    private void ResetAnimatorState()
+    {
+        if (_animator == null)
+        {
+            return;
+        }
+
+        _animator.Rebind();
+        _animator.Update(0.0f);
+    }
+
+    private void SetState(EEnemyState nextState)
+    {
+        _state = nextState;
+        SetMovingAnimation(_state == EEnemyState.Move);
+    }
+
+    private void SetMovingAnimation(bool isMoving)
+    {
+        if (_animator != null)
+        {
+            _animator.SetBool(_animIsMovingHash, isMoving);
+        }
     }
 
     private void Die()
     {
         _state = EEnemyState.Dead;
+        _isWaitingPoolReturn = true;
+        _deathTimer = 0.0f;
+
+        if (_hitCollider != null)
+        {
+            _hitCollider.enabled = false;
+        }
+
+        SetMovingAnimation(false);
+
+        if (_animator != null)
+        {
+            _animator.SetTrigger(_animDieHash);
+        }
+
         OnEnemyDied?.Invoke(this);
+
+        if (_isWaitingPoolReturn && (_animator == null || _deathReturnDelay <= 0.0f))
+        {
+            RequestReturnToPool();
+        }
+    }
+
+    private void RequestReturnToPool()
+    {
+        if (!_isWaitingPoolReturn)
+        {
+            return;
+        }
+
+        _isWaitingPoolReturn = false;
+        OnReadyToReturnPool?.Invoke(this);
     }
 }
