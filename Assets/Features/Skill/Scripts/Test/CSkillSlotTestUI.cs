@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// 프리팹 없이 실행 시 화면 하단에 UI를 직접 생성하며, CSkillSlotController의 공개 API / 이벤트만 사용한다.
 /// 사용법
 ///  - 전투 테스트 씬의 아무 오브젝트에 붙이고 플레이 (CSkillSlotController가 없으면 같은 오브젝트에 자동 추가)
-///  - 클릭 또는 숫자키 1~4: 해당 슬롯 시전 / Tab키: 자동 시전 토글 (CCompanionAutoCaster가 있을 때)
+///  - 클릭: 해당 슬롯 시전 (숫자키 1~4는 CSkillSlotController가 처리) / Tab키: 자동 시전 토글 (CCompanionAutoCaster가 있을 때)
 ///  - 한글 이름 표시가 필요하면 _font에 GULIM SDF 연결
 /// </summary>
 public class CSkillSlotTestUI : MonoBehaviour
@@ -19,7 +19,6 @@ public class CSkillSlotTestUI : MonoBehaviour
     [SerializeField] private Vector2 _slotSize = new Vector2(110f, 110f);
     [SerializeField] private float _spacing = 16f;
     [SerializeField] private float _bottomMargin = 30f;
-    [SerializeField] private bool _enableKeyboard = true;
     #endregion
 
     #region 내부 클래스
@@ -109,19 +108,7 @@ public class CSkillSlotTestUI : MonoBehaviour
     #region 커스텀 (private) - 갱신
     private void HandleKeyboard()
     {
-        // 숫자키 시전은 _enableKeyboard로 끌 수 있음 (다른 테스트 스크립트와 숫자키가 겹칠 때)
-        if (_enableKeyboard)
-        {
-            for (int i = 0; i < _views.Length && i < 9; i++)
-            {
-                if (Input.GetKeyDown(KeyCode.Alpha1 + i))
-                {
-                    _controller.RequestCast(i);
-                }
-            }
-        }
-
-        // Tab 자동 시전 토글은 항상 동작
+        // 숫자키 1~4 시전은 CSkillSlotController에서 처리 (여기서 또 처리하면 두 번 시전됨)
         if (_autoCaster != null && Input.GetKeyDown(KeyCode.Tab))
         {
             _autoCaster.SetAutoCast(!_autoCaster.IsAutoCasting);
