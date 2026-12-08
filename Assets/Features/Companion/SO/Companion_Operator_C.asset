@@ -23,11 +23,12 @@ MonoBehaviour:
   baseStat:
     hp: 0
     hpRegen: 0
-    attack: 0
-    attackSpeed: 0
+    attack: 5
+    attackSpeed: 0.2
     penetration: 0
-    critChance: 0
-    critDamage: 0
+    critChance: 0.05
+    critDamage: 0.1
     defense: 0
     defensePennetration: 0
   skillGrowthRate: 0.05
+  battlePrefab: {fileID: 0}
