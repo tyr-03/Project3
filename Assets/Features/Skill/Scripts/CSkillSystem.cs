@@ -25,6 +25,7 @@ public class CSkillSystem : MonoBehaviour
     [SerializeField] private float _defaultDuration = 3f;
     [SerializeField] private float _defaultRange = 5f;
     [SerializeField] private float _defaultForce = 8f;
+    [SerializeField, Range(0f, 0.9f)] private float _defaultSlowRatio = 0.4f;
 
     [Header("스킬 피해 치명타 (주인공 스탯 연동 전 임시값)")]
     [Range(0f, 1f)] public float critChance = 0f;
@@ -75,6 +76,7 @@ public class CSkillSystem : MonoBehaviour
     public float DefaultDuration => _defaultDuration;
     public float DefaultRange => _defaultRange;
     public float DefaultForce => _defaultForce;
+    public float DefaultSlowRatio => _defaultSlowRatio;
     public float FireballSpeed => _fireballSpeed;
     public float FireballExplosionRadius => _fireballExplosionRadius;
     public float WindFieldTickInterval => _windFieldTickInterval;
@@ -443,6 +445,24 @@ public class CSkillSystem : MonoBehaviour
         if (status != null && status.IsAlive)
         {
             status.ApplyStun(duration);
+        }
+    }
+
+    /// <summary>
+    /// 대상의 이동속도를 duration 동안 ratio만큼 감소 (ISlowable을 구현한 적만)
+    /// </summary>
+    public void Slow(IDamageable target, float ratio, float duration)
+    {
+        if (!IsValid(target) || ratio <= 0f || duration <= 0f)
+        {
+            return;
+        }
+
+        var slowable = target.Transform.GetComponentInParent<ISlowable>();
+
+        if (slowable != null)
+        {
+            slowable.ApplySlow(ratio, duration);
         }
     }
     #endregion

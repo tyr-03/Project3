@@ -40,3 +40,15 @@ public interface IStatusEffectTarget
 
     void ApplyStun(float duration);
 }
+
+/// <summary>
+/// [SK-04] 이동속도 감소를 받을 수 있는 대상 (적 컨트롤러에서 구현)
+/// 에스퍼 ★2 중력이 사용. 구현하지 않은 적에게는 효과 없음
+/// </summary>
+public interface ISlowable
+{
+    /// <summary>
+    /// duration 동안 이동속도를 ratio만큼 감소 (0.4 = 40% 감소)
+    /// </summary>
+    void ApplySlow(float ratio, float duration);
+}

@@ -170,7 +170,7 @@ public static class CSkillValuePreview
             case SkillEffectType.ConvertMaxHealToShield: return "초과 힐량 쉴드 전환";
             case SkillEffectType.Revive:                 return "부활";
             case SkillEffectType.Knockback:              return "밀치기";
-            case SkillEffectType.Gravity:                return "끌어당기기";
+            case SkillEffectType.Gravity:                return "이동속도 감소";
             case SkillEffectType.Stun:                   return "스턴";
             case SkillEffectType.Invincible:             return "무적";
             case SkillEffectType.Damage:                 return "범위 피해";
@@ -221,8 +221,13 @@ public static class CSkillValuePreview
                 Set(ref v, "틱당 피해", SkillValueKind.Amount, amount);
                 break;
 
-            case SkillEffectType.Knockback:
             case SkillEffectType.Gravity:
+                // 감소 비율은 해금 수치 그대로 (0이면 CSkillSystem 기본값)
+                Set(ref v, "감소율", SkillValueKind.Ratio, unlock.value);
+                v.usesDefault = unlock.value <= 0f;
+                break;
+
+            case SkillEffectType.Knockback:
                 // 수치가 0이면 CSkillSystem 기본 힘 사용
                 Set(ref v, "힘", SkillValueKind.Amount, amount);
                 v.usesDefault = raw <= 0f;

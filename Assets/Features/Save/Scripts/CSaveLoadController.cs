@@ -4,48 +4,46 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Playables;
 
-public class CSaveLoadController : MonoBehaviour
+/// <summary>
+/// 세이브가 필요한 클래스마다 개별적으로 상속하여 사용한다
+/// </summary> 
+public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
+    where TGameData : class where TSaveData : CDataStorage<TGameData, TSaveData>, new()
 {
     //메인 씬에서 직접 참조하여 사용
 
-    [SerializeField] private CPlayerStat _player;
+    [SerializeField] protected TGameData _gameData;
 
     #region 내부 변수
-    private CPlayerData _playerData = new CPlayerData();
-    private bool _firstPauseReturn = false;
+    protected TSaveData _saveData = new(); 
     #endregion
- 
-    private void Start()
-    { 
-        if(_player == null)
+     
+    protected virtual void Start()
+    {
+        if (_gameData == null)
         {
             Debug.Log("인스펙터가 비어있다");
             return;
-        }
-
-        InitData(_playerData, _player, _playerData);
+        } 
     }
-     
-    private void OnApplicationPause(bool pause)
-    {
-        if(!_firstPauseReturn)
+
+    protected virtual void OnApplicationPause(bool pause)
+    {  
+        if(pause)
         {
-            _firstPauseReturn = true;
-            return;
-        }
-        CSaveLoadManager.Instance.SaveData(_playerData); 
-    }
-    private void OnApplicationQuit()
-    { 
-        CSaveLoadManager.Instance.SaveData(_playerData); 
+            CSaveLoadManager.Instance.SaveData(_saveData);
+        } 
     }
 
-    private void InitData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> data, TGameData gamedata, TSaveData savedata)
-       where TGameData : class where TSaveData : class
+    protected virtual void OnApplicationQuit()
+    {
+        CSaveLoadManager.Instance.SaveData(_saveData);
+    }
+
+    protected void InitData(CDataStorage<TGameData, TSaveData> data, TGameData gamedata = null, TSaveData saveData = null)
     {
         CSaveLoadManager.Instance.LoadData(data);
-        data.InjectReference(gamedata);
-        data.InjectData(savedata); 
-    }
-
+        data.InjectReference(gamedata); 
+        data.InjectData(saveData);
+    } 
 }
