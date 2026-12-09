@@ -1,12 +1,10 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
  /// <summary>
  /// 저장할 데이터 묶음
- /// </summary>
- /// <typeparam name="TGameData"></typeparam>
- /// <typeparam name="TSaveData"></typeparam>
+ /// </summary> 
 public abstract class CDataStorage<TGameData, TSaveData>
     where TGameData : class where TSaveData : class
 {
@@ -118,7 +116,7 @@ public class CUISaveData
 
 }
 [Serializable]
-public class CCurrencySaveData : CDataStorage<CCurrencyRepositoryBase, CCurrencySaveData>
+public class CCurrencySaveData : CDataStorage<CCurrencyManager, CCurrencySaveData>
 { 
     [SerializeField] private CCurrencyContainer _container;
 
@@ -133,13 +131,21 @@ public class CCurrencySaveData : CDataStorage<CCurrencyRepositoryBase, CCurrency
         _name = "CurrencySaveData";
     }
     public override void RefreshData()
-    {
-        _container = _gameData.Container;
+    { 
+        _gameData.Container.ConvertToList();
+       _container = _gameData.Container;
     }
      
     public override void InjectData(CCurrencySaveData data)
-    {
-        _gameData.ApplyData(data);
+    { 
+        if(_container == null)
+        {
+            return;
+        }
+
+        _container.ConvertToDictionary();
+
+        _gameData.ApplyData(_container);
     }
 }
 
