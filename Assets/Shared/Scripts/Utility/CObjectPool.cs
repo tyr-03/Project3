@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -10,6 +10,12 @@ public class CObjectPool<T> where T : Component
 	private readonly T _prefab;
 	private readonly Transform _parent;
 	private readonly Stack<T> _pool;
+	private readonly HashSet<T> _activeItems;
+	private readonly List<T> _returnBuffer;
+	#endregion
+
+	#region Properties
+	public int ActiveCount => _activeItems.Count;
 	#endregion
 
 	public CObjectPool(T prefab, int initialCapacity, Transform parent = null)
@@ -17,6 +23,8 @@ public class CObjectPool<T> where T : Component
 		_prefab = prefab;
 		_parent = parent;
 		_pool = new Stack<T>(initialCapacity);
+		_activeItems = new HashSet<T>();
+		_returnBuffer = new List<T>(initialCapacity);
 
 		Prewarm(initialCapacity);
 	}
@@ -26,6 +34,7 @@ public class CObjectPool<T> where T : Component
 		T instance = _pool.Count > 0 ? _pool.Pop() : CreateInstance();
 		instance.transform.SetPositionAndRotation(position, rotation);
 		instance.gameObject.SetActive(true);
+		_activeItems.Add(instance);
 
 		if (instance is IPoolable poolable)
 		{
@@ -54,6 +63,27 @@ public class CObjectPool<T> where T : Component
 		}
 
 		_pool.Push(instance);
+	}
+
+	public void ReturnAllActive()
+	{
+		if (_activeItems.Count == 0)
+		{
+			return;
+		}
+
+		_returnBuffer.Clear();
+		foreach (T item in _activeItems)
+		{
+			_returnBuffer.Add(item);
+		}
+
+		for (int i = 0; i < _returnBuffer.Count; i++)
+		{
+			Return(_returnBuffer[i]);
+		}
+
+		_returnBuffer.Clear();
 	}
 
 	private void Prewarm(int count)

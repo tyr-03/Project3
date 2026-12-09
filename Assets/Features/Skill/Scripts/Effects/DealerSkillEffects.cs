@@ -159,7 +159,8 @@ public class CLightningEffect : ISkillEffect
 }
 
 /// <summary>
-/// Duration 동안 스킬 피해 증가. 수치는 비율 (0.2 = +20%)
+/// Duration 동안 스킬 피해 증가. 수치는 비율 (0.2 = +20%), 성장 배율 미적용
+/// 같은 시전의 피해에도 적용되도록 CSkillSystem.Cast에서 가장 먼저 실행
 /// </summary>
 public class CSkillPowerUpEffect : ISkillEffect
 {
@@ -167,6 +168,6 @@ public class CSkillPowerUpEffect : ISkillEffect
 
     public void Execute(SkillCastContext context)
     {
-        context.System.Buffs.Apply(SkillEffectType.SkillPowerUp, context.Amount, context.Duration);
+        context.System.Buffs.Apply(SkillEffectType.SkillPowerUp, context.RawValue, context.Duration);
     }
 }

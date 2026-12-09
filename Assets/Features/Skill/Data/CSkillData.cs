@@ -18,6 +18,10 @@ public class CSkillData : ScriptableObject, IDataId
     public float value = 0f;       // 기본 효과 수치 (회복량/데미지 등)
     public float range = 0f;       // 효과 범위
 
+    [Header("상시 효과 (SK-06 오퍼레이터)")]
+    [Tooltip("켜면 시전/쿨타임 없이 파티에 편성되어 있는 동안 버프가 항상 적용됨")]
+    public bool isPassive = false;
+
     [Header("성급별 해금 효과 (★1~★5)")]
     public List<StarUnlock> starUnlocks = new List<StarUnlock>();
     #endregion
