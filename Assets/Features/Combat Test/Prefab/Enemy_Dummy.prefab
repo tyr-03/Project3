@@ -162,6 +162,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _visualRoot: {fileID: 6712598138609940911}
+  _animator: {fileID: 0}
+  _hitCollider: {fileID: 0}
+  _useAnimationAttackEvent: 0
+  _deathReturnDelay: 1.5
 --- !u!136 &347771872077119658
 CapsuleCollider:
   m_ObjectHideFlags: 0

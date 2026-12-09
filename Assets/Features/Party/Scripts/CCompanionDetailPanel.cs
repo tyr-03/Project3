@@ -1,11 +1,12 @@
-using System.Text;
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
 /// [CP-01] 동료 상세 정보 패널
-/// 표시: 일러스트, 이름, 등급/유형, 성급, 레벨(상한), 스킬 설명/쿨타임, 성급별 해금 효과, 다음 성급에 필요한 조각 수, 장착 총기
+/// 표시: 일러스트, 이름, 등급/유형, 성급, 레벨(상한), 스킬 설명/쿨타임, 현재 스킬 수치, 레벨업·성급 강화 시 스킬 수치 증가량,
+///       성급별 해금 효과, 보유 조각 / 다음 성급에 필요한 조각 수, 장착 총기
+/// 값 계산은 CCompanionDetailInfo, 문자열은 CCompanionDetailText가 담당하고 이 패널은 연결만 한다.
 /// 선택된 동료가 없으면 안내 문구(빈 상태)를 보여줌.
 /// </summary>
 public class CCompanionDetailPanel : MonoBehaviour
@@ -25,18 +26,29 @@ public class CCompanionDetailPanel : MonoBehaviour
     [Header("스킬")]
     [SerializeField] private TMP_Text _skillNameText;
     [SerializeField] private TMP_Text _skillDescText;
-    [SerializeField] private TMP_Text _skillStatText;   // 쿨타임, 지속시간, 수치, 레벨당 증가율
+    [SerializeField] private TMP_Text _skillStatText;   // 쿨타임, 지속시간, 레벨당 증가율
     [SerializeField] private TMP_Text _starUnlockText;  // 성급별 해금 효과 목록
+
+    [Header("스킬 수치 (비우면 _skillStatText 아래에 이어서 표시)")]
+    [SerializeField] private TMP_Text _skillEffectText; // 현재 효과별 수치. 예: 힐 · 회복량 10.5
+    [SerializeField] private TMP_Text _skillGrowthText; // 레벨업 / 성급 강화 시 수치 증가량. 예: 회복량 10 → 10.5
 
     [Header("성급 강화 / 장착 총기")]
     [SerializeField] private TMP_Text _starUpText;
     [SerializeField] private TMP_Text _gunText;
     #endregion
 
+    #region 프로퍼티
+    /// <summary>
+    /// 지금 표시 중인 정보 (없으면 null). 레벨업/성급 강화 버튼 등에서 참고
+    /// </summary>
+    public CCompanionDetailInfo Current { get; private set; }
+    #endregion
+
     #region 이벤트 함수
     private void Awake()
     {
-        Show(null);
+        ShowInfo(null);
     }
     #endregion
 
@@ -46,14 +58,16 @@ public class CCompanionDetailPanel : MonoBehaviour
     /// </summary>
     public void Show(OwnedCompanion owned)
     {
-        CCompanionData data = null;
+        ShowInfo(CCompanionDetailInfo.Build(owned));
+    }
 
-        if (owned != null && CGameDatabase.Instance != null)
-        {
-            data = CGameDatabase.Instance.GetCompanion(owned.companionId);
-        }
-
-        bool hasData = data != null;
+    /// <summary>
+    /// 미리 만든 상세 정보를 표시. null이면 빈 상태
+    /// </summary>
+    public void ShowInfo(CCompanionDetailInfo info)
+    {
+        Current = info;
+        bool hasData = info != null;
 
         if (_contentRoot != null)
         {
@@ -70,121 +84,91 @@ public class CCompanionDetailPanel : MonoBehaviour
             return;
         }
 
-        ShowBasic(owned, data);
-        ShowSkill(data, owned);
-        ShowUpgrade(owned, data);
+        ShowBasic(info);
+        ShowSkill(info);
+        ShowUpgrade(info);
     }
     #endregion
 
     #region 커스텀 (private)
-    private void ShowBasic(OwnedCompanion owned, CCompanionData data)
+    private void ShowBasic(CCompanionDetailInfo info)
     {
-        _illustImage.sprite = data.illust != null ? data.illust : data.icon;
-        _gradeFrame.color = CGradeColors.Get(data.grade);
-        _nameText.text = data.displayName;
-        _gradeTypeText.text = $"{data.grade} · {GetTypeName(data.type)}";
+        if (_illustImage != null)
+        {
+            _illustImage.sprite = info.illust;
+        }
 
-        if (data.upgradeTable != null)
+        if (_gradeFrame != null)
         {
-            _starLevelText.text = $"★{owned.Star}   Lv.{owned.Level} / {owned.upgrade.LevelCap(data.upgradeTable)}";
+            _gradeFrame.color = CGradeColors.Get(info.grade);
         }
-        else
-        {
-            // 강화 테이블이 없으면 상한을 알 수 없으므로 레벨만 표시 (DB 검증에서도 경고가 뜸)
-            _starLevelText.text = $"★{owned.Star}   Lv.{owned.Level}";
-        }
+
+        SetText(_nameText, info.displayName);
+        SetText(_gradeTypeText, $"{info.grade} · {CCompanionDetailText.TypeName(info.type)}");
+
+        // 강화 테이블이 없으면 상한을 알 수 없으므로 레벨만 표시 (DB 검증에서도 경고가 뜸)
+        SetText(_starLevelText, CCompanionDetailText.StarLevel(info));
     }
 
-    private void ShowSkill(CCompanionData data, OwnedCompanion owned)
+    private void ShowSkill(CCompanionDetailInfo info)
     {
-        var skill = data.skill;
-
-        if (skill == null)
+        if (info.skill == null)
         {
-            _skillNameText.text = "스킬 없음";
-            _skillDescText.text = string.Empty;
-            _skillStatText.text = string.Empty;
-            _starUnlockText.text = string.Empty;
+            SetText(_skillNameText, "스킬 없음");
+            SetText(_skillDescText, string.Empty);
+            SetText(_skillStatText, string.Empty);
+            SetText(_skillEffectText, string.Empty);
+            SetText(_skillGrowthText, string.Empty);
+            SetText(_starUnlockText, string.Empty);
             return;
         }
 
-        _skillNameText.text = skill.displayName;
-        _skillDescText.text = skill.description;
+        SetText(_skillNameText, info.skill.displayName);
+        SetText(_skillDescText, info.skill.description);
 
-        // 쿨타임 / 지속시간 / 기본 수치 / 레벨당 증가율
-        var stat = new StringBuilder();
-        stat.Append($"쿨타임 {skill.cooldown:0.#}초");
+        string stat = CCompanionDetailText.SkillStat(info);
+        string effects = CCompanionDetailText.Effects(info);
+        string growth = CCompanionDetailText.Growth(info);
 
-        if (skill.duration > 0f)
+        // 전용 텍스트가 연결되지 않았으면 기존 스탯 텍스트 아래에 이어서 표시 (기존 프리팹 호환)
+        if (_skillEffectText != null)
         {
-            stat.Append($"  지속 {skill.duration:0.#}초");
+            _skillEffectText.text = effects;
+        }
+        else if (!string.IsNullOrEmpty(effects))
+        {
+            stat += "\n\n" + effects;
         }
 
-        if (skill.value > 0f)
+        if (_skillGrowthText != null)
         {
-            stat.Append($"  기본 수치 {skill.value:0.#}");
-        }
-
-        stat.Append($"\n레벨당 +{data.skillGrowthRate * 100f:0.#}%");
-        _skillStatText.text = stat.ToString();
-
-        // 성급별 해금 효과: 해금된 것은 밝게, 아직 못 연 것은 회색으로
-        var sb = new StringBuilder();
-
-        foreach (var u in skill.starUnlocks)
-        {
-            string label = string.IsNullOrEmpty(u.description) ? u.effect.ToString() : u.description;
-            bool unlocked = u.star <= owned.Star;
-
-            if (unlocked)
-            {
-                sb.AppendLine($"★{u.star}  {label}");
-            }
-            else
-            {
-                sb.AppendLine($"<color=#888888>★{u.star}  {label}</color>");
-            }
-        }
-
-        _starUnlockText.text = sb.ToString().TrimEnd();
-    }
-
-    private void ShowUpgrade(OwnedCompanion owned, CCompanionData data)
-    {
-        if (data.upgradeTable == null)
-        {
-            _starUpText.text = string.Empty;
+            _skillGrowthText.text = growth;
         }
         else
         {
-            int cost = owned.upgrade.StarUpCost(data.upgradeTable);
-
-            // 보유 조각 수는 재화 파트(준규) 연동 후 함께 표시
-            _starUpText.text = cost < 0 ? "최대 성급" : $"다음 성급 필요 조각 {cost}개";
+            stat += "\n\n" + growth;
         }
 
-        // 동료 총기 슬롯(CP-05) 구현 전까지는 비어 있는 상태로 표시
-        _gunText.text = "장착 총기: 없음";
+        SetText(_skillStatText, stat);
+
+        // 성급별 해금 효과: 해금된 것은 밝게, 아직 못 연 것은 회색으로
+        SetText(_starUnlockText, CCompanionDetailText.StarUnlocks(info));
     }
 
-    private static string GetTypeName(CompanionType type)
+    private void ShowUpgrade(CCompanionDetailInfo info)
     {
-        switch (type)
+        // 보유 조각 수는 재화 파트 연동(CCompanionDetailInfo.PieceCountProvider) 후 함께 표시
+        SetText(_starUpText, CCompanionDetailText.StarUp(info));
+
+        // 동료 총기 슬롯(CP-05) 연동(CCompanionDetailInfo.EquippedGunProvider) 전까지는 "없음"
+        SetText(_gunText, CCompanionDetailText.Gun(info));
+    }
+
+    private static void SetText(TMP_Text text, string value)
+    {
+        if (text != null)
         {
-            case CompanionType.Healer:   
-                return "힐러";
-
-            case CompanionType.Esper:
-                return "에스퍼";
-
-            case CompanionType.Dealer:
-                return "딜러";
-
-            case CompanionType.Operator:
-                return "오퍼레이터";
-
-            default:
-                return type.ToString();
+            text.text = value;
         }
     }
     #endregion
