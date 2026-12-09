@@ -736,12 +736,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ca758eae8e9aec47aaba189cdaa9a5d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _area:
-    serializedVersion: 2
-    x: 480
-    y: 10
-    width: 420
-    height: 430
+  _size: {x: 420, y: 330}
+  _toggleKey: 283
   _goldStep: 1000
   _pieceStep: 10
 --- !u!4 &82132770
