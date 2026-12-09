@@ -157,7 +157,6 @@ MonoBehaviour:
   _slotSize: {x: 110, y: 110}
   _spacing: 16
   _bottomMargin: 30
-  _enableKeyboard: 0
 --- !u!114 &349602298
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -772,7 +771,7 @@ MonoBehaviour:
     MaxHp: 100
     HpRegen: 1
     Attack: 20
-    AttackSpeed: 2.5
+    AttackSpeed: 1
     Penetration: 1
     CritChance: 0.3
     CritDamageMultiplier: 1.5

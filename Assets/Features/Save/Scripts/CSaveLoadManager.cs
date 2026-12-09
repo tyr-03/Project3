@@ -1,4 +1,4 @@
-using Cysharp.Threading.Tasks;
+ï»¿using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +7,7 @@ using UnityEngine.Playables;
 
 public class CSaveLoadManager : MonoBehaviour 
 {
-    //Å¸ÀÌÆ² ¾À¿¡¼­ »ı¼º
+    //íƒ€ì´í‹€ ì”¬ì—ì„œ ìƒì„±
 
     private static CSaveLoadManager _instance;
 
@@ -47,7 +47,7 @@ public class CSaveLoadManager : MonoBehaviour
           
         if(string.IsNullOrWhiteSpace(SaveData.Name))
         {
-            Debug.Log($"{SaveData.Name}ÀÇ ÀÌ¸§ ´Ù½Ã È®ÀÎ");
+            Debug.Log($"{SaveData.Name}ì˜ ì´ë¦„ ë‹¤ì‹œ í™•ì¸");
 
             if(SaveData.Name != null)
             { 
@@ -63,7 +63,7 @@ public class CSaveLoadManager : MonoBehaviour
 
         File.WriteAllText(path, json);
 
-        Debug.Log("ÀúÀå¿Ï·á");
+        Debug.Log("ì €ì¥ì™„ë£Œ");
 
     }
      
@@ -72,13 +72,13 @@ public class CSaveLoadManager : MonoBehaviour
     {
         if(!SearchingFile(SaveData))
         {
-            Debug.Log($"{SaveData}ÆÄÀÏÀÌ ¾ø½À´Ï´Ù");
+            Debug.Log($"{SaveData}íŒŒì¼ì´ ì—†ìŠµë‹ˆë‹¤");
 
             string empty = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
 
             File.Create(empty);
 
-            Debug.Log($"ÆÄÀÏ »ı¼º ¿Ï·á"); 
+            Debug.Log($"íŒŒì¼ ìƒì„± ì™„ë£Œ"); 
             return;
         }
 
@@ -88,8 +88,8 @@ public class CSaveLoadManager : MonoBehaviour
 
         JsonUtility.FromJsonOverwrite(read, SaveData);
 
-        Debug.Log("·Îµå ¿Ï·á");
-        Debug.Log($"·Îµå µ¥ÀÌÅÍ{read}");
+        Debug.Log("ë¡œë“œ ì™„ë£Œ");
+        Debug.Log($"ë¡œë“œ ë°ì´í„°{read}");
     }
     public void LoadInitalData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData)
         where TGameData : class where TSaveData : class
@@ -98,7 +98,7 @@ public class CSaveLoadManager : MonoBehaviour
         
         if (!File.Exists(path))
         {
-            Debug.Log($"{SaveData.Name + "Initial" + _extension}ÆÄÀÏÀÌ ¾ø½À´Ï´Ù");
+            Debug.Log($"{SaveData.Name + "Initial" + _extension}íŒŒì¼ì´ ì—†ìŠµë‹ˆë‹¤");
             return;
         }    
         
@@ -106,7 +106,7 @@ public class CSaveLoadManager : MonoBehaviour
 
         JsonUtility.FromJsonOverwrite(read, SaveData);
 
-        Debug.Log("ÃÊ±âÈ­ ¿Ï·á"); 
+        Debug.Log("ì´ˆê¸°í™” ì™„ë£Œ"); 
     }
     private bool SearchingFile<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
         where TGameData : class where TSaveData : class

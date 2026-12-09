@@ -1,18 +1,18 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 [CreateAssetMenu(menuName = "GameData/Equipment", fileName = "Equipment_")]
 public class CEquipmentData : CUpgradableData
 {
-    #region ÀÎ½ºÆåÅÍ
-    [Header("Àåºñ")]
+    #region ì¸ìŠ¤í™í„°
+    [Header("ì¥ë¹„")]
     public EquipCategory category;
 
-    [Header("ÃÑ±â Àü¿ë (category = Gun)")]
+    [Header("ì´ê¸° ì „ìš© (category = Gun)")]
     public GunType gunType;
     public FirePattern firePattern;
-    public Vector2 muzzleOffset;   // ¹ß»ç À§Ä¡
+    public Vector2 muzzleOffset;   // ë°œì‚¬ ìœ„ì¹˜
 
-    [Header("¼öÄ¡")]
+    [Header("ìˆ˜ì¹˜")]
     public StatBlock baseStat;
     #endregion
 }

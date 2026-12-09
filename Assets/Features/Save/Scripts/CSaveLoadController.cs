@@ -1,51 +1,49 @@
-using System.Collections;
+ï»¿using System.Collections;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Playables;
 
-public class CSaveLoadController : MonoBehaviour
+/// <summary>
+/// ì„¸ì´ë¸Œê°€ í•„ìš”í•œ í´ë˜ìŠ¤ë§ˆë‹¤ ê°œë³„ì ìœ¼ë¡œ ìƒì†í•˜ì—¬ ì‚¬ìš©í•œë‹¤
+/// </summary> 
+public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
+    where TGameData : class where TSaveData : CDataStorage<TGameData, TSaveData>, new()
 {
-    //¸ŞÀÎ ¾À¿¡¼­ Á÷Á¢ ÂüÁ¶ÇÏ¿© »ç¿ë
+    //ë©”ì¸ ì”¬ì—ì„œ ì§ì ‘ ì°¸ì¡°í•˜ì—¬ ì‚¬ìš©
 
-    [SerializeField] private CPlayerStat _player;
+    [SerializeField] protected TGameData _gameData;
 
-    #region ³»ºÎ º¯¼ö
-    private CPlayerData _playerData = new CPlayerData();
-    private bool _firstPauseReturn = false;
+    #region ë‚´ë¶€ ë³€ìˆ˜
+    protected TSaveData _saveData = new(); 
     #endregion
- 
-    private void Start()
-    { 
-        if(_player == null)
-        {
-            Debug.Log("ÀÎ½ºÆåÅÍ°¡ ºñ¾îÀÖ´Ù");
-            return;
-        }
-
-        InitData(_playerData, _player, _playerData);
-    }
      
-    private void OnApplicationPause(bool pause)
+    protected virtual void Start()
     {
-        if(!_firstPauseReturn)
+        if (_gameData == null)
         {
-            _firstPauseReturn = true;
+            Debug.Log("ì¸ìŠ¤í™í„°ê°€ ë¹„ì–´ìˆë‹¤");
             return;
-        }
-        CSaveLoadManager.Instance.SaveData(_playerData); 
-    }
-    private void OnApplicationQuit()
-    { 
-        CSaveLoadManager.Instance.SaveData(_playerData); 
+        } 
     }
 
-    private void InitData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> data, TGameData gamedata, TSaveData savedata)
-       where TGameData : class where TSaveData : class
+    protected virtual void OnApplicationPause(bool pause)
+    {  
+        if(pause)
+        {
+            CSaveLoadManager.Instance.SaveData(_saveData);
+        } 
+    }
+
+    protected virtual void OnApplicationQuit()
+    {
+        CSaveLoadManager.Instance.SaveData(_saveData);
+    }
+
+    protected void InitData(CDataStorage<TGameData, TSaveData> data, TGameData gamedata = null, TSaveData saveData = null)
     {
         CSaveLoadManager.Instance.LoadData(data);
-        data.InjectReference(gamedata);
-        data.InjectData(savedata); 
-    }
-
+        data.InjectReference(gamedata); 
+        data.InjectData(saveData);
+    } 
 }

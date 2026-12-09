@@ -1,12 +1,16 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
- 
+ /// <summary>
+ /// 저장할 데이터 묶음
+ /// </summary>
+ /// <typeparam name="TGameData"></typeparam>
+ /// <typeparam name="TSaveData"></typeparam>
 public abstract class CDataStorage<TGameData, TSaveData>
     where TGameData : class where TSaveData : class
 {
-    //����� �̸�
+    //저장될 이름
     protected string _name;
     protected TGameData _gameData;
 
@@ -29,22 +33,23 @@ public abstract class CDataStorage<TGameData, TSaveData>
 
     protected abstract void InitData(); 
     public abstract void RefreshData();  
-   
-     
-    public virtual void InjectData(TSaveData data)
+    
+    public virtual void InjectData(TSaveData data = null)
     {
          
     }
+   
 }
 
 [Serializable]
-public class CPlayerData : CDataStorage<CPlayerStat, CPlayerData>
+public class CPlayerSaveData : CDataStorage<CPlayerStat, CPlayerSaveData>
 { 
+    //최종 스텟이 아니라 강화 정도를 저장해야 한다
     [SerializeField] private CombatStatData _statData = new CombatStatData();
      
     public CombatStatData StatData => _statData;
      
-    public CPlayerData()
+    public CPlayerSaveData()
     {
         InitData();
     }
@@ -63,36 +68,103 @@ public class CPlayerData : CDataStorage<CPlayerStat, CPlayerData>
         _statData = _gameData.FinalStat; 
     }
     
-    public override void InjectData(CPlayerData data)
-    {
-        //_data.ApplyData(data);
+    public override void InjectData(CPlayerSaveData data)
+    { 
+        //_data.ApplyData(_statData);
     }
 }
  
 [Serializable]
-public class CInventoryData
+public class CInventorySaveData
 {
 
 }
 [Serializable]
-public class CEquipmentWindowData
+public class CEquipmentSaveStorage : CDataStorage<CEquipmentSaveData, CEquipmentSaveStorage>
+{
+    [SerializeField] CEquipmentSaveData _equipmentData;
+
+    public CEquipmentSaveData EquipmentSaveData => _equipmentData;
+
+    public CEquipmentSaveStorage()
+    {
+        InitData();
+    }
+    protected override void InitData()
+    {
+        _name = "EquipmentSaveData";
+    }
+    public override void RefreshData()
+    {
+        _equipmentData = CEquipmentManager.Instance.CreateSaveData();
+    }
+     
+    public override void InjectData(CEquipmentSaveStorage data)
+    {
+        CEquipmentManager.Instance.ApplyData(_equipmentData);
+    }
+   
+}
+
+[Serializable]
+public class CStageSaveData
 {
 
 }
 
 [Serializable]
-public class CStageData
-{
-
-}
-
-[Serializable]
-public class CUIData
+public class CUISaveData
 {
 
 }
 [Serializable]
-public class CCurrencyData
-{
+public class CCurrencySaveData : CDataStorage<CCurrencyRepositoryBase, CCurrencySaveData>
+{ 
+    [SerializeField] private CCurrencyContainer _container;
 
+    public CCurrencyContainer Container => _container;
+     
+    public CCurrencySaveData()
+    {
+        InitData();
+    }
+    protected override void InitData()
+    {
+        _name = "CurrencySaveData";
+    }
+    public override void RefreshData()
+    {
+        _container = _gameData.Container;
+    }
+     
+    public override void InjectData(CCurrencySaveData data)
+    {
+        _gameData.ApplyData(data);
+    }
+}
+
+[Serializable]
+public class CPartySaveStorage : CDataStorage<CPartySaveData, CPartySaveStorage>
+{
+    [SerializeField] private CPartySaveData _partyData;
+
+    public CPartySaveData PartySaveData => _partyData;
+
+    public CPartySaveStorage()
+    {
+        InitData();
+    }
+    protected override void InitData()
+    {
+        _name = "PartySaveData";
+    }
+    public override void RefreshData()
+    {
+        _partyData = CPartyManager.Instance.CreateSaveData();
+    }
+     
+    public override void InjectData(CPartySaveStorage data)
+    { 
+        CPartyManager.Instance.ApplyData(_partyData); 
+    }
 }

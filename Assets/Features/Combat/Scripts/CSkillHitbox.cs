@@ -1,9 +1,9 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// µ¿·áÀÇ Áï¹ß ±¤¿ª, Áö¼Ó ¿şÀÌºê, ÀåÆÇ µ¥¹ÌÁö ¿Í °°Àº ¿µ¿ª ÆÇÁ¤ ÄÚµå
+/// ë™ë£Œì˜ ì¦‰ë°œ ê´‘ì—­, ì§€ì† ì›¨ì´ë¸Œ, ì¥íŒ ë°ë¯¸ì§€ ì™€ ê°™ì€ ì˜ì—­ íŒì • ì½”ë“œ
 /// </summary>
 public class CSkillHitbox : MonoBehaviour, IPoolable
 {
@@ -26,9 +26,9 @@ public class CSkillHitbox : MonoBehaviour, IPoolable
 	private float _tickTimer;
 	private bool _isActive;
 
-	// Áßº¹ ÇÇ°İ ¹æÁö¿ë
+	// ì¤‘ë³µ í”¼ê²© ë°©ì§€ìš©
 	private readonly HashSet<IDamageable> _alreadyHitOnce = new HashSet<IDamageable>();
-	// ´ÙÁß Äİ¶óÀÌ´õ Áßº¹ Å¸°İ ¹æÁö
+	// ë‹¤ì¤‘ ì½œë¼ì´ë” ì¤‘ë³µ íƒ€ê²© ë°©ì§€
 	private readonly HashSet<IDamageable> _uniqueTargetsThisTick = new HashSet<IDamageable>();
 	private readonly List<IDamageable> _tickTargetBuffer = new List<IDamageable>(32);
 	#endregion
@@ -40,7 +40,7 @@ public class CSkillHitbox : MonoBehaviour, IPoolable
 		#region NullCheck
 		if (!TryGetComponent(out _shapeCollider))
 		{
-			Debug.LogError($"{gameObject.name}: ¿µ¿ª ÆÇÁ¤¿ë Collider(Sphere/Box/Capsule)°¡ ÇÊ¿äÇÕ´Ï´Ù.");
+			Debug.LogError($"{gameObject.name}: ì˜ì—­ íŒì •ìš© Collider(Sphere/Box/Capsule)ê°€ í•„ìš”í•©ë‹ˆë‹¤.");
 			enabled = false;
 			return;
 		}
@@ -269,21 +269,21 @@ public class CSkillHitbox : MonoBehaviour, IPoolable
 
 		switch (capsule.direction)
 		{
-			// xÃà
+			// xì¶•
 			case 0:
 				axis = transform.right;
 				axisScale = Mathf.Abs(lossyScale.x);
 				radiusScale = Math.Max(Mathf.Abs(lossyScale.y), Math.Abs(lossyScale.z));
 				break;
 			
-			// zÃà
+			// zì¶•
 			case 2:
 				axis = transform.forward;
 				axisScale = MathF.Abs(lossyScale.z);
 				radiusScale = MathF.Max(MathF.Abs(lossyScale.x), MathF.Abs(lossyScale.y));
 				break;
 
-			// yÃà
+			// yì¶•
 			default:
 				axis = transform.up;
 				axisScale = MathF.Abs(lossyScale.y);
