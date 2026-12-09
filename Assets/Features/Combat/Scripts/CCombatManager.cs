@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -81,7 +81,7 @@ public class CCombatManager : MonoBehaviour
             _projectilePrefab == null
         )
         {
-            Debug.LogError($"{gameObject.name}: ÀüÅõ ¸Å´ÏÀú ÇÊ¼ö ÂüÁ¶°¡ ´©¶ôµÇ¾ú½À´Ï´Ù.");
+            Debug.LogError($"{gameObject.name}: ì „íˆ¬ ë§¤ë‹ˆì € í•„ìˆ˜ ì°¸ì¡°ê°€ ëˆ„ë½ë˜ì—ˆìŠµë‹ˆë‹¤.");
             enabled = false;
             return;
         }
@@ -331,7 +331,7 @@ public class CCombatManager : MonoBehaviour
         {
             _hordeTriggered = true;
             _state = ECombatState.Horde;
-            //TODO : UniTask±â¹İÀ¸·Î È£µå Áö¼Ó½Ã°£ Å¸ÀÌ¸Ó ¿¬°á
+            //TODO : UniTaskê¸°ë°˜ìœ¼ë¡œ í˜¸ë“œ ì§€ì†ì‹œê°„ íƒ€ì´ë¨¸ ì—°ê²°
         }
 
         if (_killedCount >= _currentStage.TargetKillCount)
@@ -340,7 +340,7 @@ public class CCombatManager : MonoBehaviour
             _playerShooter.SetCanFire(false);
             ReturnAllActiveEnemies();
             OnStageCleared?.Invoke(_currentStage, _earnedGoldInSession);
-            // TODO: UniTask ±â¹İ 5ÃÊ ÈÄ ÀÚµ¿ ´ÙÀ½ ½ºÅ×ÀÌÁö ¿¬µ¿
+            // TODO: UniTask ê¸°ë°˜ 5ì´ˆ í›„ ìë™ ë‹¤ìŒ ìŠ¤í…Œì´ì§€ ì—°ë™
         }
     }
 
@@ -360,7 +360,7 @@ public class CCombatManager : MonoBehaviour
         _state = ECombatState.Fail;
         _playerShooter.SetCanFire(false);
         OnStageFailed?.Invoke(_currentStage, _earnedGoldInSession);
-        // TODO: »ç¸Á ÆÇ¾÷ ¹× ¹ÌÁ¶ÀÛ½Ã 5ÃÊ ÈÄ ÀÚµ¿ Àç½ÃÀÛ ¿¬°á
+        // TODO: ì‚¬ë§ íŒì—… ë° ë¯¸ì¡°ì‘ì‹œ 5ì´ˆ í›„ ìë™ ì¬ì‹œì‘ ì—°ê²°
     }
 
     private void ReturnEnemyToPool(CEnemyController enemy)
