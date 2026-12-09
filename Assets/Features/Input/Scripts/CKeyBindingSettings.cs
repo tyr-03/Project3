@@ -148,7 +148,7 @@ public static class CKeyBindingSettings
     {
         InputAction back = asset.FindAction(BackActionName);
         List<int> indexes = FindBindingIndexes(back, null, group);
-        return indexes.Count > 0 ? back.GetBindingDisplayString(indexes[0]) : string.Empty;
+        return indexes.Count > 0 ? back.GetBindingDisplayString(indexes[0], InputBinding.DisplayStringOptions.DontIncludeInteractions) : string.Empty;
     }
 
     /// <summary>
