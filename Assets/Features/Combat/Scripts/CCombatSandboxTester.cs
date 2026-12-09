@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
 using UnityEngine;
 
 public class CCombatSandboxTester : MonoBehaviour
@@ -28,7 +28,7 @@ public class CCombatSandboxTester : MonoBehaviour
 		#region NullCheck
 		if (_combatManager == null || _player == null || _playerStat == null || _testStage == null)
 		{
-			Debug.LogError($"{gameObject.name}: Å×½ºÆ® ÇÊ¼ö ÂüÁ¶°¡ ´©¶ôµÇ¾ú½À´Ï´Ù.");
+			Debug.LogError($"{gameObject.name}: í…ŒìŠ¤íŠ¸ í•„ìˆ˜ ì°¸ì¡°ê°€ ëˆ„ë½ë˜ì—ˆìŠµë‹ˆë‹¤.");
 			enabled = false;
 			return;
 		}
@@ -80,7 +80,7 @@ public class CCombatSandboxTester : MonoBehaviour
 	[ContextMenu("0. Start Test Stage (Space)")]
 	public void StartTestStage()
 	{
-		Debug.Log($"=== Å×½ºÆ® ½ÃÀÛ ===");
+		Debug.Log($"=== í…ŒìŠ¤íŠ¸ ì‹œì‘ ===");
 		_combatManager.StartStage(_testStage);
 	}
 
@@ -95,7 +95,7 @@ public class CCombatSandboxTester : MonoBehaviour
 		IDamageable target = _combatManager.GetCachedNearestEnemy(25.0f);
 		if (target == null)
 		{
-			Debug.Log("[Skill] »ç°Å¸® ³» ÀûÀÌ ¾ø¾î ÆÄÀÌ¾îº¼À» Ãë¼ÒÇß½À´Ï´Ù.");
+			Debug.Log("[Skill] ì‚¬ê±°ë¦¬ ë‚´ ì ì´ ì—†ì–´ íŒŒì´ì–´ë³¼ì„ ì·¨ì†Œí–ˆìŠµë‹ˆë‹¤.");
 			return;
 		}
 
@@ -126,7 +126,7 @@ public class CCombatSandboxTester : MonoBehaviour
 			ReleaseTempHitbox
 		);
 
-		Debug.Log($"[Skill 1] ÆÄÀÌ¾îº¼ ½ÃÀü");
+		Debug.Log($"[Skill 1] íŒŒì´ì–´ë³¼ ì‹œì „");
 	}
 
 	[ContextMenu("2. Cast Wind Dot Area (Key2)")]
@@ -165,7 +165,7 @@ public class CCombatSandboxTester : MonoBehaviour
 			ReleaseTempHitbox
 		);
 
-		Debug.Log("[Skill 2] ¹Ù¶÷ ÀåÆÇ(3ÃÊ / 0.5ÃÊ Æ½)");
+		Debug.Log("[Skill 2] ë°”ëŒ ì¥íŒ(3ì´ˆ / 0.5ì´ˆ í‹±)");
 	}
 
 	[ContextMenu("3. Cast Chain Lightning (Key 3)")]
@@ -200,7 +200,7 @@ public class CCombatSandboxTester : MonoBehaviour
 				HitPoint = enemy.Transform.position
 			};
 
-			Debug.LogError($"[Skill 3] ½ºÅÂÆ½ ½ÃÀü (´ë»ó {_chainBuffer.Count}¸í)");
+			Debug.LogError($"[Skill 3] ìŠ¤íƒœí‹± ì‹œì „ (ëŒ€ìƒ {_chainBuffer.Count}ëª…)");
 		}
 	}
 
@@ -209,7 +209,7 @@ public class CCombatSandboxTester : MonoBehaviour
 	{
 		_player.Heal(30.0f);
 		_player.AddShield(25.0f);
-		Debug.Log($"[Skill 4] Èú+½¯µå Àû¿ë ¡æ HP: {_player.CurrentHp:F1}, Shield: {_player.CurrentShield:F1}");
+		Debug.Log($"[Skill 4] í+ì‰´ë“œ ì ìš© â†’ HP: {_player.CurrentHp:F1}, Shield: {_player.CurrentShield:F1}");
 	}
 
 	[ContextMenu("5. Toggle + 50% Attack Buff (Key 5)")]
@@ -222,7 +222,7 @@ public class CCombatSandboxTester : MonoBehaviour
 		};
 
 		_playerStat.SetBuffStat(default, percent);
-		Debug.Log($"[Buff 5] °ø°İ·Â +50% ¹öÇÁ {(_isBuffActive ? "ON" : "OFF")} ¡æ ÃÖÁ¾ °ø°İ·Â: {_playerStat.FinalStat.Attack:F1}");
+		Debug.Log($"[Buff 5] ê³µê²©ë ¥ +50% ë²„í”„ {(_isBuffActive ? "ON" : "OFF")} â†’ ìµœì¢… ê³µê²©ë ¥: {_playerStat.FinalStat.Attack:F1}");
 	}
 
 	private void HandleFireballHit(IDamageable target, Vector3 hitPoint)
@@ -246,12 +246,12 @@ public class CCombatSandboxTester : MonoBehaviour
 	{
 		string critText = context.IsCritical ? " [CRIT!]" : string.Empty;
 		string targetName = context.Target != null ? context.Target.Transform.name : "Unknown";
-		Debug.Log($"[{context.SourceType}] ¡æ {targetName} | DMG: {context.FinalDamage:F1}{critText}");
+		Debug.Log($"[{context.SourceType}] â†’ {targetName} | DMG: {context.FinalDamage:F1}{critText}");
 	}
 
 	private void HandleProgressChanged(float progress)
 	{
-		Debug.Log($"[Stage] ÁøÇàµµ: {progress * 100.0f:F0}% (»óÅÂ: {_combatManager.State})");
+		Debug.Log($"[Stage] ì§„í–‰ë„: {progress * 100.0f:F0}% (ìƒíƒœ: {_combatManager.State})");
 	}
 
 	private void HandlePlayerHpChanged(float current, float max)
@@ -261,11 +261,11 @@ public class CCombatSandboxTester : MonoBehaviour
 
 	private void HandleStageCleared(CStageDataSO stage, int earnedGold)
 	{
-		Debug.Log($"=== {stage.FloorIndex}Ãş Å¬¸®¾î! Å‰µæ º¹Á¦¹°Áú: {earnedGold} ===");
+		Debug.Log($"=== {stage.FloorIndex}ì¸µ í´ë¦¬ì–´! í­ë“ ë³µì œë¬¼ì§ˆ: {earnedGold} ===");
 	}
 
 	private void HandleStageFailed(CStageDataSO stage, int earnedGold)
 	{
-        Debug.Log($"=== {stage.FloorIndex}Ãş ½ÇÆĞ! À¯ÁöµÈ º¹Á¦¹°Áú: {earnedGold} ===");
+        Debug.Log($"=== {stage.FloorIndex}ì¸µ ì‹¤íŒ¨! ìœ ì§€ëœ ë³µì œë¬¼ì§ˆ: {earnedGold} ===");
     }
 }

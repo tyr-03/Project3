@@ -1,7 +1,7 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 /// <summary>
-/// µ¥¹ÌÁö ¹ŞÀ» ´ë»ó¿¡ ´ëÇÑ Á¤º¸ ÀÔ·Â
+/// ë°ë¯¸ì§€ ë°›ì„ ëŒ€ìƒì— ëŒ€í•œ ì •ë³´ ì…ë ¥
 /// </summary>
 public interface IDamageable
 {

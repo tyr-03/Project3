@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -31,7 +31,7 @@ public class CStageDataSO : ScriptableObject
     [Header("Clear Rewards")]
     [SerializeField] private int _clearCoreReward = 10;
     [SerializeField] private int _clearTicketReward = 1;
-    [SerializeField] private string _unlockFeatureId;   // NPC �رݿ�
+    [SerializeField] private string _unlockFeatureId;   // NPC 해금용
     #endregion
 
     #region Properties

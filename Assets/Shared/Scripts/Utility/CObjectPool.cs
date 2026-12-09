@@ -1,8 +1,8 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// ÃÑ¾Ë, Á»ºñ, ÀÌÆåÆ® µî ¹İº¹µÇ´Â°Å Àç»ç¿ëÇÏ´Â °÷
+/// ì´ì•Œ, ì¢€ë¹„, ì´í™íŠ¸ ë“± ë°˜ë³µë˜ëŠ”ê±° ì¬ì‚¬ìš©í•˜ëŠ” ê³³
 /// </summary>
 public class CObjectPool<T> where T : Component
 {

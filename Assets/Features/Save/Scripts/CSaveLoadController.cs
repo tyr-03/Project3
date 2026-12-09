@@ -1,20 +1,20 @@
-using System.Collections;
+ï»¿using System.Collections;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Playables;
 
 /// <summary>
-/// ¼¼ÀÌºê°¡ ÇÊ¿äÇÑ Å¬·¡½º¸¶´Ù °³º°ÀûÀ¸·Î »ó¼ÓÇÏ¿© »ç¿ëÇÑ´Ù
+/// ì„¸ì´ë¸Œê°€ í•„ìš”í•œ í´ë˜ìŠ¤ë§ˆë‹¤ ê°œë³„ì ìœ¼ë¡œ ìƒì†í•˜ì—¬ ì‚¬ìš©í•œë‹¤
 /// </summary> 
 public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
     where TGameData : class where TSaveData : CDataStorage<TGameData, TSaveData>, new()
 {
-    //¸ŞÀÎ ¾À¿¡¼­ Á÷Á¢ ÂüÁ¶ÇÏ¿© »ç¿ë
+    //ë©”ì¸ ì”¬ì—ì„œ ì§ì ‘ ì°¸ì¡°í•˜ì—¬ ì‚¬ìš©
 
     [SerializeField] protected TGameData _gameData;
 
-    #region ³»ºÎ º¯¼ö
+    #region ë‚´ë¶€ ë³€ìˆ˜
     protected TSaveData _saveData = new(); 
     #endregion
      
@@ -22,7 +22,7 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
     {
         if (_gameData == null)
         {
-            Debug.Log("ÀÎ½ºÆåÅÍ°¡ ºñ¾îÀÖ´Ù");
+            Debug.Log("ì¸ìŠ¤í™í„°ê°€ ë¹„ì–´ìˆë‹¤");
             return;
         } 
     }

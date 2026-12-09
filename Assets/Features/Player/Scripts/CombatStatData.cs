@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 
 [Serializable]
 public struct CombatStatData
@@ -11,7 +11,7 @@ public struct CombatStatData
     public float CritChance;
     public float CritDamageMultiplier;
 
-    // TODO: ¹æ¾î·Â / ¹æ¾î·Â °üÅë·Â
+    // TODO: ë°©ì–´ë ¥ / ë°©ì–´ë ¥ ê´€í†µë ¥
     public float Defense;
     public float ArmorPenetration;
 
