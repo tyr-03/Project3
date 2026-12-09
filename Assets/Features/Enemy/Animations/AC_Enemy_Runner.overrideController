@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AC_Enemy_Runner
+  m_Controller: {fileID: 9100000, guid: feea8cf6e4ba72144a5c43bd9e10f21e, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 5906189109866119751, guid: 0ce6546d09053b94f82df67fe1354b84, type: 3}
+    m_OverrideClip: {fileID: 7400000, guid: 5b499dae0e51fa645bbad9556113fcdd, type: 2}
+  - m_OriginalClip: {fileID: 5698782808409861271, guid: 0ce6546d09053b94f82df67fe1354b84, type: 3}
+    m_OverrideClip: {fileID: 7400000, guid: 2d076d56c792ad34bbf5a7a9bc1ff864, type: 2}
+  - m_OriginalClip: {fileID: 2743879495246251915, guid: 0ce6546d09053b94f82df67fe1354b84, type: 3}
+    m_OverrideClip: {fileID: 7400000, guid: 8721e5682c601064c8ce80f9ee9b60a3, type: 2}
