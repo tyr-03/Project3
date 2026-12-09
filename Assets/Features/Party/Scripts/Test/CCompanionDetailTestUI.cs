@@ -24,6 +24,7 @@ public class CCompanionDetailTestUI : MonoBehaviour
     private UpgradeState state;
     private CCompanionDetailInfo info;
     private Vector2 scroll;
+    private System.Func<string, int> _prevPieceProvider;
     #endregion
 
     #region 이벤트 함수
@@ -40,6 +41,7 @@ public class CCompanionDetailTestUI : MonoBehaviour
 
         if (_fakePieceCount >= 0)
         {
+            _prevPieceProvider = CCompanionDetailInfo.PieceCountProvider;
             CCompanionDetailInfo.PieceCountProvider = _ => _fakePieceCount;
         }
 
@@ -50,7 +52,7 @@ public class CCompanionDetailTestUI : MonoBehaviour
     {
         if (_fakePieceCount >= 0)
         {
-            CCompanionDetailInfo.PieceCountProvider = null;
+            CCompanionDetailInfo.PieceCountProvider = _prevPieceProvider;   // 재화 연동 복구
         }
     }
 

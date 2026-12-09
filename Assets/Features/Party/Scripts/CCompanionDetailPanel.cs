@@ -36,6 +36,16 @@ public class CCompanionDetailPanel : MonoBehaviour
     [Header("성급 강화 / 장착 총기")]
     [SerializeField] private TMP_Text _starUpText;
     [SerializeField] private TMP_Text _gunText;
+
+    [Header("강화 버튼 (CP-02, CP-03, 선택)")]
+    [SerializeField] private Button _levelUpButton;
+    [SerializeField] private Button _starUpButton;
+    [SerializeField] private TMP_Text _levelUpText;     // 예: 레벨업 골드 120 (보유 500)
+    [SerializeField] private TMP_Text _upgradeMessageText;  // 실패 안내 (골드 부족 등)
+    #endregion
+
+    #region 내부 변수
+    private OwnedCompanion _owned;      // 실제 보유 동료를 표시 중일 때만 (강화 버튼 사용 가능)
     #endregion
 
     #region 프로퍼티
@@ -48,6 +58,16 @@ public class CCompanionDetailPanel : MonoBehaviour
     #region 이벤트 함수
     private void Awake()
     {
+        if (_levelUpButton != null)
+        {
+            _levelUpButton.onClick.AddListener(OnClickLevelUp);
+        }
+
+        if (_starUpButton != null)
+        {
+            _starUpButton.onClick.AddListener(OnClickStarUp);
+        }
+
         ShowInfo(null);
     }
     #endregion
@@ -58,7 +78,37 @@ public class CCompanionDetailPanel : MonoBehaviour
     /// </summary>
     public void Show(OwnedCompanion owned)
     {
+        _owned = owned;
+        SetText(_upgradeMessageText, string.Empty);
         ShowInfo(CCompanionDetailInfo.Build(owned));
+    }
+
+    /// <summary>
+    /// [CP-02] 레벨업 버튼 (골드 소모)
+    /// </summary>
+    public void OnClickLevelUp()
+    {
+        if (_owned == null)
+        {
+            return;
+        }
+
+        var result = CCompanionUpgradeService.TryLevelUp(_owned.companionId);
+        Refresh(result);
+    }
+
+    /// <summary>
+    /// [CP-03] 성급 강화 버튼 (강화 조각 소모)
+    /// </summary>
+    public void OnClickStarUp()
+    {
+        if (_owned == null)
+        {
+            return;
+        }
+
+        var result = CCompanionUpgradeService.TryStarUp(_owned.companionId);
+        Refresh(result);
     }
 
     /// <summary>
@@ -66,6 +116,12 @@ public class CCompanionDetailPanel : MonoBehaviour
     /// </summary>
     public void ShowInfo(CCompanionDetailInfo info)
     {
+        // 보유 동료가 아닌 정보(테스트 UI 등)를 직접 넘기면 강화 버튼은 쓰지 않음
+        if (_owned != null && (info == null || info.companionId != _owned.companionId))
+        {
+            _owned = null;
+        }
+
         Current = info;
         bool hasData = info != null;
 
@@ -162,6 +218,27 @@ public class CCompanionDetailPanel : MonoBehaviour
 
         // 동료 총기 슬롯(CP-05) 연동(CCompanionDetailInfo.EquippedGunProvider) 전까지는 "없음"
         SetText(_gunText, CCompanionDetailText.Gun(info));
+
+        // 레벨업 / 성급 강화 버튼: 재화가 부족하거나 상한이면 비활성 (명세 8장 예외 처리)
+        SetText(_levelUpText, CCompanionDetailText.LevelUp(info));
+
+        if (_levelUpButton != null)
+        {
+            _levelUpButton.interactable = _owned != null && info.CanLevelUp;
+        }
+
+        if (_starUpButton != null)
+        {
+            _starUpButton.interactable = _owned != null && info.CanStarUp;
+        }
+    }
+
+    private void Refresh(CompanionUpgradeResult result)
+    {
+        var owned = _owned;
+        ShowInfo(CCompanionDetailInfo.Build(owned));
+        _owned = owned;
+        SetText(_upgradeMessageText, CCompanionDetailText.UpgradeResult(result));
     }
 
     private static void SetText(TMP_Text text, string value)
