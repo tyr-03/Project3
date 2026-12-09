@@ -71,6 +71,12 @@ public class CPlayerController : MonoBehaviour, IDamageable
 
 		OnHpChanged?.Invoke(_currentHp, _playerStat.FinalStat.MaxHp);
 		OnShieldChanged?.Invoke(_currentShield);
+
+		// [SK-03] 힐러 부활 스테이지당 횟수 초기화
+		if (TryGetComponent(out CSkillStatusReceiver skillStatus))
+		{
+			skillStatus.ResetForStage();
+		}
 	}
 
 	public void ApplyDamage(in DamageContext context)
@@ -143,6 +149,14 @@ public class CPlayerController : MonoBehaviour, IDamageable
 
 	private void HandleFatalDamage()
 	{
+		// [SK-03] 힐러 ★5 부활: 체력 비율만큼 부활 (스테이지당 횟수는 CSkillStatusReceiver가 관리)
+		if (TryGetComponent(out CSkillStatusReceiver skillStatus) && skillStatus.TryConsumeRevive())
+		{
+			_currentHp = _playerStat.FinalStat.MaxHp * skillStatus.ReviveHpRatio;
+			OnHpChanged?.Invoke(_currentHp, _playerStat.FinalStat.MaxHp);
+			return;
+		}
+
 		if (_hasRevive)
 		{
 			_hasRevive = false;

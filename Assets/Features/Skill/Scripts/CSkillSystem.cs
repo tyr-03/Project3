@@ -71,6 +71,7 @@ public class CSkillSystem : MonoBehaviour
 
     public GameObject Player => _player;
     public IHealable PlayerHealable { get; private set; }
+    private CPartyManager _boundParty;
     public CSkillStatusReceiver PlayerStatus { get; private set; }
 
     public float DefaultDuration => _defaultDuration;
@@ -106,8 +107,29 @@ public class CSkillSystem : MonoBehaviour
         SetPlayer(_player);
     }
 
+    private void Start()
+    {
+        // 파티 편성 / 보유 동료(성급) 변경 시 오퍼레이터 상시 효과 갱신
+        _boundParty = CPartyManager.Instance;
+
+        if (_boundParty != null)
+        {
+            _boundParty.Party.OnChanged += RefreshPassives;
+            _boundParty.Inventory.OnChanged += RefreshPassives;
+        }
+
+        RefreshPassives();
+    }
+
     private void OnDestroy()
     {
+        if (_boundParty != null)
+        {
+            _boundParty.Party.OnChanged -= RefreshPassives;
+            _boundParty.Inventory.OnChanged -= RefreshPassives;
+            _boundParty = null;
+        }
+
         if (Instance == this)
         {
             Instance = null;
@@ -163,6 +185,13 @@ public class CSkillSystem : MonoBehaviour
         Array.Clear(_readyTimes, 0, _readyTimes.Length);
         Array.Clear(_cooldownDurations, 0, _cooldownDurations.Length);
         Buffs.Clear();
+        RefreshPassives();
+
+        if (PlayerStatus != null)
+        {
+            PlayerStatus.ResetForStage();
+        }
+
         OnCooldownsReset?.Invoke();
     }
     #endregion
@@ -222,7 +251,8 @@ public class CSkillSystem : MonoBehaviour
         var data = string.IsNullOrEmpty(id) ? null : CGameDatabase.Instance.GetCompanion(id);
         var owned = string.IsNullOrEmpty(id) ? null : party.Inventory.Get(id);
 
-        if (data == null || data.skill == null || owned == null)
+        // 상시 효과(오퍼레이터)는 시전하지 않음
+        if (data == null || data.skill == null || owned == null || data.skill.isPassive)
         {
             return false;
         }
@@ -233,6 +263,69 @@ public class CSkillSystem : MonoBehaviour
         OnSkillCast?.Invoke(slotIndex, data.skill);
 
         return true;
+    }
+
+    /// <summary>
+    /// 슬롯의 동료가 상시 효과(오퍼레이터)인지
+    /// </summary>
+    public bool IsPassiveSlot(int slotIndex)
+    {
+        var party = CPartyManager.Instance;
+
+        if (party == null || !party.Party.IsValidSlot(slotIndex) || CGameDatabase.Instance == null)
+        {
+            return false;
+        }
+
+        string id = party.Party.GetSlot(slotIndex);
+        var data = string.IsNullOrEmpty(id) ? null : CGameDatabase.Instance.GetCompanion(id);
+
+        return data != null && data.skill != null && data.skill.isPassive;
+    }
+
+    /// <summary>
+    /// [SK-06] 파티에 편성된 상시 효과 동료(오퍼레이터)의 버프를 다시 계산
+    /// 성급까지 해금된 효과 중 같은 효과는 가장 높은 성급 수치 사용. 성장 배율은 적용하지 않음
+    /// 편성 / 성급 변경, 전투 시작 시 자동 호출
+    /// </summary>
+    public void RefreshPassives()
+    {
+        Buffs.ClearPassives();
+
+        var party = CPartyManager.Instance;
+        var db = CGameDatabase.Instance;
+
+        if (party == null || db == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < CPartyData.SlotCount; i++)
+        {
+            string id = party.Party.GetSlot(i);
+            var data = string.IsNullOrEmpty(id) ? null : db.GetCompanion(id);
+            var owned = string.IsNullOrEmpty(id) ? null : party.Inventory.Get(id);
+
+            if (data == null || data.skill == null || owned == null || !data.skill.isPassive)
+            {
+                continue;
+            }
+
+            var unlocks = data.skill.GetUnlocksUpTo(owned.Star);
+            unlocks.Sort((a, b) => a.star.CompareTo(b.star));
+
+            var latest = new Dictionary<SkillEffectType, float>();
+
+            foreach (var unlock in unlocks)
+            {
+                latest[unlock.effect] = !Mathf.Approximately(unlock.value, 0f) ? unlock.value : data.skill.value;
+            }
+
+            foreach (var pair in latest)
+            {
+                Buffs.SetPassive(pair.Key, pair.Value);
+            }
+        }
     }
 
     /// <summary>

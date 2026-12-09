@@ -34,9 +34,10 @@ public static class CCompanionDetailText
     public static string SkillStat(CCompanionDetailInfo info)
     {
         var sb = new StringBuilder();
-        sb.Append($"쿨타임 {info.cooldown:0.#}초");
+        bool isPassive = info.skill != null && info.skill.isPassive;
+        sb.Append(isPassive ? "상시 적용 (편성 중)" : $"쿨타임 {info.cooldown:0.#}초");
 
-        if (info.duration > 0f)
+        if (!isPassive && info.duration > 0f)
         {
             sb.Append($"  지속 {info.duration:0.#}초");
         }

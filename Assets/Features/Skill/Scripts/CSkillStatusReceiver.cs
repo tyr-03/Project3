@@ -6,11 +6,13 @@ using UnityEngine;
 /// 주인공 컨트롤러는 피격 처리에서 아래 두 함수만 호출하면 됨.
 ///   1) float dmg = receiver.AbsorbDamage(context.FinalDamage, context.Tags);
 ///   2) 체력이 0이 되면 if (receiver.TryConsumeRevive()) hp = MaxHp * receiver.ReviveHpRatio;
+/// 부활은 스테이지당 최대 _maxRevivesPerStage회 (명세 SK-03: 스테이지당 1회). 스테이지 시작 시 ResetForStage 호출
 /// </summary>
 public class CSkillStatusReceiver : MonoBehaviour
 {
     #region 인스펙터
     [SerializeField, Range(0.05f, 1f)] private float _reviveHpRatio = 0.5f;
+    [SerializeField, Min(1)] private int _maxRevivesPerStage = 1;
     #endregion
 
     #region 내부 변수
@@ -18,6 +20,7 @@ public class CSkillStatusReceiver : MonoBehaviour
     private float _shieldEndTime;
     private float _invincibleEndTime;
     private int _reviveCharges;
+    private int _revivesUsedThisStage;
     #endregion
 
     #region 이벤트
@@ -61,7 +64,17 @@ public class CSkillStatusReceiver : MonoBehaviour
     /// </summary>
     public void GrantRevive(int charges)
     {
-        _reviveCharges = Mathf.Max(_reviveCharges, charges);
+        // 이번 스테이지에 이미 쓴 횟수만큼은 다시 부여하지 않음 (쿨타임마다 재부여되는 것 방지)
+        int remaining = _maxRevivesPerStage - _revivesUsedThisStage;
+        _reviveCharges = Mathf.Clamp(Mathf.Max(_reviveCharges, charges), 0, Mathf.Max(0, remaining));
+    }
+
+    /// <summary>
+    /// 스테이지 시작 / 재도전 시 호출. 스테이지당 부활 사용 횟수 초기화
+    /// </summary>
+    public void ResetForStage()
+    {
+        _revivesUsedThisStage = 0;
     }
 
     /// <summary>
@@ -99,6 +112,7 @@ public class CSkillStatusReceiver : MonoBehaviour
         }
 
         _reviveCharges--;
+        _revivesUsedThisStage++;
         OnRevived?.Invoke();
         return true;
     }
