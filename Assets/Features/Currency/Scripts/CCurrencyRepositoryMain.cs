@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SocialPlatforms.Impl;
 
-public class CCurrencyRepositoryMain : CCurrencyRepositoryBase 
+public class CCurrencyRepositoryMain : CCurrencyManager
 {
     [SerializeField] CCombatManager _combat;
 
