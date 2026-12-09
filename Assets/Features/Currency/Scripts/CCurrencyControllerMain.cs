@@ -1,14 +1,55 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class CCurrencyControllerMain : MonoBehaviour
-{
-
+{ 
     [SerializeField] CCombatManager _combat;
+
+    public Action OnStageEnd;
 
     private void Awake()
     {
-        
+        if(_combat == null)
+        {
+            Debug.Log("인스펙터 확인");
+        } 
+    }
+
+    private void OnEnable()
+    {
+        if (_combat == null)
+        {
+            return;
+        }
+
+        _combat.OnStageCleared += ReceiveClearReward;
+        _combat.OnStageFailed += ReceiveFailReward;
+    }
+
+    private void OnDisable()
+    {
+        if( _combat == null )
+        {
+            return;
+        }
+
+        _combat.OnStageCleared -= ReceiveClearReward;
+        _combat.OnStageFailed -= ReceiveFailReward;
+    }
+
+    private void ReceiveClearReward(CStageDataSO stage, int earnedGold)
+    {
+        CCurrencyManager.Instance.AddCore(stage.ClearCoreReward);
+        CCurrencyManager.Instance.AddMaterial(earnedGold);
+
+        OnStageEnd?.Invoke();
+    }
+    private void ReceiveFailReward(CStageDataSO stage, int earnedGold)
+    { 
+        CCurrencyManager.Instance.AddMaterial(earnedGold);
+
+        OnStageEnd?.Invoke();
     }
 }
