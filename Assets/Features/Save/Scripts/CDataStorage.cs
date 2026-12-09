@@ -1,3 +1,4 @@
+using OpenCover.Framework.Model;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -30,7 +31,10 @@ public abstract class CDataStorage<TGameData, TSaveData>
     }
 
     protected abstract void InitData(); 
-    public abstract void RefreshData();  
+    public virtual void RefreshData()
+    {
+
+    }
     
     public virtual void InjectData(TSaveData data = null)
     {
@@ -105,9 +109,34 @@ public class CEquipmentSaveStorage : CDataStorage<CEquipmentSaveData, CEquipment
 }
 
 [Serializable]
-public class CStageSaveData
+public class CStageSaveData : CDataStorage<CCombatManager, CStageSaveData>
 {
+    [SerializeField] private float _progress;
+    [SerializeField] private float _floorIndex;
+    [SerializeField] private string _unlockFeatureId;
+    public float Progress => _progress;
+    public float FloorIndex => _floorIndex;
+    public string LockFeatureId => _unlockFeatureId;
 
+    public CStageSaveData()
+    {
+        InitData();
+    }
+    protected override void InitData()
+    {
+        _name = "StageSaveData";
+    }
+      
+    public override void InjectData(CStageSaveData data)
+    {
+         
+    }
+    public void RefreshData(CStageDataSO stage)
+    {
+        _progress = _gameData.Progress;
+        _floorIndex = stage.FloorIndex;
+        _unlockFeatureId = stage.UnlockFeatureId;
+    }
 }
 
 [Serializable]
