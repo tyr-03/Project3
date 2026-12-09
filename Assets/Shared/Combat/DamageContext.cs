@@ -1,8 +1,8 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 /// <summary>
-/// ÃÑ¾ËÀÌ³ª ´ëÇü ½ºÅ³ÀÌ Àû¿¡°Ô ÀûÁß½Ã µ¥¹ÌÁö ÆÄÀÌÇÁ¶óÀÎ Àû¿ëÇÏ´Â µ¥ÀÌÅÍµé
-/// ¹ß»ç ½ÃÁ¡¿¡ °ø°İÀÚ Á¤º¸ ÀÔ·Â¹Ş°í, ÇÇ°İ ½ÃÁ¡¿¡ ÆÄÀÌÇÁ¶óÀÎÀÌ FinalDamage¸¦ Á¤ÇÏµµ·Ï
+/// ì´ì•Œì´ë‚˜ ëŒ€í˜• ìŠ¤í‚¬ì´ ì ì—ê²Œ ì ì¤‘ì‹œ ë°ë¯¸ì§€ íŒŒì´í”„ë¼ì¸ ì ìš©í•˜ëŠ” ë°ì´í„°ë“¤
+/// ë°œì‚¬ ì‹œì ì— ê³µê²©ì ì •ë³´ ì…ë ¥ë°›ê³ , í”¼ê²© ì‹œì ì— íŒŒì´í”„ë¼ì¸ì´ FinalDamageë¥¼ ì •í•˜ë„ë¡
 /// </summary>
 public struct DamageContext
 {
@@ -16,12 +16,12 @@ public struct DamageContext
     public float CritChance;
     public float CritDamageMultiplier;
 
-    // TODO: ¹æ¾î·Â °üÅë·Â ±¸Çö ½Ã
+    // TODO: ë°©ì–´ë ¥ ê´€í†µë ¥ êµ¬í˜„ ì‹œ
     public float ArmorPenetration;
 
     public Vector3 HitPoint;
 
-    //ÆÄÀÌÇÁ¶óÀÎ ¿¬»ê °á°ú
+    //íŒŒì´í”„ë¼ì¸ ì—°ì‚° ê²°ê³¼
     public float FinalDamage;
     public bool IsCritical;
 }

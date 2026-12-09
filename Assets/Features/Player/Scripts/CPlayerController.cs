@@ -1,4 +1,4 @@
-using System;
+Ôªøusing System;
 using UnityEngine;
 
 public class CPlayerController : MonoBehaviour, IDamageable
@@ -32,7 +32,7 @@ public class CPlayerController : MonoBehaviour, IDamageable
 		#region NullCheck
 		if (_playerStat == null || _weaponShooter == null)
 		{
-			Debug.LogError($"{gameObject.name}: « ºˆ ƒƒ∆˜≥Õ∆Æ∞° ø¨∞·µ«¡ˆ æ æ“Ω¿¥œ¥Ÿ.");
+			Debug.LogError($"{gameObject.name}: ÌïÑÏàò Ïª¥Ìè¨ÎÑåÌä∏Í∞Ä Ïó∞Í≤∞ÎêòÏßÄ ÏïäÏïòÏäµÎãàÎã§.");
 			enabled = false;
 			return;
 		}
@@ -82,7 +82,7 @@ public class CPlayerController : MonoBehaviour, IDamageable
 
 		float remainingDamage = context.FinalDamage;
 
-		// ΩØµÂ øÏº± ¬¸∞° ∑Œ¡˜ ª˝º∫
+		// Ïâ¥Îìú Ïö∞ÏÑ† Ï∞∏Í∞Ä Î°úÏßÅ ÏÉùÏÑ±
 		if ((context.Tags & EDamageTag.IgnoreShield) == 0 && _currentShield > 0.0f)
 		{
 			float absorbed = Mathf.Min(_currentShield, remainingDamage);
@@ -156,7 +156,7 @@ public class CPlayerController : MonoBehaviour, IDamageable
 
 	private void HandleStatRecalculated(CombatStatData stat)
 	{
-		// √— Ω∫≈› √ﬂ∞°
+		// Ï¥ù Ïä§ÌÖü Ï∂îÍ∞Ä
 		_weaponShooter.UpdateShooterStat(stat);
 	}
 }

@@ -1,11 +1,11 @@
-using System; 
+ï»¿using System; 
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SocialPlatforms.Impl;
 using UnityEngine.UIElements;
 /// <summary>
-/// ¸¶À»¿¡¼­¸¸ »ç¿ëÇÏ´Â °¡Ã­ Å¬·¡½º OnGacha·Î °¡Ã­¸¦ »Ì´Â ÆÇÁ¤¿¡ ¼º°øÇßÀ» ¶§ ±¸µ¶¹ßÇàÀ» ÅëÇØ ÀÌº¥Æ® ¹ß»ı 
+/// ë§ˆì„ì—ì„œë§Œ ì‚¬ìš©í•˜ëŠ” ê°€ì±  í´ë˜ìŠ¤ OnGachaë¡œ ê°€ì± ë¥¼ ë½‘ëŠ” íŒì •ì— ì„±ê³µí–ˆì„ ë•Œ êµ¬ë…ë°œí–‰ì„ í†µí•´ ì´ë²¤íŠ¸ ë°œìƒ 
 /// </summary>
 public class CGachaManager : MonoBehaviour
 { 
@@ -13,14 +13,14 @@ public class CGachaManager : MonoBehaviour
     [SerializeField] List<CCompanionData>  _companionDatas;
     [SerializeField] List<CEquipmentData> _equipmentDatas;
      
-    //°¡Ã­ ½ÇÇà ½Ã ÇÑ¹ø¸¸ ½ÇÇàµÇ´Â °Í
+    //ê°€ì±  ì‹¤í–‰ ì‹œ í•œë²ˆë§Œ ì‹¤í–‰ë˜ëŠ” ê²ƒ
     public Action OnWeaponSingleGacha;
     public Action OnWeaponMultiGacha;
 
     public Action OnCompanionSingleGacha;
     public Action OnCompanionMultiGacha;
 
-    //°³º° ¾ÆÀÌÅÛ È¿°ú - Result,Grade¸¶´Ù ´Ù¸¥ ÀÌÆåÆ®, Á¶°¢¾òÀ½
+    //ê°œë³„ ì•„ì´í…œ íš¨ê³¼ - Result,Gradeë§ˆë‹¤ ë‹¤ë¥¸ ì´í™íŠ¸, ì¡°ê°ì–»ìŒ
     public Action<EquipmentAddResult, Grade, float> OnWeaponResult;
     public Action<CompanionAddResult,Grade,float> OnCompanionResult;
 
@@ -28,7 +28,7 @@ public class CGachaManager : MonoBehaviour
     {
         if(_currency == null || _companionDatas.Count == 0 || _equipmentDatas.Count == 0)
         {
-            Debug.Log("ÀÎ½ºÆåÅÍ È®ÀÎ");
+            Debug.Log("ì¸ìŠ¤í™í„° í™•ì¸");
         }
     }
  
@@ -130,8 +130,8 @@ public class CGachaManager : MonoBehaviour
     private Grade GetGrade()
     {
         //TODO
-        //°¡Ã­Ç¥
-        //Áö±İÀº ÀÓÀÇ ¼³Á¤°ª
+        //ê°€ì± í‘œ
+        //ì§€ê¸ˆì€ ì„ì˜ ì„¤ì •ê°’
 
         float ranNum = UnityEngine.Random.Range(0f, 100f);
 
@@ -152,7 +152,7 @@ public class CGachaManager : MonoBehaviour
     private int GetFrag(Grade grade)
     {
         //TODO
-        //µî±Ş¸¶´Ù ´Ù¸¥ Á¶°¢¼ıÀÚ?
+        //ë“±ê¸‰ë§ˆë‹¤ ë‹¤ë¥¸ ì¡°ê°ìˆ«ì?
 
         int Frag = 0;
 
