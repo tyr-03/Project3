@@ -143,7 +143,7 @@ public class CSkillSlotTestUI : MonoBehaviour
         float remaining = _controller.GetCooldownRemaining(index);
 
         view.CooldownFill.anchorMax = new Vector2(1f, ratio);
-        view.CooldownText.text = remaining > 0f ? remaining.ToString("0.0") : string.Empty;
+        view.CooldownText.text = info.IsPassive ? "상시" : remaining > 0f ? remaining.ToString("0.0") : string.Empty;
 
         if (Time.unscaledTime < view.FlashUntil)
         {

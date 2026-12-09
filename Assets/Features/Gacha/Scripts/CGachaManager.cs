@@ -1,4 +1,4 @@
-﻿using System; 
+using System; 
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -9,7 +9,8 @@ using UnityEngine.UIElements;
 /// </summary>
 public class CGachaManager : MonoBehaviour
 { 
-    [SerializeField] CCurrencyRepositoryVillage _currency; 
+    CCurrencyManager _currency; 
+
     [SerializeField] List<CCompanionData>  _companionDatas;
     [SerializeField] List<CEquipmentData> _equipmentDatas;
      
@@ -26,15 +27,20 @@ public class CGachaManager : MonoBehaviour
 
     private void Awake()
     {
-        if(_currency == null || _companionDatas.Count == 0 || _equipmentDatas.Count == 0)
+        if(_companionDatas.Count == 0 || _equipmentDatas.Count == 0)
         {
             Debug.Log("인스펙터 확인");
         }
     }
- 
+
+    private void Start()
+    {
+        _currency = CCurrencyManager.Instance;
+    }
+
     public void WeaponSingleGacha(int core)
-    {  
-        if(_currency.SpendCore(core))
+    {
+        if (_currency.SpendCore(core))
         {
             OnWeaponSingleGacha?.Invoke();
 
@@ -88,7 +94,7 @@ public class CGachaManager : MonoBehaviour
                 case CompanionAddResult.New:
                     break;
                 case CompanionAddResult.Duplicate:
-                    _currency.TryAddPieces(companion.grade, GetFrag(companion.grade));
+                    _currency.TryAddCompanionPieces(companion.grade, GetFrag(companion.grade));
                     break;
                 case CompanionAddResult.Invalid:
                     continue;
@@ -117,7 +123,7 @@ public class CGachaManager : MonoBehaviour
                 case EquipmentAddResult.New: 
                     break;
                 case EquipmentAddResult.Duplicate:
-                    _currency.TryAddPieces(equipment.grade, GetFrag(equipment.grade));
+                    _currency.TryAddWeaponPieces(equipment.grade, GetFrag(equipment.grade));
                     break;
                 case EquipmentAddResult.Invalid:
                     continue;

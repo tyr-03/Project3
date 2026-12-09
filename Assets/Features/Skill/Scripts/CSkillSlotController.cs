@@ -8,6 +8,7 @@ public enum ESkillSlotCastResult
     InvalidSlot,
     Empty,      // 빈 슬롯 또는 스킬이 없는 동료
     OnCooldown,
+    Passive,    // 상시 효과 동료 (오퍼레이터). 시전하지 않음
     Failed      // 그 외 (시전 불가 상태 등)
 }
 
@@ -23,6 +24,11 @@ public struct SkillSlotInfo
     public int Level;
 
     public bool IsEmpty => Companion == null || Skill == null;
+
+    /// <summary>
+    /// 상시 효과 동료 (오퍼레이터). 쿨타임 없이 "상시"로 표시
+    /// </summary>
+    public bool IsPassive => !IsEmpty && Skill.isPassive;
 }
 
 /// <summary>
@@ -173,7 +179,8 @@ public class CSkillSlotController : MonoBehaviour
 
     public bool IsReady(int index)
     {
-        return !GetSlot(index).IsEmpty && GetCooldownRemaining(index) <= 0f;
+        var slot = GetSlot(index);
+        return !slot.IsEmpty && !slot.IsPassive && GetCooldownRemaining(index) <= 0f;
     }
     #endregion
 
@@ -264,6 +271,11 @@ public class CSkillSlotController : MonoBehaviour
         if (_slots[index].IsEmpty)
         {
             return ESkillSlotCastResult.Empty;
+        }
+
+        if (_slots[index].IsPassive)
+        {
+            return ESkillSlotCastResult.Passive;
         }
 
         if (_boundSkillSystem.GetCooldownRemaining(index) > 0f)
