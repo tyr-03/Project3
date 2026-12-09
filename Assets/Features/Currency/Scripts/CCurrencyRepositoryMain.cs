@@ -1,4 +1,4 @@
-using System;
+Ôªøusing System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,14 +10,14 @@ public class CCurrencyRepositoryMain : CCurrencyRepositoryBase
 
     protected override void Awake()
     {
-        //±∏µ∂
+        //Íµ¨ÎèÖ
         _combat.OnSessionGoldChanged += GetCurrencyFromEnemy;
         _combat.OnStageCleared += GetCurrencyStageClear; 
     }
      
     private void OnDestroy()
     {
-        //±∏µ∂ «ÿ¡¶
+        //Íµ¨ÎèÖ Ìï¥Ï†ú
         _combat.OnSessionGoldChanged -= GetCurrencyFromEnemy;
         _combat.OnStageCleared -= GetCurrencyStageClear;
     }

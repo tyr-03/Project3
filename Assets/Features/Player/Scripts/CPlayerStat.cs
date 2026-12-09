@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using UnityEngine;
 
 public class CPlayerStat : MonoBehaviour
@@ -48,7 +48,7 @@ public class CPlayerStat : MonoBehaviour
 
 	private void Recalculate()
 	{
-		// ±âº» + °ñµå °­È­ + ¹«±â + °íÁ¤ ¹öÇÁ
+		// ê¸°ë³¸ + ê³¨ë“œ ê°•í™” + ë¬´ê¸° + ê³ ì • ë²„í”„
 		CombatStatData sum = _baseStat + _goldUpgradeStat + _weaponStat + _flatBuffStat;
 
 		sum.MaxHp *= 1.0f + _percentBuffStat.MaxHpPercent;

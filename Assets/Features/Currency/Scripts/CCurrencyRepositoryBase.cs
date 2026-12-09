@@ -1,11 +1,11 @@
-using System;
+ï»¿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using UnityEngine; 
 
 /// <summary>
-/// ÇÊ¿äÇÑ ¾À¸¶´Ù »ı¼ºÇÏ¿© »ç¿ë
+/// í•„ìš”í•œ ì”¬ë§ˆë‹¤ ìƒì„±í•˜ì—¬ ì‚¬ìš©
 /// </summary>
 public class CCurrencyRepositoryBase : MonoBehaviour, ISaveData<CCurrencySaveData>
 {
@@ -28,7 +28,7 @@ public class CCurrencyRepositoryBase : MonoBehaviour, ISaveData<CCurrencySaveDat
         _instance = this;
 
         // TODO
-        // ¿¬°á 
+        // ì—°ê²° 
     }
     private void OnDestroy()
     {
@@ -38,7 +38,7 @@ public class CCurrencyRepositoryBase : MonoBehaviour, ISaveData<CCurrencySaveDat
         }
     }
 
-    // ´Ù¸¥ °÷¿¡ ±¸µ¶ÇÏ¿© »ç¿ë 
+    // ë‹¤ë¥¸ ê³³ì— êµ¬ë…í•˜ì—¬ ì‚¬ìš© 
     public bool AddMaterial(int Material)
     {
         if(Material < 0f)
@@ -105,7 +105,7 @@ public class CCurrencyRepositoryBase : MonoBehaviour, ISaveData<CCurrencySaveDat
     //        case Grade.SSR:
     //            return Container.ComSSRFrag;
     //        default:
-    //            //¿¹¿Ü
+    //            //ì˜ˆì™¸
     //            return -1;
     //    }
     //}
@@ -122,7 +122,7 @@ public class CCurrencyRepositoryBase : MonoBehaviour, ISaveData<CCurrencySaveDat
     //        case Grade.SSR:
     //            return Container.WeaponSSRFrag;
     //        default:
-    //            //¿¹¿Ü
+    //            //ì˜ˆì™¸
     //            return -1;
     //    }
     //}
@@ -250,11 +250,11 @@ public class CCurrencyRepositoryBase : MonoBehaviour, ISaveData<CCurrencySaveDat
 
 public class CCurrencyContainer
 {
-    //°ñµå ´ÙÀÌ¾Æ
+    //ê³¨ë“œ ë‹¤ì´ì•„
     public int RepliMaterial;
     public int RepliCore;
 
-    //Á¶°¢
+    //ì¡°ê°
    //public int ComCFrag;
    //public int ComRFrag;
    //public int ComSRFrag;

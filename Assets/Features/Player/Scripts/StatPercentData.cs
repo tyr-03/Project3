@@ -1,7 +1,7 @@
-using System;
+ï»¿using System;
 
 /// <summary>
-/// ¿ÀÆÛ·¹ÀÌÅÍ ÆĞ½Ãºê, µ¿·á ¹öÇÁ µî Àû¿ë ½ÃÅ³ °è»êÃ³
+/// ì˜¤í¼ë ˆì´í„° íŒ¨ì‹œë¸Œ, ë™ë£Œ ë²„í”„ ë“± ì ìš© ì‹œí‚¬ ê³„ì‚°ì²˜
 /// </summary>
 [Serializable]
 public struct StatPercentData

@@ -1,8 +1,8 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 /// <summary>
-/// µ¥¹ÌÁö ¿ì¼±¼øÀ§ Á¤ÇØ¾ßÇÔ
-/// µ¥¹ÌÁö Á¤º¸µµ ³Ö¾î¾ß ÇÔ
+/// ë°ë¯¸ì§€ ìš°ì„ ìˆœìœ„ ì •í•´ì•¼í•¨
+/// ë°ë¯¸ì§€ ì •ë³´ë„ ë„£ì–´ì•¼ í•¨
 /// </summary>
 public interface IDamageModifier
 {

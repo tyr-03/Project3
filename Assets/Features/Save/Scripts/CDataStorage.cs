@@ -1,16 +1,16 @@
-using System;
+ï»¿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
  /// <summary>
- /// ÀúÀåÇÒ µ¥ÀÌÅÍ ¹­À½
+ /// ì €ì¥í•  ë°ì´í„° ë¬¶ìŒ
  /// </summary>
  /// <typeparam name="TGameData"></typeparam>
  /// <typeparam name="TSaveData"></typeparam>
 public abstract class CDataStorage<TGameData, TSaveData>
     where TGameData : class where TSaveData : class
 {
-    //ÀúÀåµÉ ÀÌ¸§
+    //ì €ì¥ë  ì´ë¦„
     protected string _name;
     protected TGameData _gameData;
 
@@ -44,7 +44,7 @@ public abstract class CDataStorage<TGameData, TSaveData>
 [Serializable]
 public class CPlayerSaveData : CDataStorage<CPlayerStat, CPlayerSaveData>
 { 
-    //ÃÖÁ¾ ½ºÅİÀÌ ¾Æ´Ï¶ó °­È­ Á¤µµ¸¦ ÀúÀåÇØ¾ß ÇÑ´Ù
+    //ìµœì¢… ìŠ¤í…Ÿì´ ì•„ë‹ˆë¼ ê°•í™” ì •ë„ë¥¼ ì €ì¥í•´ì•¼ í•œë‹¤
     [SerializeField] private CombatStatData _statData = new CombatStatData();
      
     public CombatStatData StatData => _statData;
