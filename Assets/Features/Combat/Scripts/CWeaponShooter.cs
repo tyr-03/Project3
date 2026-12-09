@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 public class CWeaponShooter : MonoBehaviour
 {
@@ -56,7 +56,25 @@ public class CWeaponShooter : MonoBehaviour
 		#endregion
 	}
 
-	public void Initalize
+    private void OnEnable()
+    {
+        if (_combatManager != null)
+		{
+			
+		}
+    }
+
+    private void OnDisable()
+    {
+		_burstRemaining = 0;
+
+		if (_combatManager != null)
+		{
+
+		}
+    }
+
+    public void Initalize
 	(
 		CCombatManager combatManager,
 		CObjectPool<CProjectile> projectilePool,
