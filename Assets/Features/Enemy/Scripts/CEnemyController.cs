@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
+public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, ISlowable
 {
     private enum EEnemyState
     {
@@ -36,6 +36,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
     private float _attackTimer;
     private float _deathTimer;
     private float _moveSpeedMultiplier = 1.0f;
+    private float _slowEndTime;
     private bool _isStunned;
     private bool _isWaitingPoolReturn;
     #endregion
@@ -173,6 +174,11 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
             return;
         }
 
+        if (_moveSpeedMultiplier < 1.0f && Time.time >= _slowEndTime)
+        {
+            _moveSpeedMultiplier = 1.0f;
+        }
+
         Vector3 dir = toTarget.normalized;
         float speed = _runtimeStat.MoveSpeed * _moveSpeedMultiplier;
         transform.position += dir * (speed * Time.deltaTime);
@@ -272,6 +278,25 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable
         }
 
         SetState(EEnemyState.Move);
+    }
+
+    // [SK-04] 에스퍼 중력: 더 강한 감속이 들어오면 갱신, 같은 감속이면 시간만 연장
+    public void ApplySlow(float ratio, float duration)
+    {
+        if (!IsAlive)
+        {
+            return;
+        }
+
+        float multiplier = 1.0f - Mathf.Clamp01(ratio);
+        bool isActive = Time.time < _slowEndTime;
+
+        if (!isActive || multiplier <= _moveSpeedMultiplier)
+        {
+            _moveSpeedMultiplier = isActive ? Mathf.Min(_moveSpeedMultiplier, multiplier) : multiplier;
+        }
+
+        _slowEndTime = Mathf.Max(_slowEndTime, Time.time + duration);
     }
 
     private void ResetAnimatorState()
