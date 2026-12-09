@@ -15,7 +15,7 @@ public class SkillCastContext
     public int Level;
 
     /// <summary>
-    /// 레벨 성장 배율: 1 + skillGrowthRate × (레벨 - 1)
+    /// 성장 배율: (1 + skillGrowthRate × (레벨 - 1)) × 성급 배율(CUpgradeTableData.starStatMultipliers)
     /// </summary>
     public float GrowthMultiplier = 1f;
 

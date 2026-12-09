@@ -33,6 +33,7 @@ public struct SkillSlotInfo
 ///  - 쿨다운 게이지: 매 프레임 GetCooldownRatio(index) (1 = 방금 시전, 0 = 준비 완료), 남은 초는 GetCooldownRemaining(index)
 ///  - 버튼 클릭: RequestCast(index) → 결과(ESkillSlotCastResult)로 실패 연출 가능
 ///  - 연출용 이벤트: OnSlotCast(시전, 자동 시전 포함), OnSlotReady(쿨다운 종료), OnCastFailed(수동 시전 실패)
+///  - 숫자키 1~4: 이 컨트롤러가 직접 처리해 RequestCast(0~3) 호출 (UI 쪽에서 따로 처리할 필요 없음, _useHotkeys로 끌 수 있음)
 /// </summary>
 public class CSkillSlotController : MonoBehaviour
 {
@@ -40,7 +41,14 @@ public class CSkillSlotController : MonoBehaviour
     public static CSkillSlotController Instance { get; private set; }
     #endregion
 
+    #region 인스펙터
+    [Tooltip("숫자키 1~4로 슬롯 1~4 스킬 시전")]
+    [SerializeField] private bool _useHotkeys = true;
+    #endregion
+
     #region 내부 변수
+    private static readonly KeyCode[] SlotHotkeys = { KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4 };
+
     private readonly SkillSlotInfo[] _slots = new SkillSlotInfo[CPartyData.SlotCount];
     private readonly bool[] _wasCoolingDown = new bool[CPartyData.SlotCount];
 
@@ -72,6 +80,12 @@ public class CSkillSlotController : MonoBehaviour
 
     #region 프로퍼티
     public int SlotCount => CPartyData.SlotCount;
+
+    public bool UseHotkeys
+    {
+        get => _useHotkeys;
+        set => _useHotkeys = value;
+    }
     #endregion
 
     #region 이벤트 함수
@@ -99,6 +113,8 @@ public class CSkillSlotController : MonoBehaviour
             TryBind();
             Refresh();
         }
+
+        HandleHotkeys();
 
         var skillSystem = _boundSkillSystem;
 
@@ -217,6 +233,22 @@ public class CSkillSlotController : MonoBehaviour
     #endregion
 
     #region 커스텀 (private)
+    private void HandleHotkeys()
+    {
+        if (!_useHotkeys)
+        {
+            return;
+        }
+
+        for (int i = 0; i < SlotHotkeys.Length && i < _slots.Length; i++)
+        {
+            if (Input.GetKeyDown(SlotHotkeys[i]))
+            {
+                RequestCast(i);
+            }
+        }
+    }
+
     private ESkillSlotCastResult CheckCast(int index)
     {
         if (_boundSkillSystem == null || _boundParty == null)

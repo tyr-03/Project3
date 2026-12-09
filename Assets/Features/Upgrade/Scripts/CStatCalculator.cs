@@ -97,27 +97,31 @@ public static class CStatCalculator
     #region 커스텀 (public) - 스킬
     /// <summary>
     /// 스킬 효과 수치 (회복량/데미지 등)
-    /// = skill.value x (1 + skillGrowthRate x (level-1))
-    /// 성급 보상은 CSkillData.starUnlocks(해금 효과)로 따로 반영한다.
+    /// = skill.value x (1 + skillGrowthRate x (level-1)) x 성급 배율
+    /// 성급 배율은 강화 테이블의 starStatMultipliers (공격력과 같은 배율). 테이블이 없으면 1.0
+    /// 새 효과 해금과 연쇄 횟수 같은 성급별 수치는 CSkillData.starUnlocks로 따로 반영한다.
     /// </summary>
-    public static float GetSkillValue(CSkillData skill, float skillGrowthRate, int level)
+    public static float GetSkillValue(CSkillData skill, float skillGrowthRate, int level, int star = 1, CUpgradeTableData table = null)
     {
         if (skill == null)
         {
             return 0f;
         }
 
-        return skill.value * GetSkillMultiplier(skillGrowthRate, level);
+        return skill.value * GetSkillMultiplier(skillGrowthRate, level, star, table);
     }
 
-    public static float GetSkillValue(CCompanionData owner, int level)
+    /// <summary>
+    /// 동료 스킬 효과 수치. star를 생략하면 등급별 시작 성급 기준
+    /// </summary>
+    public static float GetSkillValue(CCompanionData owner, int level, int star = 0)
     {
         if (owner == null)
         {
             return 0f;
         }
 
-        return GetSkillValue(owner.skill, owner.skillGrowthRate, level);
+        return GetSkillValue(owner.skill, owner.skillGrowthRate, level, star > 0 ? star : owner.StartStar, owner.upgradeTable);
     }
 
     /// <summary>
@@ -130,7 +134,7 @@ public static class CStatCalculator
             return 0f;
         }
 
-        return GetSkillValue(CGameDatabase.Instance.GetCompanion(owned.companionId), owned.Level);
+        return GetSkillValue(CGameDatabase.Instance.GetCompanion(owned.companionId), owned.Level, owned.Star);
     }
 
     /// <summary>
@@ -139,6 +143,17 @@ public static class CStatCalculator
     public static float GetSkillMultiplier(float skillGrowthRate, int level)
     {
         return 1f + skillGrowthRate * Mathf.Max(0, level - 1);
+    }
+
+    /// <summary>
+    /// 레벨·성급에 따른 스킬 배율 = 레벨 배율 x 성급 배율. 테이블이 없으면 레벨 배율만
+    /// 전투 시전(CSkillSystem.Cast)과 상세 정보 미리보기(CSkillValuePreview)가 함께 사용
+    /// </summary>
+    public static float GetSkillMultiplier(float skillGrowthRate, int level, int star, CUpgradeTableData table)
+    {
+        float multiplier = GetSkillMultiplier(skillGrowthRate, level);
+
+        return table != null ? multiplier * table.GetStarMultiplier(star) : multiplier;
     }
     #endregion
 

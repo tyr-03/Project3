@@ -20,6 +20,9 @@ public class CCombatManager : MonoBehaviour
     [SerializeField] private CWeaponShooter _playerShooter;
     [SerializeField] private Transform _spawnPoint;
 
+    [Header("Spawn Settings")]
+    [SerializeField] private float _spawnHalfWidth = 2.0f;
+
     [Header("Pool Prefabs & Capacities")]
     [SerializeField] private CEnemyController _enemyPrefab;
     [SerializeField] private int _enemyPoolCapacity = 30;
@@ -30,13 +33,18 @@ public class CCombatManager : MonoBehaviour
 
     #region Fields
     private CDamagePipeline _damagePipeline;
-    private CObjectPool<CEnemyController> _enemyPool;
     private CObjectPool<CProjectile> _projectilePool;
+
+    private readonly Dictionary<CEnemyController, CObjectPool<CEnemyController>> _enemyPoolsByPrefab =
+        new Dictionary<CEnemyController, CObjectPool<CEnemyController>>();
+    private readonly Dictionary<CEnemyController, CObjectPool<CEnemyController>> _activeEnemyPoolMap =
+        new Dictionary<CEnemyController, CObjectPool<CEnemyController>>();
 
     private CStageDataSO _currentStage;
     private ECombatState _state;
 
     private readonly List<CEnemyController> _activeEnemies = new List<CEnemyController>();
+    private readonly List<CEnemyController> _returnBuffer = new List<CEnemyController>(32);
     private IDamageable _cachedNearestEnemy;
     private float _cachedNearestSqrDistance;
 
@@ -82,7 +90,7 @@ public class CCombatManager : MonoBehaviour
         _damagePipeline = new CDamagePipeline();
         _damagePipeline.AddModifier(new CCriticalModifier());
 
-        _enemyPool = new CObjectPool<CEnemyController>(_enemyPrefab, _enemyPoolCapacity, _poolRoot);
+        GetOrCreateEnemyPool(_enemyPrefab, _enemyPoolCapacity);
         _projectilePool = new CObjectPool<CProjectile>(_projectilePrefab, _projectilePoolCapacity, _poolRoot);
     }
 
@@ -109,7 +117,9 @@ public class CCombatManager : MonoBehaviour
         _spawnTimer = 0.0f;
         _hordeTriggered = false;
 
+        EnsureStageEnemyPools(stageData);
         ReturnAllActiveEnemies();
+
         _player.ResetForStage();
         _playerShooter.Initalize(this, _projectilePool, _playerStat.FinalStat);
 
@@ -161,6 +171,11 @@ public class CCombatManager : MonoBehaviour
 
         RefreshNearestEnemyCache();
 
+        if (_activeEnemies.Count >= _currentStage.MaxActiveEnemies)
+        {
+            return;
+        }
+
         float interval = _state == ECombatState.Horde 
             ? _currentStage.HordeSpawnInterval 
             : _currentStage.BaseSpawnInterval;
@@ -171,6 +186,39 @@ public class CCombatManager : MonoBehaviour
             _spawnTimer = 0.0f;
             SpawnRandomEnemy();
         }
+    }
+
+    private void EnsureStageEnemyPools(CStageDataSO stageData)
+    {
+        IReadOnlyList<EnemySpawnWeight> table = stageData.SpawnTable;
+        if (table == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < table.Count; i++)
+        {
+            CEnemyDataSO enemyData = table[i].EnemyData;
+            if (enemyData == null)
+            {
+               continue; 
+            }
+
+            CEnemyController prefab = enemyData.EnemyPrefab != null ? enemyData.EnemyPrefab : _enemyPrefab;
+            int capacity = enemyData.PoolCapacity > 0 ? enemyData.PoolCapacity : _enemyPoolCapacity;
+            GetOrCreateEnemyPool(prefab, capacity);
+        }
+    }
+
+    private CObjectPool<CEnemyController> GetOrCreateEnemyPool(CEnemyController prefab, int capacity)
+    {
+        if (!_enemyPoolsByPrefab.TryGetValue(prefab, out CObjectPool<CEnemyController> pool))
+        {
+            pool = new CObjectPool<CEnemyController>(prefab, capacity, _poolRoot);
+            _enemyPoolsByPrefab.Add(prefab, pool);
+        }
+
+        return pool;
     }
 
     private void RefreshNearestEnemyCache()
@@ -204,7 +252,12 @@ public class CCombatManager : MonoBehaviour
             return;
         }
 
-        CEnemyController enemy = _enemyPool.Get(_spawnPoint.position, Quaternion.identity);
+        CEnemyController prefab = selectedData.EnemyPrefab != null ? selectedData.EnemyPrefab : _enemyPrefab;
+        int capacity = selectedData.PoolCapacity > 0 ? selectedData.PoolCapacity : _enemyPoolCapacity;
+        CObjectPool<CEnemyController> pool = GetOrCreateEnemyPool(prefab, capacity);
+
+        Vector3 spawnPosition = GetSpreadSpawnPosition();
+        CEnemyController enemy = pool.Get(spawnPosition, Quaternion.identity);
         enemy.Initialize
         (
             selectedData,
@@ -214,7 +267,20 @@ public class CCombatManager : MonoBehaviour
         );
 
         enemy.OnEnemyDied += HandleEnemyDied;
+        enemy.OnReadyToReturnPool += HandleEnemyReadyToReturnPool;
         _activeEnemies.Add(enemy);
+        _activeEnemyPoolMap[enemy] = pool;
+    }
+
+    private Vector3 GetSpreadSpawnPosition()
+    {
+        if (_spawnHalfWidth <= 0.0f)
+        {
+            return _spawnPoint.position;
+        }
+
+        float offsetX = UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
+        return _spawnPoint.position + (_spawnPoint.right * offsetX);
     }
 
     private CEnemyDataSO PickEnemyByWeight(IReadOnlyList<EnemySpawnWeight> table)
@@ -249,7 +315,6 @@ public class CCombatManager : MonoBehaviour
     {
         enemy.OnEnemyDied -= HandleEnemyDied;
         _activeEnemies.Remove(enemy);
-        _enemyPool.Return(enemy);
 
         if (_state != ECombatState.Battle && _state != ECombatState.Horde)
         {
@@ -279,6 +344,12 @@ public class CCombatManager : MonoBehaviour
         }
     }
 
+    private void HandleEnemyReadyToReturnPool(CEnemyController enemy)
+    {
+        enemy.OnReadyToReturnPool -= HandleEnemyReadyToReturnPool;
+        ReturnEnemyToPool(enemy);
+    }
+
     private void HandlePlayerDeath()
     {
         if (_state != ECombatState.Battle && _state != ECombatState.Horde)
@@ -292,18 +363,46 @@ public class CCombatManager : MonoBehaviour
         // TODO: 사망 판업 및 미조작시 5초 후 자동 재시작 연결
     }
 
+    private void ReturnEnemyToPool(CEnemyController enemy)
+    {
+        if (enemy == null)
+        {
+            return;
+        }
+
+        if (_activeEnemyPoolMap.TryGetValue(enemy, out CObjectPool<CEnemyController> pool))
+        {
+            _activeEnemyPoolMap.Remove(enemy);
+            pool.Return(enemy);
+        }
+        else
+        {
+            enemy.gameObject.SetActive(false);
+        }
+    }
+
     private void ReturnAllActiveEnemies()
     {
-        for (int i = 0; i < _activeEnemies.Count; i++)
+        _returnBuffer.Clear();
+        foreach (CEnemyController enemy in _activeEnemyPoolMap.Keys)
         {
-            if (_activeEnemies[i] != null)
+            _returnBuffer.Add(enemy);
+        }
+
+        for (int i = 0; i < _returnBuffer.Count; i++)
+        {
+            CEnemyController enemy = _returnBuffer[i];
+            if (enemy != null)
             {
-                _activeEnemies[i].OnEnemyDied -= HandleEnemyDied;
-                _enemyPool.Return(_activeEnemies[i]);
+                enemy.OnEnemyDied -= HandleEnemyDied;
+                enemy.OnReadyToReturnPool -= HandleEnemyReadyToReturnPool;
+                ReturnEnemyToPool(enemy);
             }
         }
 
+        _returnBuffer.Clear();
         _activeEnemies.Clear();
+        _activeEnemyPoolMap.Clear();
         _cachedNearestEnemy = null;
     }
 }

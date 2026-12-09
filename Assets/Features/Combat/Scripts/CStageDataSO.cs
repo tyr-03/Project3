@@ -16,6 +16,7 @@ public class CStageDataSO : ScriptableObject
     [Header("Stage Info")]
     [SerializeField] private int _floorIndex;
     [SerializeField] private int _targetKillCount = 30;
+    [SerializeField] private int _maxActiveEnemies = 25;
     [SerializeField] private float _enemyStatMultiplier = 1.0f;
     [SerializeField] private float _baseSpawnInterval = 1.2f;
 
@@ -29,12 +30,14 @@ public class CStageDataSO : ScriptableObject
 
     [Header("Clear Rewards")]
     [SerializeField] private int _clearCoreReward = 10;
+    [SerializeField] private int _clearTicketReward = 1;
     [SerializeField] private string _unlockFeatureId;   // NPC ÇØ±Ý¿ë
     #endregion
 
     #region Properties
     public int FloorIndex => _floorIndex;
     public int TargetKillCount => _targetKillCount;
+    public int MaxActiveEnemies => _maxActiveEnemies;
     public float EnemyStatMultiplier => _enemyStatMultiplier;
     public float BaseSpawnInterval => _baseSpawnInterval;
     public float HordeTriggerProgress => _hordeTriggerProgress;
@@ -42,6 +45,7 @@ public class CStageDataSO : ScriptableObject
     public float HordeDuration => _hordeDuration;
     public IReadOnlyList<EnemySpawnWeight> SpawnTable => _spawnTable;
     public int ClearCoreReward => _clearCoreReward;
+    public int ClearTicketReward => _clearTicketReward;
     public string UnlockFeatureId => _unlockFeatureId;
     #endregion
 }

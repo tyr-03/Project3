@@ -225,7 +225,7 @@ public class CSkillSystem : MonoBehaviour
             return false;
         }
 
-        Cast(data.skill, owned.Star, owned.Level, data.skillGrowthRate);
+        Cast(data.skill, owned.Star, owned.Level, data.skillGrowthRate, data.upgradeTable);
         _readyTimes[slotIndex] = Time.time + data.skill.cooldown;
         _cooldownDurations[slotIndex] = data.skill.cooldown;
         OnSkillCast?.Invoke(slotIndex, data.skill);
@@ -235,8 +235,17 @@ public class CSkillSystem : MonoBehaviour
 
     /// <summary>
     /// 쿨다운과 무관하게 스킬 효과를 즉시 실행 (테스트 / 특수 연출용)
+    /// 강화 테이블 없이 호출하면 성급 배율은 1.0 (레벨 배율만 적용)
     /// </summary>
     public void Cast(CSkillData skill, int star, int level, float growthRate)
+    {
+        Cast(skill, star, level, growthRate, null);
+    }
+
+    /// <summary>
+    /// 쿨다운과 무관하게 스킬 효과를 즉시 실행. 성장 배율 = 레벨 배율 x 강화 테이블의 성급 배율
+    /// </summary>
+    public void Cast(CSkillData skill, int star, int level, float growthRate, CUpgradeTableData table)
     {
         if (skill == null)
         {
@@ -249,7 +258,7 @@ public class CSkillSystem : MonoBehaviour
             Skill = skill,
             Star = star,
             Level = level,
-            GrowthMultiplier = CStatCalculator.GetSkillMultiplier(growthRate, level),
+            GrowthMultiplier = CStatCalculator.GetSkillMultiplier(growthRate, level, star, table),
             Origin = _player != null ? _player.transform.position : transform.position
         };
 
