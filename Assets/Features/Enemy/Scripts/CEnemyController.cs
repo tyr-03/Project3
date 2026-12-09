@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, ISlowable
+public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEffectTarget, ISlowable
 {
     private enum EEnemyState
     {
@@ -36,8 +36,9 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, ISlowable
     private float _attackTimer;
     private float _deathTimer;
     private float _moveSpeedMultiplier = 1.0f;
-    private float _slowEndTime;
     private bool _isStunned;
+    private float _stunEndTime;
+    private float _slowEndTime;
     private bool _isWaitingPoolReturn;
     #endregion
 
@@ -132,6 +133,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, ISlowable
             return;
         }
 
+        UpdateStatusEffects();
+
         if (!IsAlive | _isStunned || _playerTarget == null)
         {
             return;
@@ -145,6 +148,21 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, ISlowable
             case EEnemyState.Attack:
                 UpdateAttack();
                 break;
+        }
+    }
+
+    // [SK-04] 스턴 / 감속 만료 처리
+    private void UpdateStatusEffects()
+    {
+        if (_isStunned && Time.time >= _stunEndTime)
+        {
+            _isStunned = false;
+            SetState(EEnemyState.Move);
+        }
+
+        if (_moveSpeedMultiplier < 1.0f && Time.time >= _slowEndTime)
+        {
+            _moveSpeedMultiplier = 1.0f;
         }
     }
 
@@ -172,11 +190,6 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, ISlowable
         {
             SetState(EEnemyState.Attack);
             return;
-        }
-
-        if (_moveSpeedMultiplier < 1.0f && Time.time >= _slowEndTime)
-        {
-            _moveSpeedMultiplier = 1.0f;
         }
 
         Vector3 dir = toTarget.normalized;
@@ -280,23 +293,32 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, ISlowable
         SetState(EEnemyState.Move);
     }
 
-    // [SK-04] 에스퍼 중력: 더 강한 감속이 들어오면 갱신, 같은 감속이면 시간만 연장
+    // [SK-04] 에스퍼 스턴: duration 동안 이동/공격 정지. 겹치면 더 긴 쪽으로 연장
+    public void ApplyStun(float duration)
+    {
+        if (!IsAlive || duration <= 0.0f)
+        {
+            return;
+        }
+
+        _stunEndTime = _isStunned ? Mathf.Max(_stunEndTime, Time.time + duration) : Time.time + duration;
+        _isStunned = true;
+        SetMovingAnimation(false);
+    }
+
+    // [SK-04] 에스퍼 중력: duration 동안 이동속도를 ratio만큼 감소. 겹치면 더 강한 감속 우선, 시간은 연장
     public void ApplySlow(float ratio, float duration)
     {
-        if (!IsAlive)
+        if (!IsAlive || duration <= 0.0f)
         {
             return;
         }
 
         float multiplier = 1.0f - Mathf.Clamp01(ratio);
-        bool isActive = Time.time < _slowEndTime;
+        bool isActive = _moveSpeedMultiplier < 1.0f && Time.time < _slowEndTime;
 
-        if (!isActive || multiplier <= _moveSpeedMultiplier)
-        {
-            _moveSpeedMultiplier = isActive ? Mathf.Min(_moveSpeedMultiplier, multiplier) : multiplier;
-        }
-
-        _slowEndTime = Mathf.Max(_slowEndTime, Time.time + duration);
+        _moveSpeedMultiplier = isActive ? Mathf.Min(_moveSpeedMultiplier, multiplier) : multiplier;
+        _slowEndTime = isActive ? Mathf.Max(_slowEndTime, Time.time + duration) : Time.time + duration;
     }
 
     private void ResetAnimatorState()
