@@ -1,0 +1,206 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.ComponentModel;
+using UnityEngine;
+
+/// <summary>
+/// 재화관리를 위한 매니저 클래스 싱글톤,DontDestroy를 사용
+/// </summary>
+public class CCurrencyManager : MonoBehaviour
+{ 
+    public static CCurrencyManager Instance { get; private set; }
+     
+    private CCurrencyContainer _container = new(); 
+    public CCurrencyContainer Container => _container;
+     
+    protected virtual void Awake()
+    {
+        if(Instance != null && Instance !=  this)
+        {
+            Destroy(gameObject);
+        }
+
+        Instance = this;
+
+        DontDestroyOnLoad(gameObject); 
+    }
+     
+    private void OnDestroy()
+    {
+        if(Instance != null)
+        {
+            Instance = null; 
+        }
+    }
+
+    //데이터 동기화
+    public void ApplyData(CCurrencyContainer data)
+    {
+        _container = data;
+    }
+
+    #region 기본재화 
+    /// <summary>
+    /// 물질 획득할 때 씀
+    /// </summary>
+    /// <param name="Material">획득 수량</param>
+    /// <returns>성공 여부</returns>
+    public bool AddMaterial(int Material)
+    {
+        if(Material < 0f)
+        {
+            return false;
+        }
+         
+        _container.RepliMaterial += Material; 
+
+        return true; 
+    }
+
+    /// <summary>
+    /// 코어 획득할 때 씀
+    /// </summary>
+    /// <param name="Core">획득 수량</param>
+    /// <returns>성공 여부</returns>
+    public bool AddCore(int Core)
+    {
+        if (Core < 0f)
+        {
+            return false;
+        }
+
+        _container.RepliCore += Core;
+
+        return true;
+    }
+    /// <summary>
+    /// 물질 사용할 때 씀
+    /// </summary>
+    /// <param name="Material">소비 수량</param>
+    /// <returns>성공 여부</returns>
+    public bool SpendMaterial(int Material)
+    {
+        if (_container.RepliMaterial - Material < 0f)
+        {
+            return false;
+        }
+
+        _container.RepliMaterial -= Material;
+
+        return true;
+    }
+    /// <summary>
+    /// 코어 사용할 때 씀
+    /// </summary>
+    /// <param name="Core">소비 수량</param>
+    /// <returns>성공 여부</returns>
+    public bool SpendCore(int Core)
+    {
+        if (_container.RepliCore - Core < 0f)
+        {
+            return false;
+        }
+
+        _container.RepliCore -= Core;
+
+        return true;
+    }
+    #endregion
+
+    #region 중복시 재화 
+    /// <summary>
+    /// 무기 Piece 사용할 때 씀
+    /// </summary>
+    /// <param name="grade">등급</param>
+    /// <param name="amount">소비 수량</param> 
+    /// <returns>성공 여부</returns>
+    //Spend
+    public bool TrySpendWeaponPieces(Grade grade, int amount)
+    {
+         
+        if (_container.WeaponPieceData[grade] - amount < 0)
+        {
+            return false;
+        }
+         
+        _container.WeaponPieceData[grade] -= amount;
+
+        return true;
+    }
+    /// <summary>
+    /// 동료 Piece 사용할 때 씀
+    /// </summary>
+    /// <param name="grade">등급</param>
+    /// <param name="amount">소비 수량</param> 
+    /// <returns>성공 여부</returns>
+    public bool TrySpendCompanionPieces(Grade grade, int amount)
+    {
+
+        if (_container.CompanionPieceData[grade] - amount < 0)
+        {
+            return false;
+        }
+
+        _container.CompanionPieceData[grade] -= amount;
+
+        return true;
+    }
+    /// <summary>
+    /// 무기 Piece 재화 얻을 때 씀
+    /// </summary>
+    /// <param name="grade">등급</param>
+    /// <param name="amount">획득 수량</param>
+    /// <returns>성공 여부</returns>
+    //Add 
+    public bool TryAddWeaponPieces(Grade grade, int amount)
+    {
+        if (amount < 0)
+        {
+            return false;
+        }
+
+        _container.WeaponPieceData[grade] = amount;
+          
+        return true;
+    }
+    /// <summary>
+    /// 동료 Piece 재화 얻을 때 씀
+    /// </summary>
+    /// <param name="grade">등급</param>
+    /// <param name="amount">획득 수량</param>
+    /// <returns>성공 여부</returns>
+    public bool TryAddCompanionPieces(Grade grade, int amount)
+    {
+        if (amount < 0)
+        {
+            return false;
+        }
+
+        _container.CompanionPieceData[grade] = amount;
+          
+        return true;
+    }
+    /// <summary>
+    /// 현재 무기 Piece의 상태 확인용
+    /// </summary>
+    /// <param name="grade">등급</param>
+    /// <returns>소지한 Piece</returns>
+    //Get 
+    public int TryGetWeaponPieces(Grade grade)
+    {
+         return _container.WeaponPieceData[grade];
+    }
+    /// <summary>
+    /// 현재 동료 Piece의 상태 확인용
+    /// </summary>
+    /// <param name="grade">등급</param>
+    /// <returns>소지한 Piece</returns>
+    public int TryGetCompanionPieces(Grade grade)
+    {
+         return _container.CompanionPieceData[grade];
+    }
+    #endregion
+}
+
+
