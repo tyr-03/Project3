@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using UnityEngine;
 
 // [SK] 에스퍼 스킬 효과. 범위는 주인공 위치 기준
 
@@ -26,10 +27,13 @@ public class CKnockbackEffect : ISkillEffect
 }
 
 /// <summary>
-/// 범위 안의 적을 중심으로 끌어당김. 수치는 당기는 힘 (0이면 기본값)
+/// 중력: 범위 안의 적 이동속도를 Duration 동안 감소
+/// 수치는 감소 비율 (0.4 = 40% 감소, 0이면 기본값). 비율이라 성장 배율은 적용하지 않음
 /// </summary>
 public class CGravityEffect : ISkillEffect
 {
+    private const float MaxSlowRatio = 0.9f;
+
     private readonly List<IDamageable> _targets = new List<IDamageable>();
 
     public SkillEffectType Type => SkillEffectType.Gravity;
@@ -37,13 +41,14 @@ public class CGravityEffect : ISkillEffect
     public void Execute(SkillCastContext context)
     {
         var system = context.System;
-        float force = context.RawValue > 0f ? context.Amount : system.DefaultForce;
+        float ratio = context.Unlock.value > 0f ? context.Unlock.value : system.DefaultSlowRatio;
+        ratio = Mathf.Clamp(ratio, 0f, MaxSlowRatio);
 
         system.FindEnemies(context.Origin, context.Range, _targets);
 
         foreach (var t in _targets)
         {
-            system.Push(t, context.Origin - t.Transform.position, force);
+            system.Slow(t, ratio, context.Duration);
         }
     }
 }
