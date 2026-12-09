@@ -160,7 +160,7 @@ public class CCurrencyManager : MonoBehaviour
             return false;
         }
 
-        _container.WeaponPieceData[grade] = amount;
+        _container.WeaponPieceData[grade] += amount;
           
         return true;
     }
@@ -177,7 +177,7 @@ public class CCurrencyManager : MonoBehaviour
             return false;
         }
 
-        _container.CompanionPieceData[grade] = amount;
+        _container.CompanionPieceData[grade] += amount;
           
         return true;
     }
