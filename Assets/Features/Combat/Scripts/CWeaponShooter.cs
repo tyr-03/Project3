@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 public class CWeaponShooter : MonoBehaviour
 {
@@ -8,10 +8,10 @@ public class CWeaponShooter : MonoBehaviour
 	[SerializeField] private float _maxRange = 25.0f;
 	[SerializeField] private float _aimHeightOffset = 1.0f;
 
-	// ¹ß»ç ¹æ½Ä (ÀåÂø ÃÑ±â°¡ ÀÖÀ¸¸é SetWeaponÀ¸·Î µ¤¾î¾¸. µ¿·á / ÃÑ±â ¾øÀ½Àº Single 1¹è)
+	// ë°œì‚¬ ë°©ì‹ (ì¥ì°© ì´ê¸°ê°€ ìˆìœ¼ë©´ SetWeaponìœ¼ë¡œ ë®ì–´ì”€. ë™ë£Œ / ì´ê¸° ì—†ìŒì€ Single 1ë°°)
 	[Header("Fire Pattern")]
 	[SerializeField] private FirePattern _firePattern = FirePattern.Single;
-	[Tooltip("ÃÖÁ¾ ¿¬»ç ¼Óµµ = AttackSpeed x ÀÌ ¹èÀ²")]
+	[Tooltip("ìµœì¢… ì—°ì‚¬ ì†ë„ = AttackSpeed x ì´ ë°°ìœ¨")]
 	[SerializeField] private float _fireRateMultiplier = 1.0f;
 
 	[Header("Burst (SMG)")]
@@ -23,7 +23,7 @@ public class CWeaponShooter : MonoBehaviour
 	[SerializeField] private float _spreadAngle = 30.0f;
 
 	[Header("Stream (FlameThrower)")]
-	[Tooltip("ÀÌ °Å¸® ¾È¿¡ ÀûÀÌ µé¾î¿Í¾ß ºĞ»ç")]
+	[Tooltip("ì´ ê±°ë¦¬ ì•ˆì— ì ì´ ë“¤ì–´ì™€ì•¼ ë¶„ì‚¬")]
 	[SerializeField] private float _streamRange = 8.0f;
 	[SerializeField] private float _streamJitterAngle = 8.0f;
 	#endregion
@@ -49,7 +49,7 @@ public class CWeaponShooter : MonoBehaviour
 		#region NullCheck
 		if (_muzzlePoint == null)
 		{
-			Debug.LogError($"{gameObject.name}: Muzzle TransformÀÌ ºñ¾î ÀÖ½À´Ï´Ù.");
+			Debug.LogError($"{gameObject.name}: Muzzle Transformì´ ë¹„ì–´ ìˆìŠµë‹ˆë‹¤.");
 			enabled = false;
 			return;
 		}
@@ -77,7 +77,7 @@ public class CWeaponShooter : MonoBehaviour
 	}
 
 	/// <summary>
-	/// ÀåÂø ÃÑ±âÀÇ ¹ß»ç ¹æ½Ä / ¿¬»ç ¹èÀ² Àû¿ë (ÃÑ±â ±³Ã¼ ½Ã È£Ãâ)
+	/// ì¥ì°© ì´ê¸°ì˜ ë°œì‚¬ ë°©ì‹ / ì—°ì‚¬ ë°°ìœ¨ ì ìš© (ì´ê¸° êµì²´ ì‹œ í˜¸ì¶œ)
 	/// </summary>
 	public void SetWeapon(FirePattern firePattern, float fireRateMultiplier)
 	{
@@ -103,7 +103,7 @@ public class CWeaponShooter : MonoBehaviour
 			return;
 		}
 
-		// Á¡»ç ÁßÀÌ¸é ³²Àº ÅºÀ» ÂªÀº °£°İÀ¸·Î ÀÌ¾î¼­ ¹ß»ç
+		// ì ì‚¬ ì¤‘ì´ë©´ ë‚¨ì€ íƒ„ì„ ì§§ì€ ê°„ê²©ìœ¼ë¡œ ì´ì–´ì„œ ë°œì‚¬
 		if (_burstRemaining > 0)
 		{
 			UpdateBurst();
@@ -204,7 +204,7 @@ public class CWeaponShooter : MonoBehaviour
 		return (targetPosition - _muzzlePoint.position).normalized;
 	}
 
-	// maxDistance > 0 ÀÌ¸é ±× °Å¸®¸¸Å­¸¸ ³¯¾Æ°¡°í »ç¶óÁü (È­¿°¹æ»ç±â)
+	// maxDistance > 0 ì´ë©´ ê·¸ ê±°ë¦¬ë§Œí¼ë§Œ ë‚ ì•„ê°€ê³  ì‚¬ë¼ì§ (í™”ì—¼ë°©ì‚¬ê¸°)
 	private void FireProjectile(Vector3 direction, float maxDistance = 0.0f)
 	{
 		CProjectile projectile = _projectilePool.Get(_muzzlePoint.position, Quaternion.identity);

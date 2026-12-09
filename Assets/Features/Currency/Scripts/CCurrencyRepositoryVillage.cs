@@ -1,4 +1,4 @@
-using System.Collections;
+Ôªøusing System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,12 +7,12 @@ public class CCurrencyRepositoryVillage : CCurrencyRepositoryBase
      
     protected override void Awake()
     {
-        //±∏µ∂
+        //Íµ¨ÎèÖ
     }
 
     private void OnDestroy()
     {
-        //±∏µ∂ «ÿ¡¶
+        //Íµ¨ÎèÖ Ìï¥Ï†ú
     }
 
 

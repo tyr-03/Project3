@@ -1,8 +1,8 @@
-using System.Collections;
+ï»¿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-//Àß¸ø ¿¬°áÇÔ
+//ìž˜ëª» ì—°ê²°í•¨
 public class CSaveLoadControllerPlayer : CSaveLoadController<CPlayerStat, CPlayerSaveData>
 {
 
