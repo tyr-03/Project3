@@ -15,9 +15,14 @@ public class CCompanionDetailInfo
 
     #region 외부 연동
     /// <summary>
-    /// 동료 ID → 보유 강화 조각 수. 재화 파트 연동 전에는 null (표시 안 함)
+    /// 동료 ID → 보유 강화 조각 수 (동료 등급의 조각). CCompanionUpgradeService가 재화 파트와 연결
     /// </summary>
     public static Func<string, int> PieceCountProvider;
+
+    /// <summary>
+    /// 보유 골드(복제물질). CCompanionUpgradeService가 재화 파트와 연결. 없으면 UnknownCount
+    /// </summary>
+    public static Func<int> GoldProvider;
 
     /// <summary>
     /// 동료 ID → 장착 총기 데이터. 동료 총기 슬롯(CP-05) 연동 전에는 null (장착 없음으로 표시)
@@ -75,12 +80,16 @@ public class CCompanionDetailInfo
     public int nextLevelCap;            // 다음 성급의 레벨 상한 (최대 성급이면 현재 상한)
     public int starUpPieceCost;         // 다음 성급 필요 조각 수 (최대 성급이면 -1, 테이블 없으면 0)
     public int ownedPieces = UnknownCount;
+    public int levelUpCost;             // 다음 레벨 골드 비용 (레벨 상한이거나 테이블 없으면 0)
+    public int ownedGold = UnknownCount;
     public CEquipmentData equippedGun;
     #endregion
 
     #region 프로퍼티
     public bool HasPieceCount => ownedPieces != UnknownCount;
     public bool CanStarUp => !isMaxStar && HasPieceCount && starUpPieceCost > 0 && ownedPieces >= starUpPieceCost;
+    public bool HasGold => ownedGold != UnknownCount;
+    public bool CanLevelUp => !isAtLevelCap && HasGold && levelUpCost > 0 && ownedGold >= levelUpCost;
     #endregion
 
     #region 생성
@@ -135,6 +144,7 @@ public class CCompanionDetailInfo
             info.nextLevelCap = info.isMaxStar ? info.levelCap : table.GetLevelCap(star + 1);
             info.starUpPieceCost = table.GetStarUpCost(star);
             info.isAtLevelCap = level >= info.levelCap;
+            info.levelUpCost = info.isAtLevelCap ? 0 : table.GetLevelUpCost(level);
         }
         else
         {
@@ -147,6 +157,11 @@ public class CCompanionDetailInfo
         if (PieceCountProvider != null)
         {
             info.ownedPieces = PieceCountProvider(data.Id);
+        }
+
+        if (GoldProvider != null)
+        {
+            info.ownedGold = GoldProvider();
         }
 
         if (EquippedGunProvider != null)

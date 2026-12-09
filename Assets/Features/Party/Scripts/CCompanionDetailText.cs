@@ -34,9 +34,10 @@ public static class CCompanionDetailText
     public static string SkillStat(CCompanionDetailInfo info)
     {
         var sb = new StringBuilder();
-        sb.Append($"쿨타임 {info.cooldown:0.#}초");
+        bool isPassive = info.skill != null && info.skill.isPassive;
+        sb.Append(isPassive ? "상시 적용 (편성 중)" : $"쿨타임 {info.cooldown:0.#}초");
 
-        if (info.duration > 0f)
+        if (!isPassive && info.duration > 0f)
         {
             sb.Append($"  지속 {info.duration:0.#}초");
         }
@@ -176,7 +177,49 @@ public static class CCompanionDetailText
             return string.Empty;    // 강화 테이블 없음
         }
 
-        return info.HasPieceCount ? $"강화 조각 {info.ownedPieces} / {info.starUpPieceCost}" : $"다음 성급 필요 조각 {info.starUpPieceCost}개";
+        return info.HasPieceCount ? $"{info.grade} 강화 조각 {info.ownedPieces} / {info.starUpPieceCost}" : $"다음 성급 필요 조각 {info.starUpPieceCost}개";
+    }
+
+    /// <summary>
+    /// 예: 레벨업 골드 120 (보유 500) · 상한이면 "레벨 상한 도달 · 성급 강화 필요"
+    /// </summary>
+    public static string LevelUp(CCompanionDetailInfo info)
+    {
+        if (info.isAtLevelCap)
+        {
+            return info.isMaxStar ? "최대 레벨" : "레벨 상한 도달 · 성급 강화 필요";
+        }
+
+        if (info.levelUpCost <= 0)
+        {
+            return string.Empty;    // 강화 테이블 없음
+        }
+
+        if (!info.HasGold)
+        {
+            return $"레벨업 골드 {info.levelUpCost}";
+        }
+
+        string lack = info.ownedGold < info.levelUpCost ? $" · {info.levelUpCost - info.ownedGold} 부족" : string.Empty;
+        return $"레벨업 골드 {info.levelUpCost} (보유 {info.ownedGold}){lack}";
+    }
+
+    /// <summary>
+    /// 레벨업 / 성급 강화 실패 안내 문구 (성공이면 빈 문자열)
+    /// </summary>
+    public static string UpgradeResult(CompanionUpgradeResult result)
+    {
+        switch (result)
+        {
+            case CompanionUpgradeResult.Success:         return string.Empty;
+            case CompanionUpgradeResult.AtLevelCap:      return "레벨 상한입니다. 성급 강화가 필요합니다.";
+            case CompanionUpgradeResult.MaxStar:         return "이미 최대 성급입니다.";
+            case CompanionUpgradeResult.NotEnoughGold:   return "골드가 부족합니다.";
+            case CompanionUpgradeResult.NotEnoughPieces: return "강화 조각이 부족합니다.";
+            case CompanionUpgradeResult.NotOwned:        return "보유하지 않은 동료입니다.";
+            case CompanionUpgradeResult.NoTable:         return "강화 데이터가 없습니다.";
+            default:                                     return "지금은 강화할 수 없습니다.";
+        }
     }
 
     public static string Gun(CCompanionDetailInfo info)
