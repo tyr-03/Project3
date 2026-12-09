@@ -339,6 +339,15 @@ public class CPauseMenu : MonoBehaviour
         }
 
         _isPaused = isPaused;
+
+        // 메뉴가 열려 있는 동안에는 전투 입력(AUTO, 배속, 스킬 등)을 꺼서 메뉴 조작과 겹치지 않게 한다.
+        var combatInput = CCombatInputHandler.Instance;
+
+        if (combatInput != null)
+        {
+            combatInput.SetInputEnabled(!isPaused);
+        }
+
         OnPauseChanged?.Invoke(isPaused);
     }
 }

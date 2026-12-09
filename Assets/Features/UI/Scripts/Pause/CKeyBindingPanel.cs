@@ -220,7 +220,8 @@ public class CKeyBindingPanel : MonoBehaviour
 
     private string GetKeyText(InputAction action, int bindingIndex)
     {
-        string text = action.GetBindingDisplayString(bindingIndex);
+        // 길게 누르기(Hold) 같은 인터랙션 이름은 빼고 키 이름만 보여 준다. (항목 이름에 "(길게)"로 표시)
+        string text = action.GetBindingDisplayString(bindingIndex, InputBinding.DisplayStringOptions.DontIncludeInteractions);
         return string.IsNullOrEmpty(text) ? EmptyKeyText : text;
     }
 
