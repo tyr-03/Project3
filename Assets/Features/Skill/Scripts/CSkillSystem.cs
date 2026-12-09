@@ -288,6 +288,12 @@ public class CSkillSystem : MonoBehaviour
             latest[unlock.effect] = unlock;
         }
 
+        // 스킬 위력 증가는 같은 시전의 피해에도 적용되도록 먼저 실행
+        if (order.Remove(SkillEffectType.SkillPowerUp))
+        {
+            order.Insert(0, SkillEffectType.SkillPowerUp);
+        }
+
         foreach (var type in order)
         {
             var effect = CSkillEffectRegistry.Get(type);

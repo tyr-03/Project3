@@ -8,7 +8,7 @@ public enum SkillValueKind
 {
     None,       // 수치 없음 (디버프 해제 등)
     Amount,     // 회복량, 피해량, 쉴드량, 힘 (성장 배율 적용)
-    Percent,    // 버프 비율 (0.2 = +20%, 성장 배율 적용)
+    Percent,    // 버프 비율 (0.2 = +20%, 성장 배율 미적용)
     Ratio,      // 전환 비율 (0.5 = 50%, 성장 배율 미적용)
     Count,      // 연쇄 횟수, 부활 횟수 (성장 배율 미적용)
     Seconds     // 지속 시간
@@ -50,7 +50,7 @@ public struct SkillValueChange
 /// 전투에서 실제로 쓰는 규칙(CSkillSystem.Cast, SkillCastContext, 각 Effect)을 그대로 따른다.
 ///  - 같은 효과가 여러 성급에 있으면 가장 높은 성급의 수치를 사용
 ///  - 효과 수치 = (해금 수치가 0이 아니면 해금 수치, 아니면 skill.value) x 레벨 배율 x 성급 배율(강화 테이블)
-///  - 연쇄 횟수 / 부활 횟수 / 전환 비율은 해금 수치를 그대로 사용 (성장 배율 미적용)
+///  - 버프 비율 / 감속률 / 연쇄 횟수 / 부활 횟수 / 전환 비율은 해금 수치를 그대로 사용 (성장 배율 미적용)
 /// 계산 규칙이 바뀌면 이 클래스도 같이 고칠 것.
 /// </summary>
 public static class CSkillValuePreview
@@ -251,7 +251,8 @@ public static class CSkillValuePreview
             case SkillEffectType.GoldGainUp:
             case SkillEffectType.DropRateUp:
             case SkillEffectType.AttackUp:
-                Set(ref v, "증가율", SkillValueKind.Percent, amount);
+                // 버프 비율은 성장 배율 미적용 (CBuffEffect, CSkillPowerUpEffect와 동일)
+                Set(ref v, "증가율", SkillValueKind.Percent, raw);
                 break;
 
             case SkillEffectType.Stun:
