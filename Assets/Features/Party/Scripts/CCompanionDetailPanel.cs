@@ -46,6 +46,7 @@ public class CCompanionDetailPanel : MonoBehaviour
 
     #region 내부 변수
     private OwnedCompanion _owned;      // 실제 보유 동료를 표시 중일 때만 (강화 버튼 사용 가능)
+    private CEquipmentManager _equipment;   // [CP-05] 장착 총기 변경 시 갱신용 (매니저가 늦게 생길 수 있어 표시할 때 연결)
     #endregion
 
     #region 프로퍼티
@@ -70,6 +71,11 @@ public class CCompanionDetailPanel : MonoBehaviour
 
         ShowInfo(null);
     }
+
+    private void OnDestroy()
+    {
+        BindEquipment(null);
+    }
     #endregion
 
     #region 커스텀 (public)
@@ -79,6 +85,7 @@ public class CCompanionDetailPanel : MonoBehaviour
     public void Show(OwnedCompanion owned)
     {
         _owned = owned;
+        BindEquipment(CEquipmentManager.Instance);
         SetText(_upgradeMessageText, string.Empty);
         ShowInfo(CCompanionDetailInfo.Build(owned));
     }
@@ -216,7 +223,7 @@ public class CCompanionDetailPanel : MonoBehaviour
         // 보유 조각 수는 재화 파트 연동(CCompanionDetailInfo.PieceCountProvider) 후 함께 표시
         SetText(_starUpText, CCompanionDetailText.StarUp(info));
 
-        // 동료 총기 슬롯(CP-05) 연동(CCompanionDetailInfo.EquippedGunProvider) 전까지는 "없음"
+        // [CP-05] 장착 총기 (CEquipmentManager가 CCompanionDetailInfo.EquippedGunProvider로 연결)
         SetText(_gunText, CCompanionDetailText.Gun(info));
 
         // 레벨업 / 성급 강화 버튼: 재화가 부족하거나 상한이면 비활성 (명세 8장 예외 처리)
@@ -239,6 +246,41 @@ public class CCompanionDetailPanel : MonoBehaviour
         ShowInfo(CCompanionDetailInfo.Build(owned));
         _owned = owned;
         SetText(_upgradeMessageText, CCompanionDetailText.UpgradeResult(result));
+    }
+
+    /// <summary>
+    /// [CP-05] 장비 매니저의 동료 총기 변경 이벤트 연결 (null이면 해제)
+    /// </summary>
+    private void BindEquipment(CEquipmentManager manager)
+    {
+        if (_equipment == manager)
+        {
+            return;
+        }
+
+        if (_equipment != null)
+        {
+            _equipment.OnCompanionGunChanged -= HandleCompanionGunChanged;
+        }
+
+        _equipment = manager;
+
+        if (_equipment != null)
+        {
+            _equipment.OnCompanionGunChanged += HandleCompanionGunChanged;
+        }
+    }
+
+    private void HandleCompanionGunChanged(string companionId, CEquipmentData gun)
+    {
+        if (_owned == null || Current == null || _owned.companionId != companionId)
+        {
+            return;
+        }
+
+        var owned = _owned;
+        ShowInfo(CCompanionDetailInfo.Build(owned));
+        _owned = owned;
     }
 
     private static void SetText(TMP_Text text, string value)
