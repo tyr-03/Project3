@@ -14,18 +14,9 @@ public class CWeaponShooter : MonoBehaviour
 	[Tooltip("최종 연사 속도 = AttackSpeed x 이 배율")]
 	[SerializeField] private float _fireRateMultiplier = 1.0f;
 
-	[Header("Burst (SMG)")]
-	[SerializeField] private int _burstCount = 3;
-	[SerializeField] private float _burstInterval = 0.08f;
-
 	[Header("Spread (Shotgun)")]
 	[SerializeField] private int _spreadCount = 5;
 	[SerializeField] private float _spreadAngle = 30.0f;
-
-	[Header("Stream (FlameThrower)")]
-	[Tooltip("이 거리 안에 적이 들어와야 분사")]
-	[SerializeField] private float _streamRange = 8.0f;
-	[SerializeField] private float _streamJitterAngle = 8.0f;
 	#endregion
 
 	#region Fields
@@ -34,9 +25,6 @@ public class CWeaponShooter : MonoBehaviour
 	private CombatStatData _shooterStat;
 	private float _fireTimer;
 	private bool _canFire;
-
-	private int _burstRemaining;
-	private float _burstTimer;
     #endregion
 
 	#region Properties
@@ -66,8 +54,6 @@ public class CWeaponShooter : MonoBehaviour
 
     private void OnDisable()
     {
-		_burstRemaining = 0;
-
 		if (_combatManager != null)
 		{
 
@@ -85,7 +71,6 @@ public class CWeaponShooter : MonoBehaviour
 		_projectilePool = projectilePool;
 		_shooterStat = initialStat;
 		_fireTimer = 0.0f;
-		_burstRemaining = 0;
 		_canFire = true;
 	}
 
@@ -101,30 +86,17 @@ public class CWeaponShooter : MonoBehaviour
 	{
 		_firePattern = firePattern;
 		_fireRateMultiplier = Mathf.Max(0.05f, fireRateMultiplier);
-		_burstRemaining = 0;
 	}
 
 	public void SetCanFire(bool canFire)
 	{
 		_canFire = canFire;
-
-		if (!canFire)
-		{
-			_burstRemaining = 0;
-		}
 	}
 
     private void Update()
     {
 		if (!_canFire || _combatManager == null || _projectilePool == null)
 		{
-			return;
-		}
-
-		// 점사 중이면 남은 탄을 짧은 간격으로 이어서 발사
-		if (_burstRemaining > 0)
-		{
-			UpdateBurst();
 			return;
 		}
 
@@ -137,8 +109,7 @@ public class CWeaponShooter : MonoBehaviour
 			return;
 		}
 
-		float range = _firePattern == FirePattern.Stream ? Mathf.Min(_maxRange, _streamRange) : _maxRange;
-		IDamageable target = _combatManager.GetCachedNearestEnemy(range);
+		IDamageable target = _combatManager.GetCachedNearestEnemy(_maxRange);
 		if (target == null)
 		{
 			return;
@@ -154,47 +125,14 @@ public class CWeaponShooter : MonoBehaviour
 
 		switch (_firePattern)
 		{
-			case FirePattern.Burst:
-				FireProjectile(direction);
-				_burstRemaining = Mathf.Max(0, _burstCount - 1);
-				_burstTimer = 0.0f;
-				break;
-
 			case FirePattern.Spread:
 				FireSpread(direction);
-				break;
-
-			case FirePattern.Stream:
-				float jitter = Random.Range(-_streamJitterAngle, _streamJitterAngle);
-				FireProjectile(Quaternion.AngleAxis(jitter, Vector3.up) * direction, _streamRange);
 				break;
 
 			default:
 				FireProjectile(direction);
 				break;
 		}
-	}
-
-	private void UpdateBurst()
-	{
-		_burstTimer += Time.deltaTime;
-
-		if (_burstTimer < _burstInterval)
-		{
-			return;
-		}
-
-		_burstTimer = 0.0f;
-
-		IDamageable target = _combatManager.GetCachedNearestEnemy(_maxRange);
-		if (target == null)
-		{
-			_burstRemaining = 0;
-			return;
-		}
-
-		FireProjectile(GetDirectionTo(target));
-		_burstRemaining--;
 	}
 
 	private void FireSpread(Vector3 centerDirection)
@@ -222,8 +160,7 @@ public class CWeaponShooter : MonoBehaviour
 		return (targetPosition - _muzzlePoint.position).normalized;
 	}
 
-	// maxDistance > 0 이면 그 거리만큼만 날아가고 사라짐 (화염방사기)
-	private void FireProjectile(Vector3 direction, float maxDistance = 0.0f)
+	private void FireProjectile(Vector3 direction)
 	{
 		CProjectile projectile = _projectilePool.Get(_muzzlePoint.position, Quaternion.identity);
 
@@ -247,10 +184,5 @@ public class CWeaponShooter : MonoBehaviour
 			_shooterStat.Penetration,
 			_projectilePool.Return
 		);
-
-		if (maxDistance > 0.0f)
-		{
-			projectile.SetMaxDistance(maxDistance);
-		}
 	}
 }
