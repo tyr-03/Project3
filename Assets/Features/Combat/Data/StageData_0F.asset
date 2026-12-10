@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2289ee9a2323540458520e022385d9fc, type: 3}
+  m_Name: StageData_0F
+  m_EditorClassIdentifier: 
+  _floorIndex: 0
+  _targetKillCount: 30
+  _maxActiveEnemies: 25
+  _enemyStatMultiplier: 0.8
+  _baseSpawnInterval: 1.3
+  _hordeTriggerProgress: 0.7
+  _hordeSpawnInterval: 0.4
+  _hordeDuration: 10
+  _spawnTable:
+  - EnemyData: {fileID: 11400000, guid: 7a232aba4acc24947b71d3c3eff11942, type: 2}
+    Weight: 50
+  - EnemyData: {fileID: 11400000, guid: 0e7952eff93aaaf44829f76b6b552720, type: 2}
+    Weight: 50
+  _clearCoreReward: 10
+  _clearTicketReward: 1
+  _unlockFeatureId: unlock_companion_gacha
