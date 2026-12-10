@@ -10,13 +10,10 @@ using UnityEngine.UI;
 /// - 보여 줄 항목은 인스펙터의 _items 목록에서 정한다.
 /// - 실제 키 변경은 CKeyRebinder가 맡고, 이 클래스는 목록 표시와 결과 문구만 담당한다.
 /// - 패널이 꺼질 때 진행 중인 변경을 취소하고 변경값을 저장한다.
+/// - 키는 아이콘(CInputPromptIcon)으로 보여 주고, 취소 키 안내는 CInputPromptLabel("{Menu/Back} 취소")이 맡는다.
 /// </summary>
 public class CKeyBindingPanel : MonoBehaviour
 {
-    #region 상수
-    private const string EmptyKeyText = "-";
-    #endregion
-
     #region 인스펙터
     [Header("입력")]
     [SerializeField] private InputActionAsset _inputActions;
@@ -25,6 +22,7 @@ public class CKeyBindingPanel : MonoBehaviour
     [Header("텍스트")]
     [SerializeField] private TMP_Text _hintLabel;
     [SerializeField] private TMP_Text _statusLabel;
+    [SerializeField] private CInputPromptLabel _cancelPrompt;
 
     [Header("버튼")]
     [SerializeField] private Button _backButton;
@@ -55,7 +53,7 @@ public class CKeyBindingPanel : MonoBehaviour
     private void Awake()
     {
         #region NullCheck
-        if (_inputActions == null || _hintLabel == null || _statusLabel == null || _backButton == null
+        if (_inputActions == null || _hintLabel == null || _statusLabel == null || _cancelPrompt == null || _backButton == null
             || _keyboardTabButton == null || _gamepadTabButton == null || _restoreButton == null
             || _keyboardTabMark == null || _gamepadTabMark == null || _rowsContent == null || _rowPrefab == null)
         {
@@ -140,14 +138,16 @@ public class CKeyBindingPanel : MonoBehaviour
         _keyboardTabMark.SetActive(!isGamepad);
         _gamepadTabMark.SetActive(isGamepad);
 
+        // 키를 바꾸는 동안 취소 키는 탭의 장치 그룹을 따르므로 안내 아이콘도 탭에 맞춘다.
+        _cancelPrompt.SetGroup(group);
+
         RefreshRows();
     }
 
-    // 목록과 안내 문구를 다시 채운다. 뒤로가기 키가 바뀔 수 있으므로 안내 문구도 함께 갱신한다.
+    // 목록을 다시 채운다. 취소 키 아이콘은 키가 바뀌면 CInputPromptLabel이 스스로 갱신한다.
     private void RefreshRows()
     {
-        _hintLabel.text = "왼쪽은 주 조작키, 오른쪽은 보조 조작키입니다. 버튼을 누른 뒤 새 입력을 눌러 주세요. ("
-            + GetBackKeyText() + ": 취소)";
+        _hintLabel.text = "왼쪽은 주 조작키, 오른쪽은 보조 조작키입니다. 버튼을 누른 뒤 새 입력을 눌러 주세요.";
 
         // 줄은 처음 한 번만 만들고 다시 사용한다.
         while (_rows.Count < _items.Count)
@@ -166,27 +166,26 @@ public class CKeyBindingPanel : MonoBehaviour
         InputAction action = _inputActions.FindAction(item.ActionName);
         List<int> indexes = CKeyBindingSettings.FindBindingIndexes(action, item.PartName, _group);
 
-        string mainText = EmptyKeyText;
-        string subText = EmptyKeyText;
+        // 키가 없는 칸은 -1로 넘긴다. (아이콘 자리를 비워 둔다)
+        int mainIndex = -1;
+        int subIndex = -1;
         Action onMainClick = null;
         Action onSubClick = null;
 
         if (indexes.Count > 0)
         {
-            int mainIndex = indexes[0];
-            mainText = GetKeyText(action, mainIndex);
+            mainIndex = indexes[0];
             onMainClick = () => StartRebind(action, mainIndex);
         }
 
         if (indexes.Count > 1)
         {
-            int subIndex = indexes[1];
-            subText = GetKeyText(action, subIndex);
+            subIndex = indexes[1];
             onSubClick = () => StartRebind(action, subIndex);
         }
 
         row.name = item.Title;
-        row.Setup(item.Title, mainText, subText, onMainClick, onSubClick);
+        row.Setup(item.Title, action, mainIndex, subIndex, onMainClick, onSubClick);
     }
 
     private void StartRebind(InputAction action, int bindingIndex)
@@ -196,7 +195,7 @@ public class CKeyBindingPanel : MonoBehaviour
             return;
         }
 
-        _statusLabel.text = "새 입력을 기다리는 중입니다. (" + GetBackKeyText() + ": 취소)";
+        _statusLabel.text = "새 입력을 기다리는 중입니다.";
         _rebinder.Begin(_inputActions, action, bindingIndex, _group);
     }
 
@@ -216,18 +215,5 @@ public class CKeyBindingPanel : MonoBehaviour
         }
 
         RefreshRows();
-    }
-
-    private string GetKeyText(InputAction action, int bindingIndex)
-    {
-        // 길게 누르기(Hold) 같은 인터랙션 이름은 빼고 키 이름만 보여 준다. (항목 이름에 "(길게)"로 표시)
-        string text = action.GetBindingDisplayString(bindingIndex, InputBinding.DisplayStringOptions.DontIncludeInteractions);
-        return string.IsNullOrEmpty(text) ? EmptyKeyText : text;
-    }
-
-    private string GetBackKeyText()
-    {
-        string text = CKeyBindingSettings.GetBackKeyText(_inputActions, _group);
-        return string.IsNullOrEmpty(text) ? EmptyKeyText : text;
     }
 }
