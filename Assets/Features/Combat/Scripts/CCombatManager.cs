@@ -63,7 +63,7 @@ public class CCombatManager : MonoBehaviour
     public bool IsCombatActive => _state == ECombatState.Battle || _state == ECombatState.Horde;
     public int RegisteredShooterCount => _registeredShooters.Count;
     public IReadOnlyList<CEnemyController> ActiveEnemies => _activeEnemies;
-    public float Progress => _currentStage == null ? 0.0f
+    public float Progress => _currentStage == null || _currentStage.TargetKillCount <= 0 ? 0.0f
         : Mathf.Clamp01((float)_killedCount / _currentStage.TargetKillCount);
     #endregion
 
@@ -71,6 +71,7 @@ public class CCombatManager : MonoBehaviour
     public event Action<int> OnSessionGoldChanged;
     public event Action<CStageDataSO, int> OnStageCleared;
     public event Action<CStageDataSO, int> OnStageFailed;
+    public event Action<CStageDataSO, int> OnStageRetreated;
 
     private void Awake()
     {
@@ -350,7 +351,12 @@ public class CCombatManager : MonoBehaviour
         float totalWeight = 0.0f;
         for (int i = 0; i < table.Count; i++)
         {
-            totalWeight += table[i].Weight;
+            totalWeight += Mathf.Max(0.0f, table[i].Weight);
+        }
+
+        if (totalWeight <= 0.0f)
+        {
+            return table[0].EnemyData;
         }
 
         float roll = UnityEngine.Random.Range(0.0f, totalWeight);
@@ -461,5 +467,21 @@ public class CCombatManager : MonoBehaviour
         _activeEnemies.Clear();
         _activeEnemyPoolMap.Clear();
         _cachedNearestEnemy = null;
+    }
+
+    public void RetreatToTown()
+    {
+        bool wasCombatActive = IsCombatActive;
+
+        _state = ECombatState.Ready;
+        SetAllShootersCanFire(false);
+        ReturnAllActiveProjectiles();
+        ReturnAllActiveEnemies();
+
+        // 전투 이탈 시 누적 골드 정산 이벤트 발생
+        if (wasCombatActive)
+        {
+            OnStageRetreated?.Invoke(_currentStage, _earnedGoldInSession);
+        }
     }
 }
