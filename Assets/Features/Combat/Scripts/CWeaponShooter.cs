@@ -48,7 +48,7 @@ public class CWeaponShooter : MonoBehaviour
     {
         if (_combatManager != null)
 		{
-			
+			_combatManager.RegisterShooter(this);
 		}
     }
 
@@ -56,7 +56,7 @@ public class CWeaponShooter : MonoBehaviour
     {
 		if (_combatManager != null)
 		{
-
+			_combatManager.UnregisterShooter(this);
 		}
     }
 
@@ -67,11 +67,24 @@ public class CWeaponShooter : MonoBehaviour
 		CombatStatData initialStat
 	)
 	{
+		if (_combatManager != null && _combatManager != combatManager)
+		{
+			_combatManager.UnregisterShooter(this);
+		}
+		
 		_combatManager = combatManager;
 		_projectilePool = projectilePool;
 		_shooterStat = initialStat;
 		_fireTimer = 0.0f;
-		_canFire = true;
+
+		if (_combatManager != null)
+		{
+			_combatManager.RegisterShooter(this);
+		}
+		else
+		{
+			_canFire = false;
+		}
 	}
 
 	public void UpdateShooterStat(CombatStatData stat)
@@ -123,16 +136,13 @@ public class CWeaponShooter : MonoBehaviour
 	{
 		Vector3 direction = GetDirectionTo(target);
 
-		switch (_firePattern)
+		if (_firePattern == FirePattern.Spread)
 		{
-			case FirePattern.Spread:
-				FireSpread(direction);
-				break;
-
-			default:
-				FireProjectile(direction);
-				break;
+			FireSpread(direction);
+			return;
 		}
+
+		FireProjectile(direction);
 	}
 
 	private void FireSpread(Vector3 centerDirection)
@@ -160,7 +170,7 @@ public class CWeaponShooter : MonoBehaviour
 		return (targetPosition - _muzzlePoint.position).normalized;
 	}
 
-	private void FireProjectile(Vector3 direction)
+	private void FireProjectile(Vector3 direction, float maxDistance = 0.0f)
 	{
 		CProjectile projectile = _projectilePool.Get(_muzzlePoint.position, Quaternion.identity);
 

@@ -8,6 +8,8 @@ public enum EquipmentEquipResult
     Locked,     // 전투 중 변경 불가
     NotOwned,   // 보유하지 않은 장비
     NotGun,     // 데이터가 없거나 총기가 아님
+    InUseByPlayer,      // [CP-05] 주인공이 장착 중인 총기는 동료에게 줄 수 없음 (주인공은 항상 총기 1개 필요)
+    CompanionNotOwned,  // [CP-05] 보유하지 않은 동료
 }
 
 /// <summary>
@@ -19,7 +21,9 @@ public struct GunListItem
     public CEquipmentData Data;
     public StatBlock Stat;      // 레벨 / 성급이 반영된 최종 스탯
     public bool IsEquipped;
+    public string EquippedCompanionId;  // [CP-05] 이 총기를 장착한 동료 ID (없으면 null)
 
+    public bool IsEquippedByCompanion => !string.IsNullOrEmpty(EquippedCompanionId);
     public string Id => Owned != null ? Owned.equipmentId : null;
     public int Level => Owned != null ? Owned.Level : 0;
     public int Star => Owned != null ? Owned.Star : 0;
@@ -34,6 +38,12 @@ public struct GunListItem
 ///  - 갱신 이벤트: Inventory.OnChanged(목록 변경), OnEquippedGunChanged(장착 변경, 전투 파트는 여기서 gunType / firePattern 확인)
 ///  - 주인공 스탯: BindPlayerStat(CPlayerStat)로 연결하면 장착 / 강화 시 CPlayerStat.SetWeaponStat을 자동 호출
 ///  - 저장/불러오기: CreateSaveData / ApplyData / OnSaveRequested (CPartyManager와 같은 방식)
+/// [CP-05] 동료 총기 슬롯 (동료 1명당 총기 1개)
+///  - 장착 / 해제: EquipToCompanion(동료 ID, 총기 ID) / UnequipCompanion(동료 ID)
+///  - 조회: GetCompanionGunId / GetCompanionGunData / GetCompanionGunStat, 목록에서는 GunListItem.EquippedCompanionId
+///  - 총기 1개는 한 명만 장착: 다른 동료가 쓰던 총기는 옮겨오고, 주인공이 쓰는 총기는 InUseByPlayer로 거절
+///    주인공이 동료의 총기를 Equip하면 그 동료는 총기 없음이 된다.
+///  - 갱신 이벤트: OnCompanionGunChanged(동료 ID, 총기 데이터 또는 null)
 /// </summary>
 public class CEquipmentManager : MonoBehaviour
 {
@@ -51,6 +61,9 @@ public class CEquipmentManager : MonoBehaviour
 
     #region 내부 변수
     private string _equippedGunId;
+
+    // [CP-05] 동료 ID → 장착 총기 ID
+    private readonly Dictionary<string, string> _companionGuns = new Dictionary<string, string>();
     #endregion
 
     #region 프로퍼티
@@ -86,6 +99,11 @@ public class CEquipmentManager : MonoBehaviour
     /// 저장 파트에서 구독해 CreateSaveData()로 받은 값을 저장하면 된다.
     /// </summary>
     public event Action OnSaveRequested;
+
+    /// <summary>
+    /// [CP-05] 동료의 장착 총기가 바뀔 때 호출 (동료 ID, 총기 데이터 / 해제되면 null)
+    /// </summary>
+    public event Action<string, CEquipmentData> OnCompanionGunChanged;
     #endregion
 
     #region 이벤트 함수
@@ -100,6 +118,9 @@ public class CEquipmentManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
 
         Inventory.OnChanged += HandleInventoryChanged;
+
+        // 동료 상세 정보(CCompanionDetailInfo)에 장착 총기 표시 연결
+        CCompanionDetailInfo.EquippedGunProvider = GetCompanionGunData;
     }
 
     private void Start()
@@ -115,6 +136,7 @@ public class CEquipmentManager : MonoBehaviour
         }
 
         Inventory.OnChanged -= HandleInventoryChanged;
+        CCompanionDetailInfo.EquippedGunProvider = null;
         Instance = null;
     }
     #endregion
@@ -159,6 +181,63 @@ public class CEquipmentManager : MonoBehaviour
 
         return CStatCalculator.GetEquipmentStat(GetData(owned.equipmentId), owned.upgrade);
     }
+
+    /// <summary>
+    /// [CP-05] 동료가 장착한 총기 ID (없으면 null)
+    /// </summary>
+    public string GetCompanionGunId(string companionId)
+    {
+        if (string.IsNullOrEmpty(companionId))
+        {
+            return null;
+        }
+
+        return _companionGuns.TryGetValue(companionId, out var gunId) ? gunId : null;
+    }
+
+    /// <summary>
+    /// [CP-05] 동료가 장착한 총기 데이터 (없으면 null)
+    /// </summary>
+    public CEquipmentData GetCompanionGunData(string companionId)
+    {
+        return GetData(GetCompanionGunId(companionId));
+    }
+
+    /// <summary>
+    /// [CP-05] 동료가 장착한 총기의 최종 스탯 (레벨 / 성급 반영). 없으면 0
+    /// </summary>
+    public StatBlock GetCompanionGunStat(string companionId)
+    {
+        var owned = Inventory.Get(GetCompanionGunId(companionId));
+
+        if (owned == null)
+        {
+            return default(StatBlock);
+        }
+
+        return CStatCalculator.GetEquipmentStat(GetData(owned.equipmentId), owned.upgrade);
+    }
+
+    /// <summary>
+    /// [CP-05] 이 총기를 장착한 동료 ID (없으면 null)
+    /// </summary>
+    public string GetCompanionUsingGun(string equipmentId)
+    {
+        if (string.IsNullOrEmpty(equipmentId))
+        {
+            return null;
+        }
+
+        foreach (var pair in _companionGuns)
+        {
+            if (pair.Value == equipmentId)
+            {
+                return pair.Key;
+            }
+        }
+
+        return null;
+    }
     #endregion
 
     #region 커스텀 (public) - 변경
@@ -194,7 +273,82 @@ public class CEquipmentManager : MonoBehaviour
             return EquipmentEquipResult.Success;
         }
 
+        // 동료가 쓰던 총기면 동료에게서 가져온다 (그 동료는 총기 없음)
+        SetCompanionGun(GetCompanionUsingGun(equipmentId), null);
+
         SetEquipped(equipmentId);
+        RequestSave();
+
+        return EquipmentEquipResult.Success;
+    }
+
+    /// <summary>
+    /// [CP-05] 동료에게 총기 장착 / 교체. 다른 동료가 쓰던 총기면 옮겨온다. 이미 장착 중이면 Success
+    /// </summary>
+    public EquipmentEquipResult EquipToCompanion(string companionId, string equipmentId)
+    {
+        if (IsLocked)
+        {
+            return EquipmentEquipResult.Locked;
+        }
+
+        if (!IsCompanionOwned(companionId))
+        {
+            return EquipmentEquipResult.CompanionNotOwned;
+        }
+
+        if (!Inventory.Has(equipmentId))
+        {
+            return EquipmentEquipResult.NotOwned;
+        }
+
+        var data = GetData(equipmentId);
+
+        if (data == null || data.category != EquipCategory.Gun)
+        {
+            return EquipmentEquipResult.NotGun;
+        }
+
+        if (equipmentId == _equippedGunId)
+        {
+            return EquipmentEquipResult.InUseByPlayer;
+        }
+
+        if (GetCompanionGunId(companionId) == equipmentId)
+        {
+            return EquipmentEquipResult.Success;
+        }
+
+        // 다른 동료가 쓰던 총기면 그 동료는 해제
+        string prevUser = GetCompanionUsingGun(equipmentId);
+
+        if (prevUser != null)
+        {
+            SetCompanionGun(prevUser, null);
+        }
+
+        SetCompanionGun(companionId, equipmentId);
+        RequestSave();
+
+        return EquipmentEquipResult.Success;
+    }
+
+    /// <summary>
+    /// [CP-05] 동료의 총기 해제. 장착한 총기가 없어도 Success
+    /// </summary>
+    public EquipmentEquipResult UnequipCompanion(string companionId)
+    {
+        if (IsLocked)
+        {
+            return EquipmentEquipResult.Locked;
+        }
+
+        if (GetCompanionGunId(companionId) == null)
+        {
+            return EquipmentEquipResult.Success;
+        }
+
+        SetCompanionGun(companionId, null);
         RequestSave();
 
         return EquipmentEquipResult.Success;
@@ -208,6 +362,14 @@ public class CEquipmentManager : MonoBehaviour
         if (!string.IsNullOrEmpty(equipmentId) && equipmentId == _equippedGunId)
         {
             PushStat();
+        }
+
+        // 동료가 쓰는 총기면 동료 쪽에도 알림 (전투 스탯 / 상세 패널 갱신)
+        string companionId = GetCompanionUsingGun(equipmentId);
+
+        if (companionId != null)
+        {
+            OnCompanionGunChanged?.Invoke(companionId, GetData(equipmentId));
         }
 
         Inventory.NotifyChanged();
@@ -229,11 +391,18 @@ public class CEquipmentManager : MonoBehaviour
     /// </summary>
     public CEquipmentSaveData CreateSaveData()
     {
-        return new CEquipmentSaveData
+        var data = new CEquipmentSaveData
         {
             owned = new List<OwnedEquipment>(Inventory.owned),
             equippedGunId = _equippedGunId
         };
+
+        foreach (var pair in _companionGuns)
+        {
+            data.companionGuns.Add(new CompanionGunSlot { companionId = pair.Key, equipmentId = pair.Value });
+        }
+
+        return data;
     }
 
     /// <summary>
@@ -273,6 +442,7 @@ public class CEquipmentManager : MonoBehaviour
 
         Inventory.NotifyChanged();
         SetEquipped(equipped);
+        ApplyCompanionGuns(data.companionGuns);
 
         Inventory.OnChanged += HandleInventoryChanged;
     }
@@ -319,8 +489,106 @@ public class CEquipmentManager : MonoBehaviour
             Owned = owned,
             Data = data,
             Stat = CStatCalculator.GetEquipmentStat(data, owned.upgrade),
-            IsEquipped = owned.equipmentId == _equippedGunId
+            IsEquipped = owned.equipmentId == _equippedGunId,
+            EquippedCompanionId = GetCompanionUsingGun(owned.equipmentId)
         };
+    }
+
+    /// <summary>
+    /// [CP-05] 동료 총기 슬롯 변경 (gunId가 null이면 해제). 저장 요청은 호출한 쪽에서
+    /// </summary>
+    private void SetCompanionGun(string companionId, string gunId)
+    {
+        if (string.IsNullOrEmpty(companionId))
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(gunId))
+        {
+            if (!_companionGuns.Remove(companionId))
+            {
+                return;
+            }
+        }
+        else
+        {
+            _companionGuns[companionId] = gunId;
+        }
+
+        OnCompanionGunChanged?.Invoke(companionId, GetData(gunId));
+    }
+
+    /// <summary>
+    /// [CP-05] 불러온 동료 총기 슬롯 반영. 보유하지 않았거나 총기가 아니거나, 주인공 / 다른 동료와 겹치는 총기는 버린다.
+    /// </summary>
+    private void ApplyCompanionGuns(List<CompanionGunSlot> slots)
+    {
+        var prevIds = new List<string>(_companionGuns.Keys);
+        _companionGuns.Clear();
+
+        if (slots != null)
+        {
+            var used = new HashSet<string>();
+
+            if (!string.IsNullOrEmpty(_equippedGunId))
+            {
+                used.Add(_equippedGunId);
+            }
+
+            foreach (var slot in slots)
+            {
+                if (slot == null || string.IsNullOrEmpty(slot.companionId) || _companionGuns.ContainsKey(slot.companionId))
+                {
+                    continue;
+                }
+
+                var gun = GetData(slot.equipmentId);
+
+                if (gun == null || gun.category != EquipCategory.Gun || !Inventory.Has(slot.equipmentId) || !used.Add(slot.equipmentId))
+                {
+                    continue;
+                }
+
+                // 동료 데이터가 사라졌으면 버린다 (보유 여부는 파티 불러오기 순서와 무관하게 유지)
+                if (CGameDatabase.Instance != null && CGameDatabase.Instance.GetCompanion(slot.companionId) == null)
+                {
+                    continue;
+                }
+
+                _companionGuns[slot.companionId] = slot.equipmentId;
+            }
+        }
+
+        // 바뀐 동료 모두에게 알림 (해제된 동료 포함)
+        foreach (var id in prevIds)
+        {
+            if (!_companionGuns.ContainsKey(id))
+            {
+                OnCompanionGunChanged?.Invoke(id, null);
+            }
+        }
+
+        foreach (var pair in _companionGuns)
+        {
+            OnCompanionGunChanged?.Invoke(pair.Key, GetData(pair.Value));
+        }
+    }
+
+    private static bool IsCompanionOwned(string companionId)
+    {
+        if (string.IsNullOrEmpty(companionId))
+        {
+            return false;
+        }
+
+        // 파티 매니저가 없는 씬(장비 단독 테스트)에서는 DB에 있는 동료면 허용
+        if (CPartyManager.Instance != null)
+        {
+            return CPartyManager.Instance.Inventory.Has(companionId);
+        }
+
+        return CGameDatabase.Instance != null && CGameDatabase.Instance.GetCompanion(companionId) != null;
     }
 
     private void SetEquipped(string equipmentId)
@@ -359,7 +627,16 @@ public class CEquipmentManager : MonoBehaviour
 
             if (list.Count > 0)
             {
-                SetEquipped(list[0].Id);
+                // 동료가 쓰지 않는 총기를 먼저 고른다. 모두 동료가 쓰고 있으면 첫 번째를 가져온다.
+                var pick = list.Find(item => !item.IsEquippedByCompanion);
+
+                if (pick.Owned == null)
+                {
+                    pick = list[0];
+                    SetCompanionGun(pick.EquippedCompanionId, null);
+                }
+
+                SetEquipped(pick.Id);
             }
         }
 

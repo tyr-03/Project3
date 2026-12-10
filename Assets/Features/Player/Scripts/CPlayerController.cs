@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 public class CPlayerController : MonoBehaviour, IDamageable, IHealable
@@ -70,6 +70,7 @@ public class CPlayerController : MonoBehaviour, IDamageable, IHealable
 		_currentHp = _playerStat.FinalStat.MaxHp;
 		_currentShield = 0.0f;
 		_isInvincible = false;
+		_hasRevive = false;
 
 		OnHpChanged?.Invoke(_currentHp, _playerStat.FinalStat.MaxHp);
 		OnShieldChanged?.Invoke(_currentShield);
@@ -207,4 +208,6 @@ public class CPlayerController : MonoBehaviour, IDamageable, IHealable
 		// 총 스텟 추가
 		_weaponShooter.UpdateShooterStat(stat);
 	}
+
+
 }

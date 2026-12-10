@@ -90,6 +90,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _moveSpeedMultiplier = 1.0f;
         _isStunned = false;
         _isWaitingPoolReturn = false;
+        _stunEndTime = 0.0f;
+        _slowEndTime = 0.0f;
 
         if (_hitCollider != null)
         {
@@ -116,6 +118,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _playerTarget = null;
         OnEnemyDied = null;
         OnReadyToReturnPool = null;
+        _stunEndTime = 0.0f;
+        _slowEndTime = 0.0f;
 
         if (_hitCollider != null)
         {
@@ -135,7 +139,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         UpdateStatusEffects();
 
-        if (!IsAlive | _isStunned || _playerTarget == null)
+        if (!IsAlive || _isStunned || _playerTarget == null)
         {
             return;
         }
@@ -290,7 +294,10 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             transform.position += direction.normalized * distance;
         }
 
-        SetState(EEnemyState.Move);
+        if (!_isStunned)
+        {
+            SetState(EEnemyState.Move);
+        }
     }
 
     // [SK-04] 에스퍼 스턴: duration 동안 이동/공격 정지. 겹치면 더 긴 쪽으로 연장
