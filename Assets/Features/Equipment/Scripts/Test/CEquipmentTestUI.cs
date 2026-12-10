@@ -9,6 +9,7 @@ using UnityEngine;
 ///  - CGameDatabase(장비 SO 등록)가 있는 씬의 아무 오브젝트에 붙이고 플레이 (CEquipmentManager가 없으면 새 오브젝트로 자동 생성)
 ///  - [모든 총기 획득]으로 보유 목록을 채우고, 목록의 [장착] 버튼으로 장착
 ///  - 정렬 / 종류 필터 버튼으로 GetGunList 결과 확인, [전투 잠금]으로 Locked 결과 확인
+///  - [CP-05] [대상] 버튼으로 주인공 / 보유 동료를 고르면 [장착]이 그 대상에게 장착, 동료는 [해제] 가능
 /// </summary>
 public class CEquipmentTestUI : MonoBehaviour
 {
@@ -24,6 +25,7 @@ public class CEquipmentTestUI : MonoBehaviour
     private GunType? _filter;
     private string _lastResult = "-";
     private Vector2 _scroll;
+    private int _targetIndex = -1;      // [CP-05] -1: 주인공, 0 이상: 보유 동료 목록 순서
     #endregion
 
     #region 이벤트 함수
@@ -38,6 +40,7 @@ public class CEquipmentTestUI : MonoBehaviour
 
         _manager.Inventory.OnChanged += Refresh;
         _manager.OnEquippedGunChanged += HandleEquippedChanged;
+        _manager.OnCompanionGunChanged += HandleCompanionGunChanged;
 
         Refresh();
     }
@@ -51,6 +54,7 @@ public class CEquipmentTestUI : MonoBehaviour
 
         _manager.Inventory.OnChanged -= Refresh;
         _manager.OnEquippedGunChanged -= HandleEquippedChanged;
+        _manager.OnCompanionGunChanged -= HandleCompanionGunChanged;
     }
 
     private void OnGUI()
@@ -87,6 +91,40 @@ public class CEquipmentTestUI : MonoBehaviour
         Debug.Log($"[EquipmentTestUI] 장착 변경: {(data != null ? data.displayName : "없음")}");
     }
 
+    private void HandleCompanionGunChanged(string companionId, CEquipmentData data)
+    {
+        Refresh();
+        Debug.Log($"[EquipmentTestUI] 동료 총기 변경: {companionId} → {(data != null ? data.displayName : "없음")}");
+    }
+
+    /// <summary>
+    /// [CP-05] 장착 대상 동료 (주인공이면 null)
+    /// </summary>
+    private OwnedCompanion GetTargetCompanion()
+    {
+        var party = CPartyManager.Instance;
+
+        if (_targetIndex < 0 || party == null || _targetIndex >= party.Inventory.owned.Count)
+        {
+            _targetIndex = -1;
+            return null;
+        }
+
+        return party.Inventory.owned[_targetIndex];
+    }
+
+    private void CycleTarget()
+    {
+        int count = CPartyManager.Instance != null ? CPartyManager.Instance.Inventory.owned.Count : 0;
+        _targetIndex = _targetIndex + 1 >= count ? -1 : _targetIndex + 1;
+    }
+
+    private static string CompanionName(string companionId)
+    {
+        var data = CGameDatabase.Instance != null ? CGameDatabase.Instance.GetCompanion(companionId) : null;
+        return data != null ? data.displayName : companionId;
+    }
+
     private void DrawHeader()
     {
         var equipped = _manager.EquippedGunData;
@@ -97,6 +135,34 @@ public class CEquipmentTestUI : MonoBehaviour
             : "장착 중: 없음");
         GUILayout.Label($"공격력 {stat.attack:0.##} / 공속 {stat.attackSpeed:0.##} / 치명 {stat.critChance:P0} x{stat.critDamage:0.##}");
         GUILayout.Label($"마지막 결과: {_lastResult}   잠금: {(_manager.IsLocked ? "ON" : "OFF")}");
+
+        // [CP-05] 장착 대상
+        var target = GetTargetCompanion();
+        GUILayout.BeginHorizontal();
+
+        if (GUILayout.Button($"대상: {(target != null ? CompanionName(target.companionId) : "주인공")}"))
+        {
+            CycleTarget();
+        }
+
+        if (target != null)
+        {
+            var gun = _manager.GetCompanionGunData(target.companionId);
+            GUILayout.Label($"동료 총기: {(gun != null ? gun.displayName : "없음")}");
+
+            GUI.enabled = gun != null;
+
+            if (GUILayout.Button("해제", GUILayout.Width(70f)))
+            {
+                var result = _manager.UnequipCompanion(target.companionId);
+                _lastResult = $"{CompanionName(target.companionId)} 해제 → {result}";
+                Debug.Log($"[EquipmentTestUI] {_lastResult}");
+            }
+
+            GUI.enabled = true;
+        }
+
+        GUILayout.EndHorizontal();
     }
 
     private void DrawControls()
@@ -141,14 +207,18 @@ public class CEquipmentTestUI : MonoBehaviour
             string type = item.Data != null ? item.Data.gunType.ToString() : "?";
             string grade = item.Data != null ? item.Data.grade.ToString() : "?";
 
-            GUILayout.Label($"{(item.IsEquipped ? "[E] " : "")}{name} ({type}, {grade}) ★{item.Star} Lv.{item.Level}\n공격력 {item.Stat.attack:0.##} / 공속 {item.Stat.attackSpeed:0.##}");
+            string owner = item.IsEquipped ? "[E] " : item.IsEquippedByCompanion ? $"[{CompanionName(item.EquippedCompanionId)}] " : "";
+            GUILayout.Label($"{owner}{name} ({type}, {grade}) ★{item.Star} Lv.{item.Level}\n공격력 {item.Stat.attack:0.##} / 공속 {item.Stat.attackSpeed:0.##}");
 
-            GUI.enabled = !item.IsEquipped;
+            var target = GetTargetCompanion();
+            bool isTargetGun = target != null ? item.EquippedCompanionId == target.companionId : item.IsEquipped;
 
-            if (GUILayout.Button(item.IsEquipped ? "장착 중" : "장착", GUILayout.Width(90f), GUILayout.Height(44f)))
+            GUI.enabled = !isTargetGun;
+
+            if (GUILayout.Button(isTargetGun ? "장착 중" : "장착", GUILayout.Width(90f), GUILayout.Height(44f)))
             {
-                var result = _manager.Equip(item.Id);
-                _lastResult = $"{name} 장착 → {result}";
+                var result = target != null ? _manager.EquipToCompanion(target.companionId, item.Id) : _manager.Equip(item.Id);
+                _lastResult = $"{(target != null ? CompanionName(target.companionId) : "주인공")} ← {name} 장착 → {result}";
                 Debug.Log($"[EquipmentTestUI] {_lastResult}");
             }
 

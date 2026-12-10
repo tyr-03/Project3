@@ -13,6 +13,7 @@ using UnityEngine;
 ///  - CCombatManager.StartStage()가 호출되면 자동으로 배치 / 사격 시작 (누가 호출하든 상관없음)
 ///  - 스테이지 클리어 / 실패 시 자동으로 사격 중지
 ///  - 전투 중 동료 강화 / 총기 교체 시 RefreshStats() 호출
+///  - [CP-05] 동료가 장착한 총기(CEquipmentManager.EquipToCompanion)가 있으면 그 총기의 스탯 / 발사 방식 / 연사 배율로 사격
 /// </summary>
 public class CCompanionCombatSpawner : MonoBehaviour
 {
@@ -38,7 +39,7 @@ public class CCompanionCombatSpawner : MonoBehaviour
     };
 
     [Header("무기 스탯")]
-    [Tooltip("동료 기본 총기 스탯. 동료 총기 슬롯(CP-05)이 생기기 전까지 이 값 + 동료 강화 스탯으로 사격")]
+    [Tooltip("동료 기본 사격 스탯 (주인공의 기본 스탯에 해당). 최종 = 이 값 + 장착 총기 스탯 + 동료 강화 보너스. 총기가 없으면 이 값 + 보너스로 단발 사격")]
     [SerializeField] private CombatStatData _baseWeaponStat = new CombatStatData
     {
         Attack = 15.0f,
@@ -129,6 +130,7 @@ public class CCompanionCombatSpawner : MonoBehaviour
             }
 
             spawned.Shooter.Initalize(_combatManager, _combatManager.ProjectilePool, CalculateWeaponStat(spawned.CompanionId));
+            ApplyFirePattern(spawned);
         }
 
         // 동료 스킬도 전투 매니저의 공용 파이프라인으로 데미지를 넣도록 연결 (스킬 버프가 탄환 데미지에도 적용됨)
@@ -178,6 +180,7 @@ public class CCompanionCombatSpawner : MonoBehaviour
             if (spawned != null)
             {
                 spawned.Shooter.UpdateShooterStat(CalculateWeaponStat(spawned.CompanionId));
+                ApplyFirePattern(spawned);
             }
         }
     }
@@ -274,15 +277,46 @@ public class CCompanionCombatSpawner : MonoBehaviour
     }
 
     /// <summary>
-    /// 동료 사격 스탯 = 기본 총기 스탯(_baseWeaponStat) + 동료 보너스 (CCompanionData.baseStat, 레벨 / 성급 반영)
+    /// [CP-05] 장착 총기의 발사 방식 / 연사 배율을 동료 슈터에 반영 (총기 없으면 단발 1배)
+    /// 주인공(CCombatEquipmentBinder)과 같은 규칙: 총기 SO의 attackSpeed = 연사 배율
+    /// </summary>
+    private void ApplyFirePattern(SpawnedCompanion spawned)
+    {
+        var manager = CEquipmentManager.Instance;
+        var gun = manager != null ? manager.GetCompanionGunData(spawned.CompanionId) : null;
+
+        if (gun == null)
+        {
+            spawned.Shooter.SetWeapon(FirePattern.Single, 1f);
+            return;
+        }
+
+        float multiplier = manager.GetCompanionGunStat(spawned.CompanionId).attackSpeed;
+        spawned.Shooter.SetWeapon(gun.firePattern, multiplier > 0f ? multiplier : 1f);
+    }
+
+    /// <summary>
+    /// 동료 사격 스탯 = 기본 스탯(_baseWeaponStat) + 장착 총기 스탯 + 동료 보너스 (CCompanionData.baseStat, 레벨 / 성급 반영)
+    ///  - [CP-05] 장착 총기: 주인공과 같이 공속을 뺀 나머지를 더함 (공속은 ApplyFirePattern에서 연사 배율로 사용)
     ///  - 공격력 / 관통 / 치명 확률: 그대로 더함 (공격력만 레벨 / 성급으로 성장)
-    ///  - 공격 속도: % 보너스 (0.2 = 총기 연사의 1.2배)
-    ///  - 치명 피해: 총기 기본 배율에 더하는 추가 배율 (0.3 = 1.5배 → 1.8배)
-    /// TODO(CP-05): 동료 총기 슬롯이 생기면 _baseWeaponStat 대신 장착 총기 스탯 사용
+    ///  - 공격 속도: % 보너스 (0.2 = 연사의 1.2배)
+    ///  - 치명 피해: 기본 배율에 더하는 추가 배율 (0.3 = 1.5배 → 1.8배)
     /// </summary>
     private CombatStatData CalculateWeaponStat(string companionId)
     {
         CombatStatData stat = _baseWeaponStat;
+
+        var manager = CEquipmentManager.Instance;
+
+        if (manager != null && manager.GetCompanionGunId(companionId) != null)
+        {
+            CombatStatData gunStat = CEquipmentManager.ToCombatStat(manager.GetCompanionGunStat(companionId));
+            gunStat.AttackSpeed = 0f;
+            gunStat.MaxHp = 0f;
+            gunStat.HpRegen = 0f;
+            gunStat.Defense = 0f;
+            stat += gunStat;
+        }
 
         OwnedCompanion owned = CPartyManager.Instance != null ? CPartyManager.Instance.Inventory.Get(companionId) : null;
 
