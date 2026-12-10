@@ -45,6 +45,8 @@ public class CCombatManager : MonoBehaviour
 
     private readonly List<CEnemyController> _activeEnemies = new List<CEnemyController>();
     private readonly List<CEnemyController> _returnBuffer = new List<CEnemyController>(32);
+    private readonly List<CWeaponShooter> _registeredShooters = new List<CWeaponShooter>(8);
+
     private IDamageable _cachedNearestEnemy;
     private float _cachedNearestSqrDistance;
 
@@ -58,6 +60,8 @@ public class CCombatManager : MonoBehaviour
     public CDamagePipeline DamagePipeline => _damagePipeline;
     public CObjectPool<CProjectile> ProjectilePool => _projectilePool;
     public ECombatState State => _state;
+    public bool IsCombatActive => _state == ECombatState.Battle || _state == ECombatState.Horde;
+    public int RegisteredShooterCount => _registeredShooters.Count;
     public IReadOnlyList<CEnemyController> ActiveEnemies => _activeEnemies;
     public float Progress => _currentStage == null ? 0.0f
         : Mathf.Clamp01((float)_killedCount / _currentStage.TargetKillCount);
@@ -92,6 +96,8 @@ public class CCombatManager : MonoBehaviour
 
         GetOrCreateEnemyPool(_enemyPrefab, _enemyPoolCapacity);
         _projectilePool = new CObjectPool<CProjectile>(_projectilePrefab, _projectilePoolCapacity, _poolRoot);
+
+        RegisterShooter(_playerShooter);
     }
 
     private void OnEnable()
@@ -102,6 +108,31 @@ public class CCombatManager : MonoBehaviour
     private void OnDisable()
     {
         _player.OnDeath -= HandlePlayerDeath;
+    }
+
+    public void RegisterShooter(CWeaponShooter shooter)
+    {
+        if (shooter == null)
+        {
+            return;
+        }
+
+        if (!_registeredShooters.Contains(shooter))
+        {
+            _registeredShooters.Add(shooter);
+        }
+
+        shooter.SetCanFire(IsCombatActive);
+    }
+
+    public void UnregisterShooter(CWeaponShooter shooter)
+    {
+        if (shooter == null)
+        {
+            return;
+        }
+
+        _registeredShooters.Remove(shooter);
     }
 
     public void StartStage(CStageDataSO stageData)
@@ -119,13 +150,24 @@ public class CCombatManager : MonoBehaviour
 
         EnsureStageEnemyPools(stageData);
         ReturnAllActiveEnemies();
+        ReturnAllActiveProjectiles();
 
         _player.ResetForStage();
-        _playerShooter.Initalize(this, _projectilePool, _playerStat.FinalStat);
-
         _state = ECombatState.Battle;
+
+        _playerShooter.Initalize(this, _projectilePool, _playerStat.FinalStat);
+        SetAllShootersCanFire(true);
+        
         OnProgressChanged?.Invoke(0.0f);
         OnSessionGoldChanged?.Invoke(0);
+    }
+
+    public void ReturnAllActiveProjectiles()
+    {
+        if (_projectilePool != null)
+        {
+            _projectilePool.ReturnAllActive();
+        }
     }
 
     public IDamageable GetCachedNearestEnemy(float maxRange)
@@ -185,6 +227,21 @@ public class CCombatManager : MonoBehaviour
         {
             _spawnTimer = 0.0f;
             SpawnRandomEnemy();
+        }
+    }
+
+    private void SetAllShootersCanFire(bool canFire)
+    {
+        for (int i = _registeredShooters.Count - 1; i >= 0; i--)
+        {
+            CWeaponShooter shooter = _registeredShooters[i];
+            if (shooter == null)
+            {
+                _registeredShooters.RemoveAt(i);
+                continue;
+            }
+
+            shooter.SetCanFire(canFire);
         }
     }
 
