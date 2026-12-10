@@ -7,6 +7,8 @@ using UnityEngine;
 ///  - CSkillSystem과 같은 씬에 두면 동작 (같은 오브젝트에 붙여도 됨)
 ///  - 전투 매니저: 전투 시작 시 BeginBattle(), 종료 시 EndBattle() 호출 (호출하지 않아도 autoCastOnStart가 켜져 있으면 바로 자동 시전 시작)
 ///  - 자동 시전 토글 UI: SetAutoCast(bool), IsAutoCasting
+///  - 적 감지: 사거리(CSkillData.range)가 있는 스킬은 그 사거리 안에 적이 있을 때만 시전 (헛방으로 쿨다운 낭비 방지)
+///    사거리가 0인 스킬(힐 등)은 Enemy Detect Radius 안에 적이 있으면 시전
 /// </summary>
 public class CCompanionAutoCaster : MonoBehaviour
 {
@@ -20,6 +22,7 @@ public class CCompanionAutoCaster : MonoBehaviour
     [Header("적 감지")]
     [Tooltip("켜면 주변에 적이 있을 때만 시전 (적이 없을 때 쿨다운 낭비 방지)")]
     [SerializeField] private bool _requireEnemyNearby = true;
+    [Tooltip("사거리가 없는 스킬(CSkillData.range = 0, 힐 등)의 시전 조건 거리. 사거리가 있는 스킬은 스킬 사거리를 사용")]
     [SerializeField] private float _enemyDetectRadius = 15f;
     #endregion
 
@@ -57,6 +60,12 @@ public class CCompanionAutoCaster : MonoBehaviour
         for (int i = 0; i < CPartyData.SlotCount; i++)
         {
             int slot = (_nextSlot + i) % CPartyData.SlotCount;
+
+            // 사거리 안에 적이 없는 스킬은 건너뛰고 다음 슬롯 확인 (쿨다운 유지)
+            if (!HasTargetInRange(skillSystem, slot))
+            {
+                continue;
+            }
 
             if (skillSystem.TryCastSlot(slot))
             {
@@ -113,10 +122,52 @@ public class CCompanionAutoCaster : MonoBehaviour
             return true;
         }
 
+        // 가장 넓은 감지 범위에도 적이 없으면 슬롯을 볼 필요 없음
+        return HasEnemyWithin(skillSystem, _enemyDetectRadius);
+    }
+
+    /// <summary>
+    /// 슬롯 스킬의 시전 거리 안에 적이 있는지. 사거리가 있으면 스킬 사거리, 없으면 _enemyDetectRadius
+    /// (스킬 효과의 기준점과 같은 주인공 위치 기준)
+    /// </summary>
+    private bool HasTargetInRange(CSkillSystem skillSystem, int slot)
+    {
+        if (!_requireEnemyNearby)
+        {
+            return true;
+        }
+
+        var skill = GetSlotSkill(slot);
+
+        if (skill == null || skill.range <= 0f)
+        {
+            return HasEnemyWithin(skillSystem, _enemyDetectRadius);
+        }
+
+        return HasEnemyWithin(skillSystem, skill.range);
+    }
+
+    private bool HasEnemyWithin(CSkillSystem skillSystem, float radius)
+    {
         Vector3 center = skillSystem.Player != null ? skillSystem.Player.transform.position : skillSystem.transform.position;
-        skillSystem.FindEnemies(center, _enemyDetectRadius, _enemyBuffer);
+        skillSystem.FindEnemies(center, radius, _enemyBuffer);
 
         return _enemyBuffer.Count > 0;
+    }
+
+    private static CSkillData GetSlotSkill(int slot)
+    {
+        var party = CPartyManager.Instance;
+
+        if (party == null || CGameDatabase.Instance == null || !party.Party.IsValidSlot(slot))
+        {
+            return null;
+        }
+
+        string id = party.Party.GetSlot(slot);
+        var data = string.IsNullOrEmpty(id) ? null : CGameDatabase.Instance.GetCompanion(id);
+
+        return data != null ? data.skill : null;
     }
     #endregion
 }

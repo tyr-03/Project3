@@ -731,6 +731,7 @@ GameObject:
   - component: {fileID: 4074162156944574509}
   - component: {fileID: 500520313015970097}
   - component: {fileID: 2791552470057404203}
+  - component: {fileID: 798743275731543921}
   m_Layer: 0
   m_Name: KeyBindingScroll
   m_TagString: Untagged
@@ -826,6 +827,21 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &798743275731543921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6731625395458606921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82e2820c106174844b10472f7596ad5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _padding: 8
+  _isSmooth: 1
+  _smoothSpeed: 15
 --- !u!1 &8225900680881329660
 GameObject:
   m_ObjectHideFlags: 0
