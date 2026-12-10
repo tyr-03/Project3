@@ -12,20 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 27b270511f38d5240b36e3796470c7fd, type: 3}
   m_Name: Equipment_Shotgun_C
   m_EditorClassIdentifier: 
-  _id: eq_gun_shotgun_01
-  displayName: "\uC0B0\uD0C4\uCD1D"
+  _id: eq_gun_shotgun_c
+  displayName: "\uC0B0\uD0C4\uCD1D C"
   grade: 0
   icon: {fileID: 0}
   upgradeTable: {fileID: 11400000, guid: fd0b093b8ebaf4e4fb35a877412b2742, type: 2}
   category: 0
-  gunType: 3
-  firePattern: 2
+  isTutorial: 0
+  gunType: 2
+  firePattern: 1
   muzzleOffset: {x: 0, y: 0}
   baseStat:
     hp: 0
     hpRegen: 0
     attack: 5
-    attackSpeed: 0.5
+    attackSpeed: 0.8
     penetration: 0
     critChance: 0.05
     critDamage: 1.5
