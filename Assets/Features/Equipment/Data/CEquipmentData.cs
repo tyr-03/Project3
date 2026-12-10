@@ -7,6 +7,9 @@ public class CEquipmentData : CUpgradableData
     [Header("장비")]
     public EquipCategory category;
 
+    [Tooltip("튜토리얼 지급 전용 장비. 아이템으로는 존재하지만 뽑기 풀에서는 제외된다.")]
+    public bool isTutorial;
+
     [Header("총기 전용 (category = Gun)")]
     public GunType gunType;
     public FirePattern firePattern;

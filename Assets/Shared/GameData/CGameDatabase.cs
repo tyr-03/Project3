@@ -224,5 +224,46 @@ public class CGameDatabase : MonoBehaviour
 
         return list;
     }
+
+    /// <summary>
+    /// 뽑기에서 나올 수 있는 장비 목록 (튜토리얼 장비 제외). grade를 주면 해당 등급만
+    /// </summary>
+    public List<CEquipmentData> GetGachaEquipments(Grade? grade = null)
+    {
+        var list = new List<CEquipmentData>();
+
+        foreach (var e in equipmentMap.Values)
+        {
+            if (e.isTutorial)
+            {
+                continue;
+            }
+
+            if (grade.HasValue && e.grade != grade.Value)
+            {
+                continue;
+            }
+
+            list.Add(e);
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// 튜토리얼에서 지급하는 장비 (없으면 null)
+    /// </summary>
+    public CEquipmentData GetTutorialEquipment()
+    {
+        foreach (var e in equipmentMap.Values)
+        {
+            if (e.isTutorial)
+            {
+                return e;
+            }
+        }
+
+        return null;
+    }
     #endregion
 }

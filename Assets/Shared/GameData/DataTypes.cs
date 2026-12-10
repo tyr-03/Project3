@@ -16,10 +16,11 @@ public enum EquipCategory { Gun }
 public enum StatType { Hp, HpRegen, Attack, AttackSpeed, Penetration, CritChance, CritDamage }
 
 // 주의: 값 순서가 에셋에 정수로 저장됨. 순서를 바꾸면 기존 장비 SO의 gunType도 함께 고칠 것
-public enum GunType { Pistol, SMG, AR, Shotgun, Sniper, FlameThrower }
+// 무기는 총 17개: 튜토리얼 권총 1개(CEquipmentData.isTutorial) + 뽑기용 권총 / AR / 샷건 / 스나이퍼 x 등급(C, R, SR, SSR)
+public enum GunType { Pistol, AR, Shotgun, Sniper }
 
 // 총기 발사 방식 (EQ-03, 전투 파트와 협의 후 확정)
-public enum FirePattern { Single, Burst, Spread, Stream }
+public enum FirePattern { Single, Spread }
 
 public enum SkillEffectType
 {
