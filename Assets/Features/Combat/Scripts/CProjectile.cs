@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -139,6 +139,11 @@ public class CProjectile : MonoBehaviour, IPoolable
 			hitContext.Target = target;
 			hitContext.HitPoint = _hitBuffer[i].point;
 			_pipeline.Execute(ref hitContext);
+
+			if (_isActive)
+			{
+				return true;
+			}
 
 			if (_remainingPenetration <= 0)
 			{
