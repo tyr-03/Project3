@@ -1,5 +1,6 @@
 using System; 
 using System.Collections.Generic;
+using Unity.Mathematics;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SocialPlatforms.Impl;
@@ -11,9 +12,11 @@ public class CGachaManager : MonoBehaviour
 { 
     CCurrencyManager _currency; 
 
-    [SerializeField] List<CCompanionData>  _companionDatas;
-    [SerializeField] List<CEquipmentData> _equipmentDatas;
-     
+    List<CCompanionData>  _companionDatas;
+    List<CEquipmentData> _equipmentDatas;
+
+    [SerializeField] PieceReward _reward = new();
+
     //가챠 실행 시 한번만 실행되는 것
     public Action OnWeaponSingleGacha;
     public Action OnWeaponMultiGacha;
@@ -36,6 +39,16 @@ public class CGachaManager : MonoBehaviour
     private void Start()
     {
         _currency = CCurrencyManager.Instance;
+
+        foreach (var data in CGameDatabase.Instance.AllCompanions)
+        {
+            _companionDatas.Add(data);
+        }
+
+        foreach (var data in CGameDatabase.Instance.AllEquipments)
+        {
+            _equipmentDatas.Add(data);
+        }
     }
 
     public void WeaponSingleGacha(int core)
@@ -80,59 +93,117 @@ public class CGachaManager : MonoBehaviour
     private void SummonCompanion(int core, int num = 1)
     { 
         for(int i = 0; i < num; i++)
-        { 
-            int ranNum = UnityEngine.Random.Range(0, _companionDatas.Count);
-
-            CCompanionData companion = Instantiate(_companionDatas[ranNum]);
-
-            companion.grade = GetGrade();
-
-            CompanionAddResult Result = CPartyManager.Instance.Inventory.Add(companion);
+        {  
+            int ranNum = UnityEngine.Random.Range(0, _companionDatas.Count); 
+               
+            Grade grade = GetGrade();
+             
+            CompanionAddResult Result = GachaStart(_companionDatas[ranNum], grade);
 
             switch (Result)
             {
                 case CompanionAddResult.New:
                     break;
                 case CompanionAddResult.Duplicate:
-                    _currency.TryAddCompanionPieces(companion.grade, GetFrag(companion.grade));
+                    _currency.TryAddCompanionPieces(grade, GetPieces(grade));
                     break;
                 case CompanionAddResult.Invalid:
                     continue;
             }
 
-            OnCompanionResult?.Invoke(Result, companion.grade, GetFrag(companion.grade)); 
+            OnCompanionResult?.Invoke(Result, grade, GetPieces(grade)); 
         } 
     }
-     
 
     
+
+
     private void SummonEquipment(int core, int num = 1)
     {
         for (int i = 0; i < num; i++)
         {
             int ranNum = UnityEngine.Random.Range(0, _equipmentDatas.Count);
+              
+            Grade grade = GetGrade();
 
-            CEquipmentData equipment = Instantiate(_equipmentDatas[ranNum]);
-
-            equipment.grade = GetGrade();
-
-            EquipmentAddResult Result = CEquipmentManager.Instance.Inventory.Add(equipment);
+            EquipmentAddResult Result = GachaStart(_equipmentDatas[ranNum], grade);
 
             switch (Result)
             {
                 case EquipmentAddResult.New: 
                     break;
                 case EquipmentAddResult.Duplicate:
-                    _currency.TryAddWeaponPieces(equipment.grade, GetFrag(equipment.grade));
+                    _currency.TryAddWeaponPieces(grade, GetPieces(grade));
                     break;
                 case EquipmentAddResult.Invalid:
                     continue;
             }
 
-            OnWeaponResult?.Invoke(Result, equipment.grade, GetFrag(equipment.grade));
+            OnWeaponResult?.Invoke(Result, grade, GetPieces(grade));
         }
     }
+    /// <summary>
+    /// 가챠를 돌릴 때 쓴다
+    /// Star = Grade + 1
+    /// </summary>
+    /// <param name="companion">랜덤 동료</param>
+    /// <param name="grade">랜덤 등급</param>
+    /// <returns>가챠 결과</returns>
+    private CompanionAddResult GachaStart(CCompanionData companion, Grade grade)
+    {
+        if (companion == null || string.IsNullOrEmpty(companion.Id))
+        {
+            return CompanionAddResult.Invalid;
+        }
 
+        foreach (var party in CPartyManager.Instance.Inventory.owned)
+        {
+            if (party.Star == (int)grade + 1)
+            {
+                if (party.companionId == companion.Id)
+                {
+                    return CompanionAddResult.Duplicate;
+                }
+            }
+        }
+
+        CCompanionData newCompanion = Instantiate(companion);
+
+        newCompanion.grade = grade;
+
+        return CPartyManager.Instance.Inventory.Add(newCompanion);
+    }
+    /// <summary>
+    /// 가챠를 돌릴 때 쓴다
+    /// Star = Grade + 1
+    /// </summary>
+    /// <param name="equipment">랜덤 무기</param>
+    /// <param name="grade">랜덤 등급</param>
+    /// <returns>가챠 결과</returns>
+    private EquipmentAddResult GachaStart(CEquipmentData equipment, Grade grade)
+    {
+        if (equipment == null || string.IsNullOrEmpty(equipment.Id))
+        {
+            return EquipmentAddResult.Invalid;
+        }
+
+        foreach (var party in CPartyManager.Instance.Inventory.owned)
+        {
+            if (party.Star == (int)grade + 1)
+            {
+                if (party.companionId == equipment.Id)
+                {
+                    return EquipmentAddResult.Duplicate;
+                }
+            }
+        }
+
+        CEquipmentData newEquipment = Instantiate(equipment);
+
+        newEquipment.grade = grade;
+
+        return CEquipmentManager.Instance.Inventory.Add(newEquipment);
+    }
     private Grade GetGrade()
     {
         //TODO
@@ -153,9 +224,9 @@ public class CGachaManager : MonoBehaviour
                 return Grade.C;
         }
     }
+
      
-    
-    private int GetFrag(Grade grade)
+    private int GetPieces(Grade grade)
     {
         //TODO
         //등급마다 다른 조각숫자?
@@ -165,20 +236,33 @@ public class CGachaManager : MonoBehaviour
         switch(grade)
         {
             case Grade.C:
-                Frag = 1;
+                Frag = _reward.GradeC;
                 break;
             case Grade.R:
-                Frag = 2;
+                Frag = _reward.GradeR;
                 break;
             case Grade.SR:
-                Frag = 3;
+                Frag = _reward.GradeSR;
                 break;
             case Grade.SSR:
-                Frag = 4;
+                Frag = _reward.GradeSSR;
                 break;
         }
 
         return Frag;
     }
-      
+    [Serializable]
+    public class PieceReward
+    {
+        [SerializeField] private int _c = 1; 
+        [SerializeField] private int _r = 2; 
+        [SerializeField] private int _sr = 3;
+        [SerializeField] private int _ssr = 4;
+
+        public int GradeC => _c;
+        public int GradeR => _r;
+        public int GradeSR => _sr;
+        public int GradeSSR => _ssr;
+    }
+
 }
