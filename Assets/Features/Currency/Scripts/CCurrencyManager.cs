@@ -160,7 +160,7 @@ public class CCurrencyManager : MonoBehaviour
             return false;
         }
 
-        _container.WeaponPieceData[grade] = amount;
+        _container.WeaponPieceData[grade] += amount;
           
         return true;
     }
@@ -177,7 +177,7 @@ public class CCurrencyManager : MonoBehaviour
             return false;
         }
 
-        _container.CompanionPieceData[grade] = amount;
+        _container.CompanionPieceData[grade] += amount;
           
         return true;
     }
@@ -199,6 +199,50 @@ public class CCurrencyManager : MonoBehaviour
     public int TryGetCompanionPieces(Grade grade)
     {
          return _container.CompanionPieceData[grade];
+    }
+    #endregion
+
+    #region 가챠 티켓
+    /// <summary>
+    /// 가챠권 쓸 때 사용
+    /// </summary>
+    /// <param name="amount">소비 수량</param>
+    /// <returns>성공 여부</returns>
+    public bool TrySpendTicket(int amount)
+    {
+
+        if (_container.Ticket - amount < 0)
+        {
+            return false;
+        }
+
+        _container.Ticket -= amount;
+
+        return true;
+    }
+    /// <summary>
+    /// 가챠권 얻을 때 사용
+    /// </summary>
+    /// <param name="amount">획득 수량</param>
+    /// <returns>성공 여부</returns>
+    public bool TryAddTicket(int amount)
+    {
+        if (amount < 0)
+        {
+            return false;
+        }
+
+        _container.Ticket += amount;
+
+        return true;
+    }
+    /// <summary>
+    /// 가챠권 수량 확인
+    /// </summary>
+    /// <returns></returns>
+    public int TryGetTicket()
+    {
+        return _container.Ticket;
     }
     #endregion
 }
