@@ -5,7 +5,7 @@ public class DbTest : MonoBehaviour
     private void Start()
     {
         /*
-        var c = CGameDatabase.Instance.GetCompanion("comp_healer_01");
+        var c = CGameDatabase.Instance.GetCompanion("comp_healer_c");
         Debug.Log(c != null ? $"동료: {c.displayName}, 스킬: {c.skill?.displayName}" : "동료 조회 실패");
 
         var cap = c.upgradeTable.GetLevelCap(2);
