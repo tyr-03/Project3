@@ -43,7 +43,7 @@ public class CCurrencyControllerMain : MonoBehaviour
     {
         CCurrencyManager.Instance.AddCore(stage.ClearCoreReward);
         CCurrencyManager.Instance.AddMaterial(earnedGold);
-
+        CCurrencyManager.Instance.TryAddTicket(stage.ClearTicketReward);
         OnStageEnd?.Invoke();
     }
     private void ReceiveFailReward(CStageDataSO stage, int earnedGold)

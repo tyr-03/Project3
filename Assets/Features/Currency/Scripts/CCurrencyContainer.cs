@@ -8,6 +8,9 @@ public class CCurrencyContainer
     //골드, 다이아에 해당함
     public int RepliMaterial;
     public int RepliCore;
+
+    //게임 클리어 시 얻는 가챠 티켓
+    public int Ticket;
  
     //가챠 시 중복이 나왔을 때 나오는 조각들
 
