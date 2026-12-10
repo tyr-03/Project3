@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ae38858566c7af43b1e5f135a008d3a, type: 3}
+  m_Name: InputIconData_PlayStation
+  m_EditorClassIdentifier: 
+  _deviceType: 2
+  _entries:
+  - ControlPath: buttonSouth
+    Icon: {fileID: 21300000, guid: ef0d437220a74e2984042fb35876c47d, type: 3}
+  - ControlPath: buttonEast
+    Icon: {fileID: 21300000, guid: edf60e66ba8f4caf811eabe2c0fbdf8e, type: 3}
+  - ControlPath: buttonWest
+    Icon: {fileID: 21300000, guid: f262fb30fb84460d8ddcc04d0079d13e, type: 3}
+  - ControlPath: buttonNorth
+    Icon: {fileID: 21300000, guid: 9b93a461ab1c4197b1d0862c9c25ce71, type: 3}
+  - ControlPath: leftShoulder
+    Icon: {fileID: 21300000, guid: 6e7754e021c949dcae82261ad571c978, type: 3}
+  - ControlPath: rightShoulder
+    Icon: {fileID: 21300000, guid: 0b63eb6b096c4e0099df6e310a38f3ff, type: 3}
+  - ControlPath: leftTrigger
+    Icon: {fileID: 21300000, guid: a6393dcc719149358e698dd7d41268e5, type: 3}
+  - ControlPath: rightTrigger
+    Icon: {fileID: 21300000, guid: ff4063e93976449dbc8e61805b1c107a, type: 3}
+  - ControlPath: start
+    Icon: {fileID: 21300000, guid: 4be816af443f4e20abfc2e1aea0d5b81, type: 3}
+  - ControlPath: select
+    Icon: {fileID: 21300000, guid: c8c50ac42d594bb9bca7a976ad4c2ceb, type: 3}
+  - ControlPath: leftStickPress
+    Icon: {fileID: 21300000, guid: 43b36d129df640adbbb18b483b3592d2, type: 3}
+  - ControlPath: rightStickPress
+    Icon: {fileID: 21300000, guid: 122481a4367f44adbc61f4ba66c5c576, type: 3}
+  - ControlPath: leftStick
+    Icon: {fileID: 21300000, guid: f86935fa78a34ea9a05ff1b9d84f51da, type: 3}
+  - ControlPath: leftStick/up
+    Icon: {fileID: 21300000, guid: 1bba821643d74eb69a12dd763660c3b6, type: 3}
+  - ControlPath: leftStick/down
+    Icon: {fileID: 21300000, guid: 1481ce90575c4335a28351820df0adf4, type: 3}
+  - ControlPath: leftStick/left
+    Icon: {fileID: 21300000, guid: 8f98ff98e1ca4dadb815d7e87dad3003, type: 3}
+  - ControlPath: leftStick/right
+    Icon: {fileID: 21300000, guid: 2735b2f8b91a4eaeb8067d2fe325ec8e, type: 3}
+  - ControlPath: leftStick/x
+    Icon: {fileID: 21300000, guid: 671aa1eb33df427d8d3781d017752010, type: 3}
+  - ControlPath: leftStick/y
+    Icon: {fileID: 21300000, guid: c827375965994fe28afcba966bbb9e73, type: 3}
+  - ControlPath: rightStick
+    Icon: {fileID: 21300000, guid: ffe4e51324b145ef9665f99006731b24, type: 3}
+  - ControlPath: rightStick/up
+    Icon: {fileID: 21300000, guid: 6d2a88c17c5643219fa5fead6730ef7a, type: 3}
+  - ControlPath: rightStick/down
+    Icon: {fileID: 21300000, guid: 19089661fc1541e0967b5e39c9176494, type: 3}
+  - ControlPath: rightStick/left
+    Icon: {fileID: 21300000, guid: e729b9e69a284f35965a643935bea13a, type: 3}
+  - ControlPath: rightStick/right
+    Icon: {fileID: 21300000, guid: 83099544ccc240de8e6d23b5ea882792, type: 3}
+  - ControlPath: rightStick/x
+    Icon: {fileID: 21300000, guid: 76df11e49cc143fd942673bbddc1fed0, type: 3}
+  - ControlPath: rightStick/y
+    Icon: {fileID: 21300000, guid: e3858654e40a49798f1555fce229c1f8, type: 3}
+  - ControlPath: dpad
+    Icon: {fileID: 21300000, guid: bd374a4f809045adaa05061489ca366e, type: 3}
+  - ControlPath: dpad/up
+    Icon: {fileID: 21300000, guid: 4e0c3606f0044b3c9fcf4ce1142e2a38, type: 3}
+  - ControlPath: dpad/down
+    Icon: {fileID: 21300000, guid: f139182253ee4f5bb442a12cd7c2942d, type: 3}
+  - ControlPath: dpad/left
+    Icon: {fileID: 21300000, guid: 4aa835178de24ef98b9ceffae54bc644, type: 3}
+  - ControlPath: dpad/right
+    Icon: {fileID: 21300000, guid: a456d6e4323e4762b09242c0389e90cd, type: 3}
+  - ControlPath: dpad/x
+    Icon: {fileID: 21300000, guid: fe09d0b8c6e24c7e97cc6c561ab9d254, type: 3}
+  - ControlPath: dpad/y
+    Icon: {fileID: 21300000, guid: 7aafedffc53e4c2d84833029ba63050b, type: 3}
+  - ControlPath: touchpadButton
+    Icon: {fileID: 21300000, guid: ee80314d31ef41f6801d64d1d10d1270, type: 3}
+  - ControlPath: systemButton
+    Icon: {fileID: 21300000, guid: a41e4ff565af45be9dcf880a3ac8b1be, type: 3}
+  - ControlPath: micButton
+    Icon: {fileID: 21300000, guid: 3ee44afd7e534103bf98c4a61daf0add, type: 3}
+  - ControlPath: leftTriggerButton
+    Icon: {fileID: 21300000, guid: a6393dcc719149358e698dd7d41268e5, type: 3}
+  - ControlPath: rightTriggerButton
+    Icon: {fileID: 21300000, guid: ff4063e93976449dbc8e61805b1c107a, type: 3}
