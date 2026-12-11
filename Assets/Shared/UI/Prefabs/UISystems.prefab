@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1306124891289514080}
   - component: {fileID: 1548283289508347747}
-  - component: {fileID: 5380702606531127750}
   - component: {fileID: 4726742995660146305}
   m_Layer: 0
   m_Name: UISystems
@@ -48,27 +47,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _pauseAction: {fileID: -2479641011236921529, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
   _backAction: {fileID: -7484670491050031264, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
---- !u!114 &5380702606531127750
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1078423671041115306}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: da99e9be0e9924142b41befe0f850cce, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _autoAction: {fileID: 7519662963196580008, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
-  _speedAction: {fileID: 6362830011963484967, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
-  _targetAction: {fileID: 5090186885818337253, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
-  _nextFloorAction: {fileID: -4063823941666522353, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
-  _skillActions:
-  - {fileID: 7346608558829883736, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
-  - {fileID: 1017004934640421745, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
-  - {fileID: -3283488745555054435, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
-  - {fileID: 4506858909573835803, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
 --- !u!114 &4726742995660146305
 MonoBehaviour:
   m_ObjectHideFlags: 0
