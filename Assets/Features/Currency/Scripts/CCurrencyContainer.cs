@@ -11,7 +11,10 @@ public class CCurrencyContainer
 
     //게임 클리어 시 얻는 가챠 티켓
     public int Ticket;
- 
+
+    //마지막 접속 시간
+    public DateTime LastTime;
+
     //가챠 시 중복이 나왔을 때 나오는 조각들
 
     //게임 내에서 Dictionary 사용됨 
@@ -24,7 +27,6 @@ public class CCurrencyContainer
 
     [SerializeField] private List<int> _companionPiece = new();
     [SerializeField] private List<int> _weaponPiece = new();
-
     //생성자
     public CCurrencyContainer()
     {
