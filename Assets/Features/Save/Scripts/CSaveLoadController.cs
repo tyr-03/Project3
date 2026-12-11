@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -6,6 +6,7 @@ using UnityEngine.Playables;
 
 /// <summary>
 /// 세이브가 필요한 클래스마다 개별적으로 상속하여 사용한다
+/// 기본적으로 게임이 끝날 때, 일시정지 됐을 때 저장한다
 /// </summary> 
 public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
     where TGameData : class where TSaveData : CDataStorage<TGameData, TSaveData>, new()
