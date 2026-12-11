@@ -7,6 +7,7 @@ public class CEquipmentSlot : MonoBehaviour
 { 
     [SerializeField] private Image _image; 
     [SerializeField] private OwnedEquipment _equipment;
+    [SerializeField] private GunType _gunType;
 
     public OwnedEquipment Equipment => _equipment;
     public void GetEquipment(OwnedEquipment equipment)
@@ -22,6 +23,7 @@ public class CEquipmentSlot : MonoBehaviour
             if(_equipment.equipmentId == data.Id)
             {
                 _image.sprite = data.icon;
+                _gunType = data.gunType;
                 return;
             }
             
