@@ -1,45 +1,48 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 /// <summary>
-/// 전투 설정(자동 진행) 값을 PlayerPrefs에 기록한다. 디스크 저장은 Save()로 한 번에 한다.
-/// - 대기 시간은 AutoAdvanceDelays(즉시, 5초, 10초) 중 하나이며 기본값은 5초이다.
-/// TODO: 스테이지 진행 로직(전투 담당)이 승리 시 Features\UI\Scripts\Combat\CStageClearPanel.ShowVictory()를 부르도록 연결한다.
+/// 전투 설정(승리 후 자동 진행 켜기·끄기, 대기 시간) 값을 기록하고 읽는다.
+/// 사용 방법
+///  - 값 읽기·쓰기: CCombatSettings.AutoAdvance (bool), CCombatSettings.AutoAdvanceDelay (초). 고를 수 있는 값은 AutoAdvanceDelays.
+///  - 디스크 저장은 Save(). (전투 설정 패널이 닫힐 때 부름) 지금 읽는 곳: 승리 창, 패배 창.
 /// </summary>
 public static class CCombatSettings
 {
     #region 상수
+    // 고를 수 있는 자동 진행 대기 시간(초). 0은 즉시
     public static readonly int[] AutoAdvanceDelays = { 0, 5, 10 };
 
+    // PlayerPrefs 저장 키
     private const string AutoAdvanceKey = "UI_AutoAdvance";
     private const string AutoAdvanceDelayKey = "UI_AutoAdvanceDelay";
     private const int DefaultAutoAdvanceDelay = 5;
     #endregion
 
     #region 프로퍼티
+    // 승리 후 다음 스테이지로 자동 진행 여부 (기본 켜짐)
     public static bool AutoAdvance
     {
-        get 
+        get
         {
+            // bool 대신 1 / 0으로 저장
             return PlayerPrefs.GetInt(AutoAdvanceKey, 1) == 1;
         }
-        set 
-        { 
+        set
+        {
             PlayerPrefs.SetInt(AutoAdvanceKey, value ? 1 : 0);
         }
     }
 
-    /// <summary>
-    /// 승리 후 다음 스테이지로 넘어가기까지의 시간(초). 0이면 바로 넘어간다.
-    /// 목록에 없는 값(예전에 저장한 1~10초 등)은 가장 가까운 값으로 맞춘다.
-    /// </summary>
+    // 자동 진행까지의 대기 시간(초). 0이면 즉시, 목록에 없는 값은 가장 가까운 값으로
     public static int AutoAdvanceDelay
     {
-        get 
+        get
         {
             return FindNearestDelay(PlayerPrefs.GetInt(AutoAdvanceDelayKey, DefaultAutoAdvanceDelay));
         }
         set
         {
+            // 저장할 때도 목록 값으로 맞춤
             PlayerPrefs.SetInt(AutoAdvanceDelayKey, FindNearestDelay(value));
         }
     }
@@ -53,8 +56,12 @@ public static class CCombatSettings
         PlayerPrefs.Save();
     }
 
+    /// <summary>
+    /// AutoAdvanceDelays 중 seconds와 가장 가까운 값을 찾는다. (예: 7 → 5, 8 → 10)
+    /// </summary>
     private static int FindNearestDelay(int seconds)
     {
+        // 첫 값을 기준으로 더 가까운 값을 찾음
         int nearest = AutoAdvanceDelays[0];
 
         for (int i = 1; i < AutoAdvanceDelays.Length; i++)

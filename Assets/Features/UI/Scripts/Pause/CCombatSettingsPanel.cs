@@ -1,20 +1,27 @@
-﻿using System;
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+#region 상세 설명
+/*
+- 대기 시간은 ‹ › 버튼(또는 값 버튼)으로 즉시 / 5초 / 10초 중에서 고른다.
+- 패널이 켜질 때마다 저장된 값을 UI에 채우고, 꺼질 때 바뀐 값을 저장한다.
+TODO: [요청 · 스테이지 진행 담당] 자동 진행 판단은 진행 쪽에서 이 값을 읽어 한다. (정해짐, CCombatUIBinder의 TODO 참고)
+*/
+#endregion
 /// <summary>
-/// 전투 설정 패널(자동 진행)의 값 표시와 입력 처리를 담당한다.
-/// - 대기 시간은 ‹ › 버튼(또는 값 버튼)으로 즉시 / 5초 / 10초 중에서 고른다.
-/// - 패널이 켜질 때마다 저장된 값을 UI에 채우고, 꺼질 때 바뀐 값을 저장한다.
-/// TODO: 자동진행 관련 로직 진행시 반영한다.
+/// 전투 설정 패널(자동 진행 켜기·끄기, 다음 스테이지까지 대기 시간).
+/// 사용 방법
+///  - CombatPauseUI 프리팹 안에 있고, 뒤로·닫기는 OnBackRequested / OnCloseRequested로 CPauseMenu에 알린다.
+///  - 고른 값은 Shared/Settings의 CCombatSettings.AutoAdvance / AutoAdvanceDelay에 저장된다. 값이 필요한 쪽은 거기서 읽는다.
+///    (승리 창 CStageClearPanel, 패배 창 CStageFailPanel이 읽고 있다)
 /// </summary>
 public class CCombatSettingsPanel : MonoBehaviour
 {
     #region 상수
-    /// <summary>
-    /// TODO : 문구 수정 필요시 RefreshDelayRow()의 문자열 확인
-    /// </summary>
+    // TODO: 문구 수정 필요시 RefreshDelayRow()의 문자열 확인
+    // 대기 시간이 0초일 때 글자
     private const string ImmediateText = "즉시";
     #endregion
 
@@ -25,14 +32,15 @@ public class CCombatSettingsPanel : MonoBehaviour
 
     [Header("자동 진행")]
     [SerializeField] private Toggle _autoAdvanceToggle;
-    [SerializeField] private Button _previousDelayButton;
-    [SerializeField] private Button _nextDelayButton;
-    [SerializeField] private Button _delayValueButton;
+    [SerializeField] private Button _previousDelayButton;   // ‹ 버튼
+    [SerializeField] private Button _nextDelayButton;       // › 버튼
+    [SerializeField] private Button _delayValueButton;      // 가운데 값 자체도 누르면 다음 값으로 넘어간다
     [SerializeField] private TMP_Text _delayValue;
     [SerializeField] private TMP_Text _delayDescription;
     #endregion
 
     #region 내부 변수
+    // 고른 대기 시간의 AutoAdvanceDelays 번호
     private int _delayIndex;
     #endregion
 
@@ -66,15 +74,17 @@ public class CCombatSettingsPanel : MonoBehaviour
 
     private void OnEnable()
     {
-        // SetIsOnWithoutNotify는 값만 바꾸고 변경 이벤트를 발생시키지 않는다.
+        // 변경 이벤트 없이 값만 설정
         _autoAdvanceToggle.SetIsOnWithoutNotify(CCombatSettings.AutoAdvance);
+
+        // 저장된 초가 배열 몇 번째인지 (못 찾으면 0번째)
         _delayIndex = Mathf.Max(0, Array.IndexOf(CCombatSettings.AutoAdvanceDelays, CCombatSettings.AutoAdvanceDelay));
         RefreshDelayRow();
     }
 
     private void OnDisable()
     {
-        // 패널이 닫힐 때 바뀐 설정을 디스크에 저장한다.
+        // 닫힐 때 디스크에 저장
         CCombatSettings.Save();
     }
     #endregion
@@ -89,6 +99,9 @@ public class CCombatSettingsPanel : MonoBehaviour
         OnCloseRequested?.Invoke();
     }
 
+    /// <summary>
+    /// 자동 진행 토글 변경. 값을 기록하고 대기 시간 줄을 켜거나 막는다.
+    /// </summary>
     private void OnAutoAdvanceChanged(bool isOn)
     {
         CCombatSettings.AutoAdvance = isOn;
@@ -105,16 +118,22 @@ public class CCombatSettingsPanel : MonoBehaviour
         SelectDelay(1);
     }
 
-    // 목록에서 앞뒤로 옮겨 고른다. 끝에서 넘기면 처음으로 돌아간다.
+    // 앞뒤로 순환하며 고름
     private void SelectDelay(int direction)
     {
         int count = CCombatSettings.AutoAdvanceDelays.Length;
+
+        /*
+        순환 인덱스: (현재 + 방향 + 개수) % 개수
+        - 마지막에서 +1 → 처음, 처음에서 -1 → 마지막
+        - 개수를 더해 음수가 되지 않게 함
+        */
         _delayIndex = (_delayIndex + direction + count) % count;
         CCombatSettings.AutoAdvanceDelay = CCombatSettings.AutoAdvanceDelays[_delayIndex];
         RefreshDelayRow();
     }
 
-    // 대기 시간 줄과 설명 문구를 갱신한다. 자동 진행이 꺼져 있으면 대기 시간을 고를 수 없게 막는다.
+    // 대기 시간 줄과 설명 갱신. 자동 진행이 꺼져 있으면 대기 시간을 막음
     private void RefreshDelayRow()
     {
         bool isOn = CCombatSettings.AutoAdvance;
@@ -125,6 +144,7 @@ public class CCombatSettingsPanel : MonoBehaviour
         _delayValueButton.interactable = isOn;
         _delayValue.text = delay == 0 ? ImmediateText : delay + "초";
 
+        // 설정에 따라 승리 후 동작 설명
         if (!isOn)
         {
             _delayDescription.text = "승리하면 현재 스테이지를 반복합니다.";
