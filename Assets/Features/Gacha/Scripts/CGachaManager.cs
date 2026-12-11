@@ -12,30 +12,19 @@ public class CGachaManager : MonoBehaviour
 { 
     CCurrencyManager _currency; 
 
-    List<CCompanionData>  _companionDatas;
-    List<CEquipmentData> _equipmentDatas;
+    List<CCompanionData>  _companionDatas = new();
+    List<CEquipmentData> _equipmentDatas = new();
 
     [SerializeField] PieceReward _reward = new();
 
-    //가챠 실행 시 한번만 실행되는 것
-    public Action OnWeaponSingleGacha;
-    public Action OnWeaponMultiGacha;
+    //가챠 실행 시 한번만 실행되는 것 
+    public Action OnWeaponGacha; 
+    public Action OnCompanionGacha;
 
-    public Action OnCompanionSingleGacha;
-    public Action OnCompanionMultiGacha;
-
-    //개별 아이템 효과 - Result,Grade마다 다른 이펙트, 조각얻음
+    //개별 아이템 효과 - Result,Grade마다 다른 이펙트, 조각얻음 
     public Action<EquipmentAddResult, Grade, float> OnWeaponResult;
     public Action<CompanionAddResult,Grade,float> OnCompanionResult;
-
-    private void Awake()
-    {
-        if(_companionDatas.Count == 0 || _equipmentDatas.Count == 0)
-        {
-            Debug.Log("인스펙터 확인");
-        }
-    }
-
+     
     private void Start()
     {
         _currency = CCurrencyManager.Instance;
@@ -50,182 +39,100 @@ public class CGachaManager : MonoBehaviour
             _equipmentDatas.Add(data);
         }
     }
-
-    public void WeaponSingleGacha(int core)
+    private void Update()
     {
-        if (_currency.SpendCore(core))
+        if(Input.GetKeyDown(KeyCode.Q))
         {
-            OnWeaponSingleGacha?.Invoke();
-
-            SummonEquipment(core);
-        } 
+            WeaponGacha(111);
+        }
     }
-    public void WeaponMultiGacha(int core, int num)
+    /// <summary>
+    /// 무기 가챠할 때 쓴다
+    /// 버튼쪽에서 수량과 횟수를 정한다 
+    /// </summary>
+    /// <param name="core">사용되는 재화 숫자</param>
+    /// <param name="num">가챠 횟수 / 기본 1</param> 
+    public bool WeaponGacha(int core, int num = 1)
     {
         if (_currency.SpendCore(core * num))
         {
-            OnWeaponMultiGacha?.Invoke();
+            OnWeaponGacha?.Invoke();
 
-            SummonEquipment(core,num);
+            SummonEquipment(num);
+
+            return true;
         }
+
+        return false;
     }
-
-    public void CompanionSingleGacha(int core)
-    {  
-        if(_currency.SpendCore(core))
-        { 
-            OnCompanionSingleGacha?.Invoke();
-
-            SummonCompanion(core); 
-        } 
-    }
-
-    public void CompanionMultiGacha(int core, int num)
+    /// <summary>
+    /// 동료 가챠할 때 쓴다
+    /// 버튼쪽에서 수량과 횟수를 정한다 
+    /// </summary>
+    /// <param name="core">사용되는 재화 숫자</param>
+    /// <param name="num">가챠 횟수 / 기본 1</param> 
+    public bool CompanionGacha(int core, int num = 1)
     { 
         if (_currency.SpendCore(core * num))
         {
-            OnCompanionMultiGacha?.Invoke();
+            OnCompanionGacha?.Invoke();
 
-            SummonCompanion(core,num);
+            SummonCompanion(num);
+
+            return true;
         }
+
+        return false;
     }
-     
-    private void SummonCompanion(int core, int num = 1)
+     /// <summary>
+     /// 가챠를 실행하면 동료 매니저의 인벤토리로 들어간다
+     /// </summary>
+     /// <param name="num">실행 횟수</param>
+    private void SummonCompanion(int num)
     { 
         for(int i = 0; i < num; i++)
         {  
             int ranNum = UnityEngine.Random.Range(0, _companionDatas.Count); 
                
-            Grade grade = GetGrade();
-             
-            CompanionAddResult Result = GachaStart(_companionDatas[ranNum], grade);
+            Grade grade = _companionDatas[ranNum].grade; 
 
-            switch (Result)
+            CompanionAddResult Result = CPartyManager.Instance.Inventory.Add(_companionDatas[ranNum]);
+
+            if (Result == CompanionAddResult.Duplicate)
             {
-                case CompanionAddResult.New:
-                    break;
-                case CompanionAddResult.Duplicate:
-                    _currency.TryAddCompanionPieces(grade, GetPieces(grade));
-                    break;
-                case CompanionAddResult.Invalid:
-                    continue;
+                _currency.TryAddCompanionPieces(grade, GetPieces(grade));
             }
-
+            
             OnCompanionResult?.Invoke(Result, grade, GetPieces(grade)); 
         } 
     }
 
-    
-
-
-    private void SummonEquipment(int core, int num = 1)
+    /// <summary>
+    /// 가챠를 실행하면 무기 매니저의 인벤토리로 들어간다
+    /// </summary>
+    /// <param name="num">실행 횟수</param>
+    private void SummonEquipment(int num)
     {
         for (int i = 0; i < num; i++)
         {
             int ranNum = UnityEngine.Random.Range(0, _equipmentDatas.Count);
-              
-            Grade grade = GetGrade();
 
-            EquipmentAddResult Result = GachaStart(_equipmentDatas[ranNum], grade);
+            Grade grade = _equipmentDatas[ranNum].grade;
 
-            switch (Result)
+            EquipmentAddResult Result = CEquipmentManager.Instance.Inventory.Add(_equipmentDatas[ranNum]);
+
+            if(Result == EquipmentAddResult.Duplicate)
             {
-                case EquipmentAddResult.New: 
-                    break;
-                case EquipmentAddResult.Duplicate:
-                    _currency.TryAddWeaponPieces(grade, GetPieces(grade));
-                    break;
-                case EquipmentAddResult.Invalid:
-                    continue;
+                _currency.TryAddWeaponPieces(grade, GetPieces(grade));
             }
-
+              
             OnWeaponResult?.Invoke(Result, grade, GetPieces(grade));
         }
     }
+
     /// <summary>
-    /// 가챠를 돌릴 때 쓴다
-    /// Star = Grade + 1
-    /// </summary>
-    /// <param name="companion">랜덤 동료</param>
-    /// <param name="grade">랜덤 등급</param>
-    /// <returns>가챠 결과</returns>
-    private CompanionAddResult GachaStart(CCompanionData companion, Grade grade)
-    {
-        if (companion == null || string.IsNullOrEmpty(companion.Id))
-        {
-            return CompanionAddResult.Invalid;
-        }
-
-        foreach (var party in CPartyManager.Instance.Inventory.owned)
-        {
-            if (party.Star == (int)grade + 1)
-            {
-                if (party.companionId == companion.Id)
-                {
-                    return CompanionAddResult.Duplicate;
-                }
-            }
-        }
-
-        CCompanionData newCompanion = Instantiate(companion);
-
-        newCompanion.grade = grade;
-
-        return CPartyManager.Instance.Inventory.Add(newCompanion);
-    }
-    /// <summary>
-    /// 가챠를 돌릴 때 쓴다
-    /// Star = Grade + 1
-    /// </summary>
-    /// <param name="equipment">랜덤 무기</param>
-    /// <param name="grade">랜덤 등급</param>
-    /// <returns>가챠 결과</returns>
-    private EquipmentAddResult GachaStart(CEquipmentData equipment, Grade grade)
-    {
-        if (equipment == null || string.IsNullOrEmpty(equipment.Id))
-        {
-            return EquipmentAddResult.Invalid;
-        }
-
-        foreach (var party in CPartyManager.Instance.Inventory.owned)
-        {
-            if (party.Star == (int)grade + 1)
-            {
-                if (party.companionId == equipment.Id)
-                {
-                    return EquipmentAddResult.Duplicate;
-                }
-            }
-        }
-
-        CEquipmentData newEquipment = Instantiate(equipment);
-
-        newEquipment.grade = grade;
-
-        return CEquipmentManager.Instance.Inventory.Add(newEquipment);
-    }
-    private Grade GetGrade()
-    {
-        //TODO
-        //가챠표
-        //지금은 임의 설정값
-
-        float ranNum = UnityEngine.Random.Range(0f, 100f);
-
-        switch (ranNum)
-        {
-            case > 90f:
-                return Grade.SSR;
-            case > 50f:
-                return Grade.SR;
-            case > 25:
-                return Grade.R;
-            default:
-                return Grade.C;
-        }
-    }
-
-     
+    /// 가챠 중복시 보상
+    /// </summary>  
     private int GetPieces(Grade grade)
     {
         //TODO
