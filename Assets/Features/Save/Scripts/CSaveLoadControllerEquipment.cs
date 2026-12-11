@@ -9,6 +9,8 @@ public class CSaveLoadControllerEquipment : CSaveLoadController<CEquipmentSaveDa
     {
         base.Start();
 
+        InitData(_saveData, default, _saveData);
+
         if (_gacha == null)
         {
             Debug.Log("인스펙터 확인");
@@ -18,33 +20,35 @@ public class CSaveLoadControllerEquipment : CSaveLoadController<CEquipmentSaveDa
 
     private void OnEnable()
     {
-        if(CEquipmentManager.Instance != null)
+        if (CEquipmentManager.Instance != null)
         {
-            CEquipmentManager.Instance.OnSaveRequested += () => 
-            { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+            CEquipmentManager.Instance.OnSaveRequested += SaveData;
         }
 
         if (_gacha != null)
         {
-            _gacha.OnWeaponGacha += () =>
-            { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+            _gacha.OnWeaponGacha += SaveData;
         }
 
     }
 
-
-    private void OnDestroy()
+    private void OnDisable()
     {
-        if(CEquipmentManager.Instance != null)
+        if (CEquipmentManager.Instance != null)
         {
-            CEquipmentManager.Instance.OnSaveRequested -= () => 
-            { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+            CEquipmentManager.Instance.OnSaveRequested -= SaveData;
         }
 
         if (_gacha != null)
         {
-            _gacha.OnWeaponGacha -= () =>
-            { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+            _gacha.OnWeaponGacha -= SaveData;
+
         }
-    } 
+    }
+     
+    private void SaveData()
+    {
+        _saveData.RefreshData(); 
+        CSaveLoadManager.Instance.SaveData(_saveData);
+    }
 }

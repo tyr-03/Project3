@@ -10,7 +10,7 @@ public class CSaveLoadControllerParty : CSaveLoadController<CPartySaveData, CPar
     { 
         base.Start();
         
-        InitData(_saveData);
+        InitData(_saveData, default, _saveData);
 
         if (_gacha == null)
         {
@@ -23,30 +23,30 @@ public class CSaveLoadControllerParty : CSaveLoadController<CPartySaveData, CPar
     {
         if (CPartyManager.Instance != null)
         {
-            CPartyManager.Instance.OnSaveRequested += () =>
-            { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+            CPartyManager.Instance.OnSaveRequested += SaveData;
         }
 
         if (_gacha != null)
         {
-            _gacha.OnCompanionGacha += () =>
-            { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+            _gacha.OnCompanionGacha += SaveData;
         }
     }
-
-    private void OnDestroy()
+    private void OnDisable()
     {
-        if(CPartyManager.Instance != null)
+        if (CPartyManager.Instance != null)
         {
-            CPartyManager.Instance.OnSaveRequested -= () =>
-            { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+            CPartyManager.Instance.OnSaveRequested -= SaveData;
         }
 
         if (_gacha != null)
         {
-            _gacha.OnCompanionGacha -= () =>
-            { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+            _gacha.OnCompanionGacha -= SaveData;
         }
     }
-
+    
+    private void SaveData()
+    {
+        _saveData.RefreshData();
+        CSaveLoadManager.Instance.SaveData(_saveData);
+    }
 }
