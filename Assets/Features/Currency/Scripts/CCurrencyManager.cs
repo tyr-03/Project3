@@ -41,6 +41,16 @@ public class CCurrencyManager : MonoBehaviour
     }
 
     #region 기본재화 
+
+    public int GetMaterial()
+    {
+        return _container.RepliMaterial;
+    }
+    public int GetCore()
+    {
+        return _container.RepliCore;
+    }
+
     /// <summary>
     /// 물질 획득할 때 씀
     /// </summary>
@@ -243,6 +253,19 @@ public class CCurrencyManager : MonoBehaviour
     public int TryGetTicket()
     {
         return _container.Ticket;
+    }
+    #endregion
+
+    #region 시간
+    public void TimeSave()
+    {
+        _container.LastTime = DateTime.UtcNow;
+    }
+    public int TimeSpan()
+    {
+        TimeSpan time = _container.LastTime - DateTime.UtcNow;
+        
+        return (int)time.TotalMinutes;
     }
     #endregion
 }
