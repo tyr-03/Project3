@@ -1,7 +1,9 @@
-﻿using System;
+using System;
 
 /// <summary>
-/// 키 설정 목록 한 줄에 보여 줄 항목. 인스펙터(CKeyBindingPanel의 목록)에서 순서대로 채운다.
+/// 키 설정 목록 한 줄에 보여 줄 항목(이름, 액션 이름, 방향 부분).
+/// 사용 방법
+///  - CKeyBindingPanel 인스펙터의 Items 목록에서 순서대로 채운다.
 /// </summary>
 [Serializable]
 public class CKeyBindingItem
