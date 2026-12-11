@@ -6,10 +6,9 @@ using UnityEngine.UI;
 /*
 - 진행도는 CCombatManager.OnProgressChanged를 받아 그린다.
 - 끝 구간(웨이브 구간)은 스테이지 데이터의 HordeTriggerProgress부터 끝까지 _waveZone으로 표시한다.
-- CCombatManager에는 지금 스테이지를 알려 주는 값이나 이벤트가 없어서, 층 정보는 SetStage로 받는다.
-TODO: [요청 · 전투 담당 · CCombatManager.cs] 스테이지 시작 이벤트 (층 번호, 웨이브 구간 표시)
-      예: public event Action<CStageDataSO> OnStageStarted;  → 스테이지를 시작할 때 OnStageStarted?.Invoke(stageData);
-      연결: _combatManager.OnStageStarted += SetStage; / -= SetStage;  (그 전까지는 _testStage로 표시)
+- 층 정보는 진행도 알림을 받을 때 CCombatManager.CurrentStage가 바뀌었는지 보고 다시 그린다.
+  (스테이지 시작 이벤트는 없지만 StartStage가 마지막에 진행도 0을 알려서, 층이 바뀌는 순간 같이 갱신된다)
+- _testStage는 전투가 아직 시작되지 않았을 때만 보여 주는 값이다.
 */
 #endregion
 /// <summary>
@@ -36,6 +35,10 @@ public class CStageProgressBar : MonoBehaviour
     [SerializeField] private CStageDataSO _testStage;
     #endregion
 
+    #region 내부 변수
+    private CStageDataSO _shownStage;   // 지금 표시 중인 스테이지
+    #endregion
+
     #region 이벤트 함수
     private void Awake()
     {
@@ -52,8 +55,8 @@ public class CStageProgressBar : MonoBehaviour
 
     private void Start()
     {
-        // 스테이지 시작 이벤트가 생기기 전까지는 테스트 데이터로 표시
-        if (_testStage != null)
+        // 전투가 아직 시작되지 않았을 때만 테스트 데이터로 표시
+        if (_shownStage == null && _testStage != null)
         {
             SetStage(_testStage);
         }
@@ -83,6 +86,7 @@ public class CStageProgressBar : MonoBehaviour
             return;
         }
 
+        _shownStage = stageData;
         _floorLabel.text = string.Format(FloorFormat, stageData.FloorIndex);
 
         // 웨이브 구간: 시작 진행도부터 바 끝까지 (앵커 비율 = 진행도)
@@ -99,6 +103,14 @@ public class CStageProgressBar : MonoBehaviour
     /// <param name="progress">진행도 (0 ~ 1)</param>
     private void HandleProgressChanged(float progress)
     {
+        // 스테이지가 바뀌었으면 층 번호와 웨이브 구간 갱신
+        CStageDataSO current = _combatManager.CurrentStage;
+
+        if (current != null && current != _shownStage)
+        {
+            SetStage(current);
+        }
+
         _progressFill.fillAmount = progress;
         // 내림: 99.9%가 "100%"로 보이지 않게
         _percentLabel.text = Mathf.FloorToInt(progress * 100.0f) + "%";
