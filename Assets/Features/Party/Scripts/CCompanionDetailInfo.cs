@@ -25,7 +25,7 @@ public class CCompanionDetailInfo
     public static Func<int> GoldProvider;
 
     /// <summary>
-    /// 동료 ID → 장착 총기 데이터. 동료 총기 슬롯(CP-05) 연동 전에는 null (장착 없음으로 표시)
+    /// [CP-05] 동료 ID → 장착 총기 데이터. CEquipmentManager가 연결하며, 장착이 없거나 매니저가 없으면 null (장착 없음으로 표시)
     /// </summary>
     public static Func<string, CEquipmentData> EquippedGunProvider;
     #endregion

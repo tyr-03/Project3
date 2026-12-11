@@ -12,5 +12,16 @@ public class CEquipmentSaveData
     #region 필드
     public List<OwnedEquipment> owned = new List<OwnedEquipment>();
     public string equippedGunId;
+    public List<CompanionGunSlot> companionGuns = new List<CompanionGunSlot>();   // [CP-05] 동료별 장착 총기
     #endregion
+}
+
+/// <summary>
+/// [CP-05] 동료 1명의 장착 총기 (JsonUtility는 Dictionary를 저장하지 못해 목록으로 저장)
+/// </summary>
+[Serializable]
+public class CompanionGunSlot
+{
+    public string companionId;
+    public string equipmentId;
 }

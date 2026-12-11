@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 /// - 장치 구분은 Input Actions의 컨트롤 스킴 그룹(Keyboard&Mouse, Gamepad)을 사용한다.
 /// - 장치 그룹에서 액션의 첫 번째 바인딩이 주 조작키, 두 번째가 보조 조작키이다.
 /// - UI/Cancel(uGUI 내부용)은 키 설정에 보이지 않고, 항상 Menu/Back의 주 조작키를 따라간다. (SyncCancel)
+/// - 키를 불러오거나 바꾸거나 되돌리면 OnBindingsChanged로 알린다. (키 아이콘 UI가 다시 그린다)
 /// </summary>
 public static class CKeyBindingSettings
 {
@@ -19,6 +20,10 @@ public static class CKeyBindingSettings
     private const string SaveKey = "UI_KeyBindings";
     private const string BackActionName = "Back";
     private const string CancelActionName = "Cancel";
+    #endregion
+
+    #region 이벤트
+    public static event Action OnBindingsChanged;
     #endregion
 
     /// <summary>
@@ -67,21 +72,22 @@ public static class CKeyBindingSettings
     }
 
     /// <summary>
-    /// UI/Cancel을 Menu/Back과 같은 키로 맞춘다. 장치 그룹마다 Cancel의 첫 번째 바인딩을 Back의 주 조작키로 바꾼다.
-    /// 키를 불러오거나 바꾼 뒤, 기본값으로 되돌린 뒤에 부른다.
+    /// UI/Cancel을 Menu/Back과 같은 키로 맞추고, 키가 바뀌었다고 알린다(OnBindingsChanged).
+    /// 장치 그룹마다 Cancel의 첫 번째 바인딩을 Back의 주 조작키로 바꾼다. 키를 불러오거나 바꾼 뒤, 기본값으로 되돌린 뒤에 부른다.
     /// </summary>
     public static void SyncCancel(InputActionAsset asset)
     {
         InputAction back = asset.FindAction(BackActionName);
         InputAction cancel = asset.FindAction(CancelActionName);
 
-        if (back == null || cancel == null)
+        if (back != null && cancel != null)
         {
-            return;
+            SyncCancelGroup(back, cancel, KeyboardGroup);
+            SyncCancelGroup(back, cancel, GamepadGroup);
         }
 
-        SyncCancelGroup(back, cancel, KeyboardGroup);
-        SyncCancelGroup(back, cancel, GamepadGroup);
+        // 불러오기, 키 변경, 기본값 되돌리기가 모두 이 함수를 거치므로 여기서 한 번 알린다.
+        OnBindingsChanged?.Invoke();
     }
 
     /// <summary>

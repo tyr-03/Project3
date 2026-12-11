@@ -882,6 +882,7 @@ GameObject:
   - component: {fileID: 4971647669392779235}
   - component: {fileID: 8698678047131487894}
   - component: {fileID: 7217493996689312336}
+  - component: {fileID: 6056889078655200292}
   m_Layer: 0
   m_Name: GameSettingsScroll
   m_TagString: Untagged
@@ -977,6 +978,21 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &6056889078655200292
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6564321935100577178}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82e2820c106174844b10472f7596ad5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _padding: 8
+  _isSmooth: 1
+  _smoothSpeed: 15
 --- !u!1 &7033811086257222856
 GameObject:
   m_ObjectHideFlags: 0

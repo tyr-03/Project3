@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class CWeaponShooter : MonoBehaviour
@@ -7,6 +8,9 @@ public class CWeaponShooter : MonoBehaviour
 	[SerializeField] private Transform _muzzlePoint;
 	[SerializeField] private float _maxRange = 25.0f;
 	[SerializeField] private float _aimHeightOffset = 1.0f;
+
+	[Header("Animation")]
+	[SerializeField] private Animator _weaponAnimator;
 
 	// 발사 방식 (장착 총기가 있으면 SetWeapon으로 덮어씀. 동료 / 총기 없음은 Single 1배)
 	[Header("Fire Pattern")]
@@ -20,6 +24,8 @@ public class CWeaponShooter : MonoBehaviour
 	#endregion
 
 	#region Fields
+	private static readonly int _animFireHash = Animator.StringToHash("Fire");
+
 	private CCombatManager _combatManager;
 	private CObjectPool<CProjectile> _projectilePool;
 	private CombatStatData _shooterStat;
@@ -31,6 +37,8 @@ public class CWeaponShooter : MonoBehaviour
 	public FirePattern CurrentFirePattern => _firePattern;
 	public float FireRateMultiplier => _fireRateMultiplier;
 	#endregion
+
+	public event Action OnFired;
 
     private void Awake()
     {
@@ -48,7 +56,7 @@ public class CWeaponShooter : MonoBehaviour
     {
         if (_combatManager != null)
 		{
-			
+			_combatManager.RegisterShooter(this);
 		}
     }
 
@@ -56,7 +64,7 @@ public class CWeaponShooter : MonoBehaviour
     {
 		if (_combatManager != null)
 		{
-
+			_combatManager.UnregisterShooter(this);
 		}
     }
 
@@ -67,11 +75,24 @@ public class CWeaponShooter : MonoBehaviour
 		CombatStatData initialStat
 	)
 	{
+		if (_combatManager != null && _combatManager != combatManager)
+		{
+			_combatManager.UnregisterShooter(this);
+		}
+		
 		_combatManager = combatManager;
 		_projectilePool = projectilePool;
 		_shooterStat = initialStat;
 		_fireTimer = 0.0f;
-		_canFire = true;
+
+		if (_combatManager != null)
+		{
+			_combatManager.RegisterShooter(this);
+		}
+		else
+		{
+			_canFire = false;
+		}
 	}
 
 	public void UpdateShooterStat(CombatStatData stat)
@@ -86,6 +107,16 @@ public class CWeaponShooter : MonoBehaviour
 	{
 		_firePattern = firePattern;
 		_fireRateMultiplier = Mathf.Max(0.05f, fireRateMultiplier);
+	}
+
+	public void SetWeaponVisual(Animator weaponAnimator, Transform muzzlePoint = null)
+	{
+		_weaponAnimator = weaponAnimator;
+
+		if (muzzlePoint != null)
+		{
+			_muzzlePoint = muzzlePoint;
+		}
 	}
 
 	public void SetCanFire(bool canFire)
@@ -123,16 +154,28 @@ public class CWeaponShooter : MonoBehaviour
 	{
 		Vector3 direction = GetDirectionTo(target);
 
-		switch (_firePattern)
+		if (_firePattern == FirePattern.Spread)
 		{
-			case FirePattern.Spread:
-				FireSpread(direction);
-				break;
-
-			default:
-				FireProjectile(direction);
-				break;
+			FireSpread(direction);
 		}
+		else
+		{
+			FireProjectile(direction);
+		}
+
+		PlayFireAnimation();
+		OnFired?.Invoke();
+	}
+
+	private void PlayFireAnimation()
+	{
+		if (_weaponAnimator == null || !_weaponAnimator.isActiveAndEnabled)
+		{
+			return;
+		}
+
+		_weaponAnimator.ResetTrigger(_animFireHash);
+		_weaponAnimator.SetTrigger(_animFireHash);
 	}
 
 	private void FireSpread(Vector3 centerDirection)
@@ -160,7 +203,7 @@ public class CWeaponShooter : MonoBehaviour
 		return (targetPosition - _muzzlePoint.position).normalized;
 	}
 
-	private void FireProjectile(Vector3 direction)
+	private void FireProjectile(Vector3 direction, float maxDistance = 0.0f)
 	{
 		CProjectile projectile = _projectilePool.Get(_muzzlePoint.position, Quaternion.identity);
 

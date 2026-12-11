@@ -11,9 +11,15 @@ public enum ECombatState
     Fail
 }
 
+[DefaultExecutionOrder(50)]
 public class CCombatManager : MonoBehaviour
 {
     #region Inspector
+    [Header("Stage Settings")]
+    [SerializeField] private List<CStageDataSO> _stages = new List<CStageDataSO>();
+    [SerializeField] private int _defaultFloorIndex = 0;
+    [SerializeField] private bool _autoStartOnStart = true;
+
     [Header("References")]
     [SerializeField] private CPlayerController _player;
     [SerializeField] private CPlayerStat _playerStat;
@@ -32,6 +38,9 @@ public class CCombatManager : MonoBehaviour
     #endregion
 
     #region Fields
+    // 마을/엘리베이터 에서 전투 씬 넘오올 때 요청한 층 번호 임시로 보관하는 곳
+    private static int? _pendingFloorIndex;
+
     private CDamagePipeline _damagePipeline;
     private CObjectPool<CProjectile> _projectilePool;
 
@@ -45,6 +54,8 @@ public class CCombatManager : MonoBehaviour
 
     private readonly List<CEnemyController> _activeEnemies = new List<CEnemyController>();
     private readonly List<CEnemyController> _returnBuffer = new List<CEnemyController>(32);
+    private readonly List<CWeaponShooter> _registeredShooters = new List<CWeaponShooter>(8);
+
     private IDamageable _cachedNearestEnemy;
     private float _cachedNearestSqrDistance;
 
@@ -55,11 +66,16 @@ public class CCombatManager : MonoBehaviour
     #endregion
 
     #region Properties
+    public CStageDataSO CurrentStage => _currentStage;
+    public int CurrentFloorIndex => _currentStage != null ? _currentStage.FloorIndex : _defaultFloorIndex;
+    public bool HasNextStage => GetStageByFloor(CurrentFloorIndex + 1) != null;
     public CDamagePipeline DamagePipeline => _damagePipeline;
     public CObjectPool<CProjectile> ProjectilePool => _projectilePool;
     public ECombatState State => _state;
+    public bool IsCombatActive => _state == ECombatState.Battle || _state == ECombatState.Horde;
+    public int RegisteredShooterCount => _registeredShooters.Count;
     public IReadOnlyList<CEnemyController> ActiveEnemies => _activeEnemies;
-    public float Progress => _currentStage == null ? 0.0f
+    public float Progress => _currentStage == null || _currentStage.TargetKillCount <= 0 ? 0.0f
         : Mathf.Clamp01((float)_killedCount / _currentStage.TargetKillCount);
     #endregion
 
@@ -67,6 +83,74 @@ public class CCombatManager : MonoBehaviour
     public event Action<int> OnSessionGoldChanged;
     public event Action<CStageDataSO, int> OnStageCleared;
     public event Action<CStageDataSO, int> OnStageFailed;
+    public event Action<CStageDataSO, int> OnStageRetreated;
+
+    /// <summary>
+    /// 마을/엘베 씬에서 전투 씬 로드전에 호출하여 진입할 층 지정
+    /// </summary>
+    public static void SetPendingFloorIndex(int floorIndex)
+    {
+        _pendingFloorIndex = floorIndex;
+    }
+
+    private void Start()
+    {
+        if (!_autoStartOnStart || _currentStage != null)
+        {
+            return;
+        }
+
+        int targetFloor = _pendingFloorIndex ?? _defaultFloorIndex;
+        _pendingFloorIndex = null;
+
+        if (!StartStageByFloor(targetFloor) && _stages.Count > 0)
+        {
+            Debug.LogWarning($"[CombatManager] {targetFloor}층 데이터가 없어 1 스테이지로 시작합니다.");
+            StartStage(_stages[0]);
+        }
+    }
+
+    public CStageDataSO GetStageByFloor(int floorIndex)
+    {
+        for (int i = 0; i < _stages.Count; i++)
+        {
+            if (_stages[i] != null && _stages[i].FloorIndex == floorIndex)
+            {
+                return _stages[i];
+            }
+        }
+
+        return null;
+    }
+
+    public bool StartStageByFloor(int floorIndex)
+    {
+        CStageDataSO stageData = GetStageByFloor(floorIndex);
+        if (stageData == null)
+        {
+            Debug.LogWarning($"[CombatManager] {floorIndex}층에 해당하는 CStageDataSO를 찾을 수 없습니다.");
+            return false;
+        }
+
+        StartStage(stageData);
+        return true;
+    }
+
+    public bool StartNextStage()
+    {
+        return StartStageByFloor(CurrentFloorIndex + 1);
+    }
+
+    public void RestartCurrentStage()
+    {
+        if (_currentStage != null)
+        {
+            StartStage(_currentStage);
+            return;
+        }
+
+        StartStageByFloor(_defaultFloorIndex);
+    }
 
     private void Awake()
     {
@@ -92,6 +176,8 @@ public class CCombatManager : MonoBehaviour
 
         GetOrCreateEnemyPool(_enemyPrefab, _enemyPoolCapacity);
         _projectilePool = new CObjectPool<CProjectile>(_projectilePrefab, _projectilePoolCapacity, _poolRoot);
+
+        RegisterShooter(_playerShooter);
     }
 
     private void OnEnable()
@@ -102,6 +188,31 @@ public class CCombatManager : MonoBehaviour
     private void OnDisable()
     {
         _player.OnDeath -= HandlePlayerDeath;
+    }
+
+    public void RegisterShooter(CWeaponShooter shooter)
+    {
+        if (shooter == null)
+        {
+            return;
+        }
+
+        if (!_registeredShooters.Contains(shooter))
+        {
+            _registeredShooters.Add(shooter);
+        }
+
+        shooter.SetCanFire(IsCombatActive);
+    }
+
+    public void UnregisterShooter(CWeaponShooter shooter)
+    {
+        if (shooter == null)
+        {
+            return;
+        }
+
+        _registeredShooters.Remove(shooter);
     }
 
     public void StartStage(CStageDataSO stageData)
@@ -119,13 +230,24 @@ public class CCombatManager : MonoBehaviour
 
         EnsureStageEnemyPools(stageData);
         ReturnAllActiveEnemies();
+        ReturnAllActiveProjectiles();
 
         _player.ResetForStage();
-        _playerShooter.Initalize(this, _projectilePool, _playerStat.FinalStat);
-
         _state = ECombatState.Battle;
+
+        _playerShooter.Initalize(this, _projectilePool, _playerStat.FinalStat);
+        SetAllShootersCanFire(true);
+        
         OnProgressChanged?.Invoke(0.0f);
         OnSessionGoldChanged?.Invoke(0);
+    }
+
+    public void ReturnAllActiveProjectiles()
+    {
+        if (_projectilePool != null)
+        {
+            _projectilePool.ReturnAllActive();
+        }
     }
 
     public IDamageable GetCachedNearestEnemy(float maxRange)
@@ -185,6 +307,21 @@ public class CCombatManager : MonoBehaviour
         {
             _spawnTimer = 0.0f;
             SpawnRandomEnemy();
+        }
+    }
+
+    private void SetAllShootersCanFire(bool canFire)
+    {
+        for (int i = _registeredShooters.Count - 1; i >= 0; i--)
+        {
+            CWeaponShooter shooter = _registeredShooters[i];
+            if (shooter == null)
+            {
+                _registeredShooters.RemoveAt(i);
+                continue;
+            }
+
+            shooter.SetCanFire(canFire);
         }
     }
 
@@ -274,13 +411,15 @@ public class CCombatManager : MonoBehaviour
 
     private Vector3 GetSpreadSpawnPosition()
     {
+        Vector3 spawnPosition = _spawnPoint.position;
+
         if (_spawnHalfWidth <= 0.0f)
         {
-            return _spawnPoint.position;
+            return spawnPosition;
         }
 
-        float offsetX = UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
-        return _spawnPoint.position + (_spawnPoint.right * offsetX);
+        spawnPosition.z += UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
+        return spawnPosition;
     }
 
     private CEnemyDataSO PickEnemyByWeight(IReadOnlyList<EnemySpawnWeight> table)
@@ -293,7 +432,12 @@ public class CCombatManager : MonoBehaviour
         float totalWeight = 0.0f;
         for (int i = 0; i < table.Count; i++)
         {
-            totalWeight += table[i].Weight;
+            totalWeight += Mathf.Max(0.0f, table[i].Weight);
+        }
+
+        if (totalWeight <= 0.0f)
+        {
+            return table[0].EnemyData;
         }
 
         float roll = UnityEngine.Random.Range(0.0f, totalWeight);
@@ -301,7 +445,7 @@ public class CCombatManager : MonoBehaviour
 
         for (int i = 0; i < table.Count; i++)
         {
-            cumulative += table[i].Weight;
+            cumulative += Mathf.Max(0.0f, table[i].Weight);
             if (roll <= cumulative)
             {
                 return table[i].EnemyData
@@ -337,7 +481,8 @@ public class CCombatManager : MonoBehaviour
         if (_killedCount >= _currentStage.TargetKillCount)
         {
             _state = ECombatState.Clear;
-            _playerShooter.SetCanFire(false);
+            SetAllShootersCanFire(false);
+            ReturnAllActiveProjectiles();
             ReturnAllActiveEnemies();
             OnStageCleared?.Invoke(_currentStage, _earnedGoldInSession);
             // TODO: UniTask 기반 5초 후 자동 다음 스테이지 연동
@@ -358,7 +503,8 @@ public class CCombatManager : MonoBehaviour
         }
 
         _state = ECombatState.Fail;
-        _playerShooter.SetCanFire(false);
+        SetAllShootersCanFire(false);
+        ReturnAllActiveProjectiles();
         OnStageFailed?.Invoke(_currentStage, _earnedGoldInSession);
         // TODO: 사망 판업 및 미조작시 5초 후 자동 재시작 연결
     }
@@ -404,5 +550,21 @@ public class CCombatManager : MonoBehaviour
         _activeEnemies.Clear();
         _activeEnemyPoolMap.Clear();
         _cachedNearestEnemy = null;
+    }
+
+    public void RetreatToTown()
+    {
+        bool wasCombatActive = IsCombatActive;
+
+        _state = ECombatState.Ready;
+        SetAllShootersCanFire(false);
+        ReturnAllActiveProjectiles();
+        ReturnAllActiveEnemies();
+
+        // 전투 이탈 시 누적 골드 정산 이벤트 발생
+        if (wasCombatActive)
+        {
+            OnStageRetreated?.Invoke(_currentStage, _earnedGoldInSession);
+        }
     }
 }

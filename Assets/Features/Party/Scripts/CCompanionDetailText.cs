@@ -224,7 +224,10 @@ public static class CCompanionDetailText
 
     public static string Gun(CCompanionDetailInfo info)
     {
-        return info.equippedGun != null ? $"장착 총기: {info.equippedGun.displayName}" : "장착 총기: 없음";
+        var gun = info.equippedGun;
+
+        // [CP-05] 예: 장착 총기: 권총 C (SR · Pistol)
+        return gun != null ? $"장착 총기: {gun.displayName} ({gun.grade} · {gun.gunType})" : "장착 총기: 없음";
     }
     #endregion
 }
