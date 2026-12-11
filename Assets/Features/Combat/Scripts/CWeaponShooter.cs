@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class CWeaponShooter : MonoBehaviour
@@ -7,6 +8,9 @@ public class CWeaponShooter : MonoBehaviour
 	[SerializeField] private Transform _muzzlePoint;
 	[SerializeField] private float _maxRange = 25.0f;
 	[SerializeField] private float _aimHeightOffset = 1.0f;
+
+	[Header("Animation")]
+	[SerializeField] private Animator _weaponAnimator;
 
 	// 발사 방식 (장착 총기가 있으면 SetWeapon으로 덮어씀. 동료 / 총기 없음은 Single 1배)
 	[Header("Fire Pattern")]
@@ -20,6 +24,8 @@ public class CWeaponShooter : MonoBehaviour
 	#endregion
 
 	#region Fields
+	private static readonly int _animFireHash = Animator.StringToHash("Fire");
+
 	private CCombatManager _combatManager;
 	private CObjectPool<CProjectile> _projectilePool;
 	private CombatStatData _shooterStat;
@@ -31,6 +37,8 @@ public class CWeaponShooter : MonoBehaviour
 	public FirePattern CurrentFirePattern => _firePattern;
 	public float FireRateMultiplier => _fireRateMultiplier;
 	#endregion
+
+	public event Action OnFired;
 
     private void Awake()
     {
@@ -101,6 +109,16 @@ public class CWeaponShooter : MonoBehaviour
 		_fireRateMultiplier = Mathf.Max(0.05f, fireRateMultiplier);
 	}
 
+	public void SetWeaponVisual(Animator weaponAnimator, Transform muzzlePoint = null)
+	{
+		_weaponAnimator = weaponAnimator;
+
+		if (muzzlePoint != null)
+		{
+			_muzzlePoint = muzzlePoint;
+		}
+	}
+
 	public void SetCanFire(bool canFire)
 	{
 		_canFire = canFire;
@@ -139,10 +157,25 @@ public class CWeaponShooter : MonoBehaviour
 		if (_firePattern == FirePattern.Spread)
 		{
 			FireSpread(direction);
+		}
+		else
+		{
+			FireProjectile(direction);
+		}
+
+		PlayFireAnimation();
+		OnFired?.Invoke();
+	}
+
+	private void PlayFireAnimation()
+	{
+		if (_weaponAnimator == null || !_weaponAnimator.isActiveAndEnabled)
+		{
 			return;
 		}
 
-		FireProjectile(direction);
+		_weaponAnimator.ResetTrigger(_animFireHash);
+		_weaponAnimator.SetTrigger(_animFireHash);
 	}
 
 	private void FireSpread(Vector3 centerDirection)
