@@ -6,8 +6,7 @@ using UnityEngine;
 public class CCurrencyControllerMain : MonoBehaviour
 { 
     [SerializeField] CCombatManager _combat;
-
-    public Action OnStageEnd;
+    [SerializeField] CSaveLoadControllerCurrency _save; 
 
     private void Awake()
     {
@@ -44,12 +43,13 @@ public class CCurrencyControllerMain : MonoBehaviour
         CCurrencyManager.Instance.AddCore(stage.ClearCoreReward);
         CCurrencyManager.Instance.AddMaterial(earnedGold);
         CCurrencyManager.Instance.TryAddTicket(stage.ClearTicketReward);
-        OnStageEnd?.Invoke();
+         
+        _save.SaveCurrency?.Invoke();
     }
     private void ReceiveFailReward(CStageDataSO stage, int earnedGold)
     { 
         CCurrencyManager.Instance.AddMaterial(earnedGold);
-
-        OnStageEnd?.Invoke();
+         
+        _save.SaveCurrency?.Invoke();
     }
 }

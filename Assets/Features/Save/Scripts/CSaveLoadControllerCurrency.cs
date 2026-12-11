@@ -2,30 +2,24 @@ using System;
 using UnityEngine;
 
 public class CSaveLoadControllerCurrency : CSaveLoadController<CCurrencyManager, CCurrencySaveData>
-{
-    [SerializeField] CCurrencyControllerMain _currency;
+{ 
+    public Action SaveCurrency;
 
     protected override void Start()
     {
-        base.Start();
-
-        InitData(_saveData, _gameData, _saveData);
-
-        if (_currency == null )
-        {
-            Debug.Log("인스펙터 확인");
-        }
+        base.Start(); 
         
+        InitData(_saveData, _gameData, _saveData); 
     }
 
     private void OnEnable()
     {
-        _currency.OnStageEnd += SaveData;
+        SaveCurrency += SaveData; 
     }
 
     private void OnDisable()
     {
-        _currency.OnStageEnd -= SaveData;
+        SaveCurrency -= SaveData; 
     }
 
     private void SaveData()
