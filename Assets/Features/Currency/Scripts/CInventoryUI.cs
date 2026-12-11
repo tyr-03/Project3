@@ -1,78 +1,125 @@
-using System.Collections;
+ 
 using System.Collections.Generic;
-using System.Linq;
-using Unity.VisualScripting;
+using System.Linq; 
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.UIElements;
+using UnityEngine.UI; 
 
 public class CInventoryUI : MonoBehaviour
 {
-    [SerializeField] GridLayoutGroup _layout; 
-    [SerializeField] CEquipmentSlot _prefab; 
+    [SerializeField] private GridLayoutGroup _eqLayout; 
+    [SerializeField] private GridLayoutGroup _partyLayout;
 
-    List<OwnedEquipment> _equipmentList;
-     
+    [SerializeField] private CEquipmentSlot _eqPrefab; 
+    [SerializeField] private CPartySlot _partyPrefab; 
+
+    List<OwnedEquipment> _eqList;
+    List<OwnedCompanion> _partyList;
+
     List<CEquipmentSlot> _eqInventory = new(); 
+    List<CPartySlot> _partyInventory = new(); 
 
     [SerializeField] private int _slotCount = 20;
 
+    private bool isAscend;
     private void Start()
-    { 
-        _equipmentList = CEquipmentManager.Instance.Inventory.owned;
-
-        CreateInventorySlotPool(_slotCount);
+    {
+        _eqList = CEquipmentManager.Instance.Inventory.owned;
+        //_eqList = new List<OwnedEquipment>(CEquipmentManager.Instance.Inventory.owned);
+        _partyList = CPartyManager.Instance.Inventory.owned;
+         
+        CreateEqSlotPool(_slotCount);
+        
+       
+       // CreatePartySlotPool(_slotCount);
     }
 
-    private void CreateInventorySlotPool(int count)
+    
+    public void CreateEqSlotPool(int count)
     {
-        for(int i = 0; i< count; i++)
+        for (int i = 0; i < count; i++)
         {
-            CEquipmentSlot slot = Instantiate(_prefab, _layout.transform);
+            CEquipmentSlot slot = Instantiate(_eqPrefab, _eqLayout.transform);
 
             _eqInventory.Add(slot);
-        } 
+        }
     }
-     
-    private void GetAllEquipment()
+    public void CreatePartySlotPool(int count)
     {
-        if(_equipmentList.Count > _eqInventory.Count)
+        for (int i = 0; i < count; i++)
         {
-            int addSlot = _equipmentList.Count - _eqInventory.Count;
-            CreateInventorySlotPool(addSlot);
+            CPartySlot slot = Instantiate(_partyPrefab, _partyLayout.transform);
+
+            _partyInventory.Add(slot);
+        }
+    }
+
+    public void GetAllEquipment()
+    {
+         
+        if (_eqList.Count > _eqInventory.Count)
+        {
+            int addSlot = _eqList.Count - _eqInventory.Count;
+            CreateEqSlotPool(addSlot);
+        }
+         
+        for (int i = 0; i < _eqList.Count; i++)
+        {
+            
+            if (_eqInventory[i] == null)
+            {
+                continue;
+            }
+             
+            _eqInventory[i].GetEquipment(_eqList[i]);
+        }
+    }
+    public void GetAllParty()
+    {
+        if (_partyList.Count > _partyInventory.Count)
+        {
+            int addSlot = _partyList.Count - _partyInventory.Count;
+            CreatePartySlotPool(addSlot);
         }
 
-        for (int i = 0; i < _equipmentList.Count; i++)
+        for (int i = 0; i < _partyList.Count; i++)
         {
-            if(_eqInventory[i] == null)
+            if (_partyInventory[i] == null)
             {
                 continue;
             }
 
-            _eqInventory[i].GetEquipment(_equipmentList[i]);
+            _partyInventory[i].GetEquipment(_partyList[i]);
         }
     }
-     
-    private void SortOver(int num)
+    public void SortOver(int num)
     {
         for(int i = 0; i < _eqInventory.Count; i++)
         {
             if(_eqInventory[i].Equipment.Star > num)
             {
                 _eqInventory[i].gameObject.SetActive(false);
+                
             }
+        } 
+    }
+
+    
+    public void SortEqStar()
+    {
+        List<OwnedEquipment> sortList = 
+            isAscend ? _eqList.OrderBy(x => x.Star).ToList() : _eqList.OrderByDescending(x => x.Star).ToList();
+         
+        ApplyEqSort(sortList);
+    }
+     
+    private void ApplyEqSort(List<OwnedEquipment> sortList)
+    {
+        for (int i = 0; i < sortList.Count; i++)
+        {
+            _eqInventory[i].GetEquipment(null);
         }
-       
-    }
 
-    private void SortStar()
-    {  
-        List<OwnedEquipment> sortList = _equipmentList.OrderBy(x => x.Star).ToList(); 
-        ApplySort(sortList);
-    }
 
-    private void ApplySort(List<OwnedEquipment> sortList)
-    { 
         for (int i = 0; i < sortList.Count; i++)
         {
             if (_eqInventory[i] == null)
