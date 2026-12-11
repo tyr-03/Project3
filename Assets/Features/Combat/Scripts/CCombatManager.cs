@@ -11,9 +11,15 @@ public enum ECombatState
     Fail
 }
 
+[DefaultExecutionOrder(50)]
 public class CCombatManager : MonoBehaviour
 {
     #region Inspector
+    [Header("Stage Settings")]
+    [SerializeField] private List<CStageDataSO> _stages = new List<CStageDataSO>();
+    [SerializeField] private int _defaultFloorIndex = 0;
+    [SerializeField] private bool _autoStartOnStart = true;
+
     [Header("References")]
     [SerializeField] private CPlayerController _player;
     [SerializeField] private CPlayerStat _playerStat;
@@ -32,6 +38,9 @@ public class CCombatManager : MonoBehaviour
     #endregion
 
     #region Fields
+    // 마을/엘리베이터 에서 전투 씬 넘오올 때 요청한 층 번호 임시로 보관하는 곳
+    private static int? _pendingFloorIndex;
+
     private CDamagePipeline _damagePipeline;
     private CObjectPool<CProjectile> _projectilePool;
 
@@ -57,6 +66,9 @@ public class CCombatManager : MonoBehaviour
     #endregion
 
     #region Properties
+    public CStageDataSO CurrentStage => _currentStage;
+    public int CurrentFloorIndex => _currentStage != null ? _currentStage.FloorIndex : _defaultFloorIndex;
+    public bool HasNextStage => GetStageByFloor(CurrentFloorIndex + 1) != null;
     public CDamagePipeline DamagePipeline => _damagePipeline;
     public CObjectPool<CProjectile> ProjectilePool => _projectilePool;
     public ECombatState State => _state;
@@ -72,6 +84,73 @@ public class CCombatManager : MonoBehaviour
     public event Action<CStageDataSO, int> OnStageCleared;
     public event Action<CStageDataSO, int> OnStageFailed;
     public event Action<CStageDataSO, int> OnStageRetreated;
+
+    /// <summary>
+    /// 마을/엘베 씬에서 전투 씬 로드전에 호출하여 진입할 층 지정
+    /// </summary>
+    public static void SetPendingFloorIndex(int floorIndex)
+    {
+        _pendingFloorIndex = floorIndex;
+    }
+
+    private void Start()
+    {
+        if (!_autoStartOnStart || _currentStage != null)
+        {
+            return;
+        }
+
+        int targetFloor = _pendingFloorIndex ?? _defaultFloorIndex;
+        _pendingFloorIndex = null;
+
+        if (!StartStageByFloor(targetFloor) && _stages.Count > 0)
+        {
+            Debug.LogWarning($"[CombatManager] {targetFloor}층 데이터가 없어 1 스테이지로 시작합니다.");
+            StartStage(_stages[0]);
+        }
+    }
+
+    public CStageDataSO GetStageByFloor(int floorIndex)
+    {
+        for (int i = 0; i < _stages.Count; i++)
+        {
+            if (_stages[i] != null && _stages[i].FloorIndex == floorIndex)
+            {
+                return _stages[i];
+            }
+        }
+
+        return null;
+    }
+
+    public bool StartStageByFloor(int floorIndex)
+    {
+        CStageDataSO stageData = GetStageByFloor(floorIndex);
+        if (stageData == null)
+        {
+            Debug.LogWarning($"[CombatManager] {floorIndex}층에 해당하는 CStageDataSO를 찾을 수 없습니다.");
+            return false;
+        }
+
+        StartStage(stageData);
+        return true;
+    }
+
+    public bool StartNextStage()
+    {
+        return StartStageByFloor(CurrentFloorIndex + 1);
+    }
+
+    public void RestartCurrentStage()
+    {
+        if (_currentStage != null)
+        {
+            StartStage(_currentStage);
+            return;
+        }
+
+        StartStageByFloor(_defaultFloorIndex);
+    }
 
     private void Awake()
     {
@@ -332,13 +411,15 @@ public class CCombatManager : MonoBehaviour
 
     private Vector3 GetSpreadSpawnPosition()
     {
+        Vector3 spawnPosition = _spawnPoint.position;
+
         if (_spawnHalfWidth <= 0.0f)
         {
-            return _spawnPoint.position;
+            return spawnPosition;
         }
 
-        float offsetX = UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
-        return _spawnPoint.position + (_spawnPoint.right * offsetX);
+        spawnPosition.z += UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
+        return spawnPosition;
     }
 
     private CEnemyDataSO PickEnemyByWeight(IReadOnlyList<EnemySpawnWeight> table)
@@ -364,7 +445,7 @@ public class CCombatManager : MonoBehaviour
 
         for (int i = 0; i < table.Count; i++)
         {
-            cumulative += table[i].Weight;
+            cumulative += Mathf.Max(0.0f, table[i].Weight);
             if (roll <= cumulative)
             {
                 return table[i].EnemyData
@@ -400,7 +481,8 @@ public class CCombatManager : MonoBehaviour
         if (_killedCount >= _currentStage.TargetKillCount)
         {
             _state = ECombatState.Clear;
-            _playerShooter.SetCanFire(false);
+            SetAllShootersCanFire(false);
+            ReturnAllActiveProjectiles();
             ReturnAllActiveEnemies();
             OnStageCleared?.Invoke(_currentStage, _earnedGoldInSession);
             // TODO: UniTask 기반 5초 후 자동 다음 스테이지 연동
@@ -421,7 +503,8 @@ public class CCombatManager : MonoBehaviour
         }
 
         _state = ECombatState.Fail;
-        _playerShooter.SetCanFire(false);
+        SetAllShootersCanFire(false);
+        ReturnAllActiveProjectiles();
         OnStageFailed?.Invoke(_currentStage, _earnedGoldInSession);
         // TODO: 사망 판업 및 미조작시 5초 후 자동 재시작 연결
     }
