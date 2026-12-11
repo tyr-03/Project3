@@ -9,24 +9,31 @@ using UnityEngine.UIElements;
 /// 마을에서만 사용하는 가챠 클래스 OnGacha로 가챠를 뽑는 판정에 성공했을 때 구독발행을 통해 이벤트 발생 
 /// </summary>
 public class CGachaManager : MonoBehaviour
-{ 
-    CCurrencyManager _currency; 
-
-    List<CCompanionData>  _companionDatas = new();
-    List<CEquipmentData> _equipmentDatas = new();
-
+{
     [SerializeField] PieceReward _reward = new();
 
+    #region 내부 변수 
+    private CCurrencyManager _currency; 
+    private List<CCompanionData>  _companionDatas = new();
+    private List<CEquipmentData> _equipmentDatas = new();
+    #endregion
+     
     //가챠 실행 시 한번만 실행되는 것 
-    public Action OnWeaponGacha; 
-    public Action OnCompanionGacha;
+    public event Action OnWeaponGacha; 
+    public event Action OnCompanionGacha;
 
     //개별 아이템 효과 - Result,Grade마다 다른 이펙트, 조각얻음 
-    public Action<EquipmentAddResult, Grade, float> OnWeaponResult;
-    public Action<CompanionAddResult,Grade,float> OnCompanionResult;
+    public event Action<EquipmentAddResult, Grade, float> OnWeaponResult;
+    public event Action<CompanionAddResult,Grade,float> OnCompanionResult;
      
     private void Start()
     {
+        if(CCurrencyManager.Instance == null || CGameDatabase.Instance == null)
+        {
+            Debug.Log("재화 매니저나 데이터베이스가 없다");
+            return;
+        }
+
         _currency = CCurrencyManager.Instance;
 
         foreach (var data in CGameDatabase.Instance.AllCompanions)
@@ -39,53 +46,47 @@ public class CGachaManager : MonoBehaviour
             _equipmentDatas.Add(data);
         }
     }
-    private void Update()
-    {
-        if(Input.GetKeyDown(KeyCode.Q))
-        {
-            WeaponGacha(111);
-        }
-    }
+
     /// <summary>
     /// 무기 가챠할 때 쓴다
-    /// 버튼쪽에서 수량과 횟수를 정한다 
+    /// 버튼쪽에서 수량과 횟수를 정한다
+    /// OnWeaponGacha에서 저장된다
     /// </summary>
     /// <param name="core">사용되는 재화 숫자</param>
     /// <param name="num">가챠 횟수 / 기본 1</param> 
-    public bool WeaponGacha(int core, int num = 1)
+    /// <returns>가챠 실행 후 남은 재화</returns>
+    public int WeaponGacha(int core, int num = 1)
     {
         if (_currency.SpendCore(core * num))
         {
-            OnWeaponGacha?.Invoke();
-
             SummonEquipment(num);
 
-            return true;
+            OnWeaponGacha?.Invoke();  
         }
 
-        return false;
+        return _currency.GetCore();
     }
     /// <summary>
     /// 동료 가챠할 때 쓴다
     /// 버튼쪽에서 수량과 횟수를 정한다 
+    /// OnCompanionGacha에서 저장된다
     /// </summary>
     /// <param name="core">사용되는 재화 숫자</param>
-    /// <param name="num">가챠 횟수 / 기본 1</param> 
-    public bool CompanionGacha(int core, int num = 1)
+    /// <param name="num">가챠 횟수 / 기본 1</param>
+    /// <returns>가챠 실행 후 남은 재화</returns>
+    public int CompanionGacha(int core, int num = 1)
     { 
         if (_currency.SpendCore(core * num))
-        {
-            OnCompanionGacha?.Invoke();
-
+        { 
             SummonCompanion(num);
 
-            return true;
+            OnCompanionGacha?.Invoke(); 
         }
 
-        return false;
+        return _currency.GetCore();
     }
      /// <summary>
-     /// 가챠를 실행하면 동료 매니저의 인벤토리로 들어간다
+     /// 가챠를 실행하면 동료 매니저의 인벤토리로 들어간다 
      /// </summary>
      /// <param name="num">실행 횟수</param>
     private void SummonCompanion(int num)
