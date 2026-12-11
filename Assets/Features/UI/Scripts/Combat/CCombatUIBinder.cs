@@ -10,9 +10,9 @@ using UnityEngine;
 
 - 승리(OnStageCleared) → 승리 창 CStageClearPanel.ShowVictory(), 패배(OnStageFailed) → 패배 창 CStageFailPanel.ShowDefeat()
 - 스테이지를 실제로 시작하는 일은 UI가 하지 않는다. 지금은 임시 CTestStageFlow(Shared/Test)가 요청을 받아 시작한다.
-TODO: [요청 · 스테이지 진행 담당] 자동 진행 판단(CCombatSettings 읽기), 반복 모드, 층 이동을 진행 쪽에서 맡는다. (정해짐)
-      예: event OnClearConfirmRequested(대기 초) / OnFailConfirmRequested(층, 물질, 카운트다운) / OnRepeatChanged(bool), 함수 ChooseNext·ChooseRepeat·ChooseRetry·ChoosePrevious·RequestNextFloor
-      연결: OnStageCleared·OnStageFailed 대신 확인 요청 이벤트를 구독해 창을 열고, 결과를 Choose~로 넘긴다. (CTestStageFlow 삭제)
+TODO: [요청 · 스테이지 진행 담당] 승리·패배 후 자동 진행 판단, 반복 모드, 층 이동을 진행 쪽 로직으로 만든다. 자동 진행 값은 진행 쪽이 갖고, UI가 설정이 바뀔 때 넘긴다.
+      예: SetAutoAdvance(bool), SetAutoAdvanceDelay(int 초), event OnVictoryConfirmRequested(대기 초) / OnDefeatConfirmRequested(층, 물질, 코어, 대기 초) / OnRepeatModeChanged(bool)
+      SelectNextStage·SelectRepeatStage·SelectRetryStage·SelectPreviousStage·ChallengeNextFloor → 연결: 확인 요청 이벤트로 창을 열고 결과를 Select~로 넘김 (CTestStageFlow 삭제)
 */
 #endregion
 /// <summary>

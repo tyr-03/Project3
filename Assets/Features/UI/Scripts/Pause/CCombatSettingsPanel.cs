@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /*
 - 대기 시간은 ‹ › 버튼(또는 값 버튼)으로 즉시 / 5초 / 10초 중에서 고른다.
 - 패널이 켜질 때마다 저장된 값을 UI에 채우고, 꺼질 때 바뀐 값을 저장한다.
-TODO: [요청 · 스테이지 진행 담당] 자동 진행 판단은 진행 쪽에서 이 값을 읽어 한다. (정해짐, CCombatUIBinder의 TODO 참고)
+TODO: [요청 · 스테이지 진행 담당] 자동 진행 값을 받을 함수. 생기면 씬 시작 때와 값이 바뀔 때 넘긴다. (CCombatUIBinder의 TODO 참고)
 */
 #endregion
 /// <summary>
