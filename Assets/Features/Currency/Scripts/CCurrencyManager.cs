@@ -81,7 +81,7 @@ public class CCurrencyManager : MonoBehaviour
     /// <returns>성공 여부</returns>
     public bool SpendMaterial(int Material)
     {
-        if (_container.RepliMaterial - Material < 0f)
+        if (_container.RepliMaterial - Material < 0f || Material == 0)
         {
             return false;
         }
@@ -97,7 +97,7 @@ public class CCurrencyManager : MonoBehaviour
     /// <returns>성공 여부</returns>
     public bool SpendCore(int Core)
     {
-        if (_container.RepliCore - Core < 0f)
+        if (_container.RepliCore - Core < 0f || Core == 0)
         {
             return false;
         }
@@ -119,7 +119,7 @@ public class CCurrencyManager : MonoBehaviour
     public bool TrySpendWeaponPieces(Grade grade, int amount)
     {
          
-        if (_container.WeaponPieceData[grade] - amount < 0)
+        if (_container.WeaponPieceData[grade] - amount < 0 || amount == 0)
         {
             return false;
         }
@@ -137,7 +137,7 @@ public class CCurrencyManager : MonoBehaviour
     public bool TrySpendCompanionPieces(Grade grade, int amount)
     {
 
-        if (_container.CompanionPieceData[grade] - amount < 0)
+        if (_container.CompanionPieceData[grade] - amount < 0 || amount == 0)
         {
             return false;
         }
@@ -211,7 +211,7 @@ public class CCurrencyManager : MonoBehaviour
     public bool TrySpendTicket(int amount)
     {
 
-        if (_container.Ticket - amount < 0)
+        if (_container.Ticket - amount < 0 || amount == 0)
         {
             return false;
         }
