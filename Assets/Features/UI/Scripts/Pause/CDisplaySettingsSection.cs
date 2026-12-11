@@ -1,32 +1,38 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+#region 상세 설명
+/*
+- 전체 화면: 켤 때는 바로 적용하고 확인 창을 띄우며, 끌 때는 해상도 선택 후 적용할 때 함께 반영한다.
+- 프레임 제한: ‹ › 버튼(또는 값 버튼)으로 고르는 즉시 적용한다. (화면이 깨질 일이 없어서 확인하지 않는다)
+*/
+#endregion
 /// <summary>
-/// 게임 설정의 화면 섹션. 해상도, 전체 화면, 수직 동기화, 프레임 제한을 담당한다.
-/// - 해상도: ‹ ›로 고르고 값 버튼을 눌러 적용한다. 적용 후 확인 창에서 유지하지 않으면(시간 초과 포함) 되돌린다.
-/// - 전체 화면: 켤 때는 바로 적용하고 확인 창을 띄우며, 끌 때는 해상도 선택 후 적용할 때 함께 반영한다.
-/// - 프레임 제한: ‹ › 버튼(또는 값 버튼)으로 고르는 즉시 적용한다. (화면이 깨질 일이 없어서 확인하지 않는다)
+/// 게임 설정의 화면 섹션(해상도, 전체 화면, 수직 동기화, 프레임 제한). 값은 CGameSettings로 바로 적용한다.
+/// 사용 방법
+///  - GameSettingsPanel 프리팹 안에 있고 확인 창(UIConfirmDialog)을 연결한다. 다른 코드에서 부를 것은 없다.
 /// </summary>
 public class CDisplaySettingsSection : MonoBehaviour
 {
     #region 상수
+    // 화면 문구
     private const string UnlimitedText = "무제한";
     private const string VSyncText = "수직 동기화";
     private const string ApplyHintText = "  (눌러서 적용)";
     private const string ConfirmMessage = "변경한 화면 설정을 유지하시겠습니까?";
     private const string KeepText = "유지";
     private const string RevertText = "되돌리기";
-    private const float ConfirmSeconds = 10.0f;
+    private const float ConfirmSeconds = 10.0f;     // 확인 창이 자동으로 되돌리기까지 시간(초)
     #endregion
 
     #region 인스펙터
     [Header("해상도")]
     [SerializeField] private Button _previousResolutionButton;
     [SerializeField] private Button _nextResolutionButton;
-    [SerializeField] private Button _resolutionValueButton;
+    [SerializeField] private Button _resolutionValueButton;     // 누르면 고른 해상도를 적용한다
     [SerializeField] private TMP_Text _resolutionValue;
     [SerializeField] private Toggle _fullscreenToggle;
 
@@ -34,7 +40,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     [SerializeField] private Toggle _vSyncToggle;
     [SerializeField] private Button _previousFrameRateButton;
     [SerializeField] private Button _nextFrameRateButton;
-    [SerializeField] private Button _frameRateValueButton;
+    [SerializeField] private Button _frameRateValueButton;      // 누르면 다음 값으로 넘어간다
     [SerializeField] private TMP_Text _frameRateValue;
 
     [Header("확인 창")]
@@ -42,6 +48,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     #endregion
 
     #region 내부 변수
+    // 이 모니터에서 고를 수 있는 해상도 (재사용)
     private readonly List<Vector2Int> _resolutions = new List<Vector2Int>();
     private int _resolutionIndex;       // ‹ ›로 고르고 있는 해상도
     private int _appliedIndex;          // 지금 적용된 해상도
@@ -50,7 +57,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     // 확인 창에서 되돌릴 때 쓸 이전 값
     private Vector2Int _previousResolution;
     private bool _previousFullscreen;
-    private int _frameRateIndex;
+    private int _frameRateIndex;        // CGameSettings.FrameRates 배열에서 지금 고른 번호
     #endregion
 
     #region 이벤트 함수
@@ -69,6 +76,7 @@ public class CDisplaySettingsSection : MonoBehaviour
         #endregion
 
         #region BindEvents
+        // 자식 UI라 한 번만 등록
         _previousResolutionButton.onClick.AddListener(OnPreviousResolutionClicked);
         _nextResolutionButton.onClick.AddListener(OnNextResolutionClicked);
         _resolutionValueButton.onClick.AddListener(ApplyResolution);
@@ -82,18 +90,20 @@ public class CDisplaySettingsSection : MonoBehaviour
 
     private void OnEnable()
     {
+        // 보일 때마다 저장값으로 다시 채움
         LoadValues();
     }
     #endregion
 
-    // 저장된 값을 읽어 UI에 채운다.
+    // 저장값을 UI에 채움
     private void LoadValues()
     {
         _pendingFullscreenOff = false;
+        // WithoutNotify: 변경 이벤트 없이 값만 (이벤트가 불리면 확인 창이 뜸)
         _fullscreenToggle.SetIsOnWithoutNotify(CGameSettings.Fullscreen);
         _vSyncToggle.SetIsOnWithoutNotify(CGameSettings.VSync);
 
-        // 저장해 둔 해상도부터 보여 준다 (목록에 없으면 넓이가 가장 가까운 것)
+        // 저장된 해상도부터 (목록에 없으면 넓이가 가장 가까운 것)
         CGameSettings.GetResolutions(_resolutions);
         _resolutionIndex = _resolutions.IndexOf(CGameSettings.CurrentResolution);
 
@@ -102,17 +112,22 @@ public class CDisplaySettingsSection : MonoBehaviour
             _resolutionIndex = CGameSettings.FindNearestResolution(_resolutions, CGameSettings.CurrentResolution);
         }
 
+        // 처음엔 고른 것 = 적용된 것
         _appliedIndex = _resolutionIndex;
 
+        // 저장된 프레임의 배열 번호 (못 찾으면 0번째)
         _frameRateIndex = Mathf.Max(0, Array.IndexOf(CGameSettings.FrameRates, CGameSettings.TargetFrameRate));
 
         RefreshResolutionRow();
         RefreshFrameRateRow();
     }
 
+    /// <summary>
+    /// 전체 화면 토글 변경
+    /// </summary>
     private void OnFullscreenChanged(bool isOn)
     {
-        // 전체 화면 해제는 즉시 반영하지 않고, 해상도를 고른 뒤 적용할 때 함께 반영한다.
+        // 전체 화면 해제는 해상도를 고른 뒤 적용할 때 함께 반영 (창 크기를 고를 기회를 주려고)
         if (!isOn && CGameSettings.Fullscreen)
         {
             _pendingFullscreenOff = true;
@@ -120,6 +135,7 @@ public class CDisplaySettingsSection : MonoBehaviour
             return;
         }
 
+        // 전체 화면 켜기: 되돌릴 값을 기억하고 바로 적용 후 확인 창
         _pendingFullscreenOff = false;
         RememberDisplay();
         CGameSettings.SetFullscreen(isOn);
@@ -127,12 +143,16 @@ public class CDisplaySettingsSection : MonoBehaviour
         OpenConfirm();
     }
 
+    /// <summary>
+    /// 수직 동기화 토글 변경. 바로 적용하고 프레임 줄 갱신
+    /// </summary>
     private void OnVSyncChanged(bool isOn)
     {
         CGameSettings.SetVSync(isOn);
         RefreshFrameRateRow();
     }
 
+    // 버튼 등록용 (방향 -1 / +1)
     private void OnPreviousResolutionClicked()
     {
         SelectResolution(-1);
@@ -153,7 +173,7 @@ public class CDisplaySettingsSection : MonoBehaviour
         SelectFrameRate(1);
     }
 
-    // 목록에서 앞뒤로 옮겨 고르기만 한다. (적용은 값 버튼) 끝에서 넘기면 처음으로 돌아간다.
+    // 앞뒤로 순환하며 고르기만 함 (적용은 값 버튼)
     private void SelectResolution(int direction)
     {
         if (_resolutions.Count == 0)
@@ -165,15 +185,17 @@ public class CDisplaySettingsSection : MonoBehaviour
         RefreshResolutionRow();
     }
 
-    // 고른 해상도를 적용하고 유지할지 묻는다.
+    // 고른 해상도를 적용하고 유지할지 물음
     private void ApplyResolution()
     {
+        // 바뀐 게 없으면 무시
         bool hasResolutionChange = _resolutions.Count > 0 && _resolutionIndex != _appliedIndex;
         if (!hasResolutionChange && !_pendingFullscreenOff)
         {
             return;
         }
 
+        // 되돌리기용으로 지금 값 기억
         RememberDisplay();
 
         if (_pendingFullscreenOff)
@@ -192,27 +214,33 @@ public class CDisplaySettingsSection : MonoBehaviour
         OpenConfirm();
     }
 
+    /// <summary>
+    /// 되돌릴 때 쓸 지금 해상도와 전체 화면 여부를 기억한다.
+    /// </summary>
     private void RememberDisplay()
     {
         _previousResolution = CGameSettings.CurrentResolution;
         _previousFullscreen = CGameSettings.Fullscreen;
     }
 
+    /// <summary>
+    /// "유지 / 되돌리기" 확인 창을 연다. 시간이 끝나면 되돌린다. (화면이 깨져 버튼을 못 누르는 경우 대비)
+    /// </summary>
     private void OpenConfirm()
     {
-        // 시간이 끝나면 되돌린다. (화면이 깨져서 버튼을 누를 수 없는 경우를 대비)
         _confirmDialog.Open(ConfirmMessage, KeepText, RevertText, null, RevertDisplay, ConfirmSeconds, false);
     }
 
-    // 확인 창에서 유지하지 않으면 이전 해상도와 화면 모드로 되돌린다.
+    // 이전 해상도와 화면 모드로 되돌림
     private void RevertDisplay()
     {
         _pendingFullscreenOff = false;
         CGameSettings.SetResolution(_previousResolution);
         CGameSettings.SetFullscreen(_previousFullscreen);
+        // 패널이 닫혀 있을 수 있어 바로 저장
         CGameSettings.Save();
 
-        // 섹션이 꺼지는 중(일시정지를 닫는 등)이면 UI는 다음에 켜질 때 다시 채워진다.
+        // 꺼지는 중이면 UI는 다음에 켜질 때 채움
         if (!isActiveAndEnabled)
         {
             return;
@@ -221,6 +249,9 @@ public class CDisplaySettingsSection : MonoBehaviour
         LoadValues();
     }
 
+    /// <summary>
+    /// 프레임 제한을 앞뒤로 옮겨 고르고 바로 적용한다.
+    /// </summary>
     private void SelectFrameRate(int direction)
     {
         int count = CGameSettings.FrameRates.Length;
@@ -229,9 +260,10 @@ public class CDisplaySettingsSection : MonoBehaviour
         RefreshFrameRateRow();
     }
 
-    // 해상도 줄 전체(값 글자, 버튼 잠금)를 갱신한다. 전체 화면은 모니터 해상도를 쓰므로 고르는 버튼을 막는다.
+    // 해상도 줄 갱신. 전체 화면이면 모니터 해상도를 쓰므로 고르기 버튼을 막음
     private void RefreshResolutionRow()
     {
+        // 해제 대기 중이면 창 모드로 봄
         bool isEffectiveFullscreen = CGameSettings.Fullscreen && !_pendingFullscreenOff;
 
         _previousResolutionButton.interactable = !isEffectiveFullscreen;
@@ -246,7 +278,7 @@ public class CDisplaySettingsSection : MonoBehaviour
         {
             _resolutionValue.text = FormatResolution(_resolutions[_resolutionIndex]);
 
-            // 고르기만 하고 아직 적용하지 않았으면 안내 문구를 붙인다.
+            // 적용 전이면 안내 문구
             if (_resolutionIndex != _appliedIndex || _pendingFullscreenOff)
             {
                 _resolutionValue.text += ApplyHintText;
@@ -254,7 +286,7 @@ public class CDisplaySettingsSection : MonoBehaviour
         }
     }
 
-    // 프레임 줄 전체를 갱신한다. 수직 동기화가 켜져 있으면 프레임 제한이 적용되지 않으므로 고르는 버튼을 막는다.
+    // 프레임 줄 갱신. 수직 동기화가 켜져 있으면 프레임 제한을 막음
     private void RefreshFrameRateRow()
     {
         bool isVSync = CGameSettings.VSync;
@@ -273,6 +305,9 @@ public class CDisplaySettingsSection : MonoBehaviour
         _frameRateValue.text = frameRate == CGameSettings.UnlimitedFrameRate ? UnlimitedText : frameRate + " FPS";
     }
 
+    /// <summary>
+    /// 해상도를 "1920 × 1080" 형태로
+    /// </summary>
     private static string FormatResolution(Vector2Int resolution)
     {
         return resolution.x + " × " + resolution.y;

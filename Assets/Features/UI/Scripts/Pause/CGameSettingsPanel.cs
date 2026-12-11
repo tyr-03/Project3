@@ -1,12 +1,22 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
+#region 상세 설명
+/*
+[패널 안의 두 화면]
+분류 화면(_categoryRoot) : 오디오 / 화면 / 조작 설정 버튼이 있는 첫 화면.
+섹션 화면(_sectionScroll): 고른 분류의 실제 설정 항목들. 스크롤 안에 오디오·화면 섹션이 있고 하나만 켠다.
+둘 중 하나만 켜지며, 뒤로가기는 "섹션 → 분류 → 메뉴" 순서로 나간다.
+
+- 값 표시와 입력 처리는 각 섹션(CAudioSettingsSection, CDisplaySettingsSection)이 맡는다.
+*/
+#endregion
 /// <summary>
 /// 게임 설정 패널. 분류 화면(오디오 / 화면 / 조작 설정)과 섹션 화면을 오간다.
-/// 값 표시와 입력 처리는 각 섹션(CAudioSettingsSection, CDisplaySettingsSection)이 맡고,
-/// 조작 설정은 별도 패널이라 OnKeyBindingRequested로 알린다.
-/// TODO: 설정값 저장방식 논의 (현재 PlayerPrefs.Save();)
+/// 사용 방법
+///  - CombatPauseUI 프리팹 안에 있고 CPauseMenu가 Open() / Close() / Back()을 부른다. Back()은 패널 안에서 처리했으면 true.
+///  - 요청은 OnBackRequested(메뉴로) / OnCloseRequested(닫기) / OnKeyBindingRequested(조작 설정 열기)로 알린다.
 /// </summary>
 public class CGameSettingsPanel : MonoBehaviour
 {
@@ -48,6 +58,7 @@ public class CGameSettingsPanel : MonoBehaviour
         #endregion
 
         #region BindEvents
+        // 자식 버튼이라 한 번만 등록
         _backButton.onClick.AddListener(OnBackClicked);
         _closeButton.onClick.AddListener(OnCloseClicked);
         _audioButton.onClick.AddListener(OnAudioClicked);
@@ -58,25 +69,30 @@ public class CGameSettingsPanel : MonoBehaviour
 
     private void OnDisable()
     {
-        // 패널이 닫힐 때 바뀐 설정을 PlayerPrefs.Save();한다.
-        // TODO: 설정값 저장방식 논의
+        // 닫힐 때 한 번 디스크에 저장
         CGameSettings.Save();
     }
     #endregion
 
+    /// <summary>
+    /// 패널을 열고 항상 분류 화면부터 보여 준다.
+    /// </summary>
     public void Open()
     {
         gameObject.SetActive(true);
         ShowCategories();
     }
 
+    /// <summary>
+    /// 패널을 닫는다. (OnDisable에서 설정이 저장된다)
+    /// </summary>
     public void Close()
     {
         gameObject.SetActive(false);
     }
 
     /// <summary>
-    /// 섹션을 보고 있으면 분류 화면으로 돌아가고 true, 이미 분류 화면이면 false를 반환한다. (패널 밖으로 나갈 차례)
+    /// 섹션을 보고 있으면 분류 화면으로 돌아가고 true, 이미 분류 화면이면 false.
     /// </summary>
     public bool Back()
     {
@@ -89,6 +105,10 @@ public class CGameSettingsPanel : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// 화면의 뒤로가기 버튼. 패널 안에서 한 단계 돌아가고, 더 갈 곳이 없으면 메뉴에 알린다.
+    /// (키보드·패드 뒤로가기는 CPauseMenu가 Back()을 직접 부름)
+    /// </summary>
     private void OnBackClicked()
     {
         if (!Back())
@@ -117,12 +137,20 @@ public class CGameSettingsPanel : MonoBehaviour
         OnKeyBindingRequested?.Invoke();
     }
 
+    /// <summary>
+    /// 분류 화면을 보여 준다.
+    /// </summary>
     private void ShowCategories()
     {
+        // 지금 화면을 먼저 꺼야 새 화면의 CSelectOnEnable이 선택을 가져감
         _sectionScroll.SetActive(false);
         _categoryRoot.SetActive(true);
     }
 
+    /// <summary>
+    /// 섹션 하나만 켜서 보여 준다.
+    /// </summary>
+    /// <param name="section">보여 줄 섹션 (_audioSection 또는 _displaySection)</param>
     private void ShowSection(GameObject section)
     {
         _categoryRoot.SetActive(false);

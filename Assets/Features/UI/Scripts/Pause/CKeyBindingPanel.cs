@@ -5,23 +5,44 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+#region 상세 설명
+/*
+[역할 나눔]
+- CKeyBindingSettings : 저장·불러오기·중복 검사 같은 "규칙" (static)
+- CKeyRebinder        : 키 하나를 실제로 바꾸는 "작업"
+- CKeyBindingRow      : 목록 한 줄의 "모양"
+- CKeyBindingPanel(이 클래스) : 위 셋을 묶어 화면을 만들고, 결과 문구를 보여 주는 "조립자"
+
+- 패널이 꺼질 때 진행 중인 변경을 취소하고 변경값을 저장한다.
+- "기본값 복원"은 확인 창에서 한 번 더 확인한 뒤 지금 탭(키보드·마우스 / 게임패드)만 되돌린다.
+- 키는 아이콘(CInputPromptIcon)으로 보여 주고, 취소 키 안내는 CInputPromptLabel("{Menu/Back} 취소")이 맡는다.
+*/
+#endregion
 /// <summary>
 /// 키 설정 화면. 한 줄에 주 조작키와 보조 조작키를 보여 주고, 버튼을 누르면 새 입력으로 바꾼다.
-/// - 보여 줄 항목은 인스펙터의 _items 목록에서 정한다.
-/// - 실제 키 변경은 CKeyRebinder가 맡고, 이 클래스는 목록 표시와 결과 문구만 담당한다.
-/// - 패널이 꺼질 때 진행 중인 변경을 취소하고 변경값을 저장한다.
-/// - 키는 아이콘(CInputPromptIcon)으로 보여 주고, 취소 키 안내는 CInputPromptLabel("{Menu/Back} 취소")이 맡는다.
+/// 사용 방법
+///  - CombatPauseUI 프리팹 안에 있고 CPauseMenu가 Open() / Close()를 부른다. 뒤로가기는 OnBackRequested로 알린다.
+///  - 보여 줄 항목은 인스펙터의 _items 목록에서 정한다. 바뀐 키는 CKeyBindingSettings가 저장한다.
 /// </summary>
 public class CKeyBindingPanel : MonoBehaviour
 {
+    #region 상수
+    // 확인 창 문구 (\n 줄바꿈)
+    private const string RestoreKeyboardMessage = "키보드·마우스 입력을 모두\n기본값으로 되돌리시겠습니까?";
+    private const string RestoreGamepadMessage = "게임패드 입력을 모두\n기본값으로 되돌리시겠습니까?";
+    private const string RestoreText = "되돌리기";
+    private const string CancelText = "취소";
+    #endregion
+
     #region 인스펙터
     [Header("입력")]
     [SerializeField] private InputActionAsset _inputActions;
+    // 인스펙터 순서대로 줄이 만들어짐
     [SerializeField] private List<CKeyBindingItem> _items = new List<CKeyBindingItem>();
 
     [Header("텍스트")]
-    [SerializeField] private TMP_Text _hintLabel;
-    [SerializeField] private TMP_Text _statusLabel;
+    [SerializeField] private TMP_Text _hintLabel;       // 위쪽 사용법 안내
+    [SerializeField] private TMP_Text _statusLabel;     // 아래쪽 결과 문구 (변경했습니다 등)
     [SerializeField] private CInputPromptLabel _cancelPrompt;
 
     [Header("버튼")]
@@ -35,14 +56,17 @@ public class CKeyBindingPanel : MonoBehaviour
     [SerializeField] private GameObject _gamepadTabMark;
 
     [Header("목록")]
-    [SerializeField] private RectTransform _rowsContent;
+    [SerializeField] private RectTransform _rowsContent;    // 줄들이 들어갈 부모 (스크롤 Content)
     [SerializeField] private CKeyBindingRow _rowPrefab;
+
+    [Header("확인 창")]
+    [SerializeField] private CConfirmDialog _confirmDialog;
     #endregion
 
     #region 내부 변수
     private readonly CKeyRebinder _rebinder = new CKeyRebinder();
-    private readonly List<CKeyBindingRow> _rows = new List<CKeyBindingRow>();
-    private string _group = CKeyBindingSettings.KeyboardGroup;
+    private readonly List<CKeyBindingRow> _rows = new List<CKeyBindingRow>();   // 만들어 둔 줄들 (재사용)
+    private string _group = CKeyBindingSettings.KeyboardGroup;                    // 지금 보고 있는 탭
     #endregion
 
     #region 이벤트
@@ -55,7 +79,8 @@ public class CKeyBindingPanel : MonoBehaviour
         #region NullCheck
         if (_inputActions == null || _hintLabel == null || _statusLabel == null || _cancelPrompt == null || _backButton == null
             || _keyboardTabButton == null || _gamepadTabButton == null || _restoreButton == null
-            || _keyboardTabMark == null || _gamepadTabMark == null || _rowsContent == null || _rowPrefab == null)
+            || _keyboardTabMark == null || _gamepadTabMark == null || _rowsContent == null || _rowPrefab == null
+            || _confirmDialog == null)
         {
             Debug.LogError("[CKeyBindingPanel] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -68,19 +93,21 @@ public class CKeyBindingPanel : MonoBehaviour
         _keyboardTabButton.onClick.AddListener(OnKeyboardTabClicked);
         _gamepadTabButton.onClick.AddListener(OnGamepadTabClicked);
         _restoreButton.onClick.AddListener(OnRestoreClicked);
+        // 패널이 만든 객체라 한 번만 구독
         _rebinder.OnFinished += OnRebindFinished;
         #endregion
     }
 
     private void OnEnable()
     {
+        // 열 때마다 결과 문구를 지우고 마지막 탭을 다시 그림
         _statusLabel.text = string.Empty;
         ShowGroup(_group);
     }
 
     private void OnDisable()
     {
-        // 진행 중인 변경을 먼저 취소해야 액션과 메뉴 입력이 다시 켜진다.
+        // 진행 중인 변경을 먼저 취소해야 액션과 메뉴 입력이 다시 켜짐
         _rebinder.Cancel();
 
         CKeyBindingSettings.Save(_inputActions);
@@ -92,6 +119,7 @@ public class CKeyBindingPanel : MonoBehaviour
         gameObject.SetActive(true);
     }
 
+    /// <summary>패널을 닫는다. (OnDisable에서 저장)</summary>
     public void Close()
     {
         gameObject.SetActive(false);
@@ -112,19 +140,35 @@ public class CKeyBindingPanel : MonoBehaviour
         ShowGroup(CKeyBindingSettings.GamepadGroup);
     }
 
+    /// <summary>
+    /// 기본값 복원 버튼. 확인 창을 먼저 띄운다.
+    /// </summary>
     private void OnRestoreClicked()
     {
+        // 새 입력을 기다리는 중에는 무시
         if (_rebinder.IsRunning)
         {
             return;
         }
 
+        bool isGamepad = _group == CKeyBindingSettings.GamepadGroup;
+        string message = isGamepad ? RestoreGamepadMessage : RestoreKeyboardMessage;
+
+        // 처음 선택은 취소 쪽 (실수 방지)
+        _confirmDialog.Open(message, RestoreText, CancelText, RestoreDefaults, null);
+    }
+
+    /// <summary>
+    /// 지금 탭의 키를 모두 기본값으로 되돌리고 목록을 다시 그린다.
+    /// </summary>
+    private void RestoreDefaults()
+    {
         CKeyBindingSettings.ResetGroup(_inputActions, _group);
         RefreshRows();
         _statusLabel.text = "기본 입력으로 되돌렸습니다.";
     }
 
-    // 장치 그룹(키보드·마우스 / 게임패드) 탭을 바꾼다.
+    // 장치 그룹 탭 변경
     private void ShowGroup(string group)
     {
         if (_rebinder.IsRunning)
@@ -134,22 +178,23 @@ public class CKeyBindingPanel : MonoBehaviour
 
         _group = group;
 
+        // 선택된 탭만 표시
         bool isGamepad = group == CKeyBindingSettings.GamepadGroup;
         _keyboardTabMark.SetActive(!isGamepad);
         _gamepadTabMark.SetActive(isGamepad);
 
-        // 키를 바꾸는 동안 취소 키는 탭의 장치 그룹을 따르므로 안내 아이콘도 탭에 맞춘다.
+        // 키 변경 중 취소 키는 탭의 장치를 따르므로 안내 아이콘도 맞춤
         _cancelPrompt.SetGroup(group);
 
         RefreshRows();
     }
 
-    // 목록을 다시 채운다. 취소 키 아이콘은 키가 바뀌면 CInputPromptLabel이 스스로 갱신한다.
+    // 목록을 다시 채움
     private void RefreshRows()
     {
         _hintLabel.text = "왼쪽은 주 조작키, 오른쪽은 보조 조작키입니다. 버튼을 누른 뒤 새 입력을 눌러 주세요.";
 
-        // 줄은 처음 한 번만 만들고 다시 사용한다.
+        // 줄은 처음 한 번만 만들고 재사용 (새로 만들면 선택이 사라짐)
         while (_rows.Count < _items.Count)
         {
             _rows.Add(Instantiate(_rowPrefab, _rowsContent));
@@ -161,12 +206,16 @@ public class CKeyBindingPanel : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 항목 하나의 액션과 지금 탭의 바인딩 번호를 찾아 줄에 채운다.
+    /// </summary>
     private void SetupRow(CKeyBindingRow row, CKeyBindingItem item)
     {
         InputAction action = _inputActions.FindAction(item.ActionName);
+        // [0] = 주 조작키, [1] = 보조 조작키
         List<int> indexes = CKeyBindingSettings.FindBindingIndexes(action, item.PartName, _group);
 
-        // 키가 없는 칸은 -1로 넘긴다. (아이콘 자리를 비워 둔다)
+        // 키가 없는 칸은 -1
         int mainIndex = -1;
         int subIndex = -1;
         Action onMainClick = null;
@@ -184,10 +233,14 @@ public class CKeyBindingPanel : MonoBehaviour
             onSubClick = () => StartRebind(action, subIndex);
         }
 
+        // Hierarchy에서 알아보기 쉽게 이름 변경
         row.name = item.Title;
         row.Setup(item.Title, action, mainIndex, subIndex, onMainClick, onSubClick);
     }
 
+    /// <summary>
+    /// 키 바꾸기를 시작한다. (줄의 버튼 클릭)
+    /// </summary>
     private void StartRebind(InputAction action, int bindingIndex)
     {
         if (_rebinder.IsRunning)
@@ -199,6 +252,9 @@ public class CKeyBindingPanel : MonoBehaviour
         _rebinder.Begin(_inputActions, action, bindingIndex, _group);
     }
 
+    /// <summary>
+    /// 키 바꾸기가 끝나면 결과 문구를 보여 주고 목록을 다시 그린다. (CKeyRebinder.OnFinished)
+    /// </summary>
     private void OnRebindFinished(ERebindResult result)
     {
         switch (result)
