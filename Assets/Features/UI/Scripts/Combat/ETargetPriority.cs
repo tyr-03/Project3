@@ -1,0 +1,15 @@
+#region 상세 설명
+/*
+TODO: 전투 쪽에서도 쓰게 되면 위치(Shared 등)를 전투 담당과 정해 옮긴다.
+*/
+#endregion
+/// <summary>
+/// 대상 우선순위. 플레이어와 동료가 어떤 적을 먼저 노릴지 (CTargetPriorityPanel에서 고름)
+/// </summary>
+public enum ETargetPriority
+{
+    Close,   // 가까운 적
+    Far,     // 먼 적
+    Strong,  // 강한 적 (체력이 많은 적)
+    Weak     // 약한 적 (체력이 적은 적)
+}
