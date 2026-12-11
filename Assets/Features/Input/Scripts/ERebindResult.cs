@@ -1,5 +1,5 @@
-﻿/// <summary>
-/// 키 변경(리바인딩) 결과
+/// <summary>
+/// 키 변경(리바인딩) 결과. CKeyRebinder.OnFinished로 전달
 /// </summary>
 public enum ERebindResult
 {

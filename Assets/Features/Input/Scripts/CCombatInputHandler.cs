@@ -1,37 +1,67 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+#region 상세 설명
+/*
+[CCombatInputHandler의 역할]
+"어떤 키가 눌렸는가"는 Input System이 알고, "눌렸을 때 무엇을 할까"는 HUD(관찰자)가 안다.
+이 클래스는 그 둘 사이의 다리역할, 키 입력을 받아 C# event로 바꿔 알려 주기만 하고,
+실제 동작(배속 바꾸기, 창 열기 등)은 이벤트를 구독한 쪽이 한다.
+이렇게 나누면 키를 바꾸거나 패드를 추가해도 HUD 코드는 고칠 필요가 없다.
+따라서 CCombatInputHandler는 키 입력이라는 상태 변화를 감지하고, 등록된 구독자들에게 알림(Invoke)을 보낸다.
+
+- Auto(Tab, Y) / Speed(Shift, X) / Target(Q, Select) / NextFloor(E, 오른쪽 스틱 누르기, Hold 1.2초) / Skill1~4(1~4, LB/RB/LT/RT)
+  길게 누르기(Hold)는 액션의 Interactions에서 정한다.
+- 막고 있는 곳이 하나라도 있으면 꺼져 있고, 모두 풀어야 다시 켜진다. (지금 막는 곳: CPauseMenu, 승리·패배 창)
+- CombatUI 프리팹의 자식(CombatInputHandler)에 두어 전투 씬에서만 살아 있다. 씬을 나가면 Combat 입력도 함께 꺼진다.
+
+구독하는 곳 (버튼을 눌렀을 때와 같은 함수를 부른다)
+- OnAuto, OnSpeed : CCombatControlBar
+- OnTarget        : CTargetPriorityPanel
+- OnNextFloor     : CNextFloorPanel (게이지는 NextFloorHoldProgress)
+- OnNextFloorHoldStarted / OnNextFloorHoldCanceled : 아직 구독하는 곳 없음 (누르기 시작·중간에 뗐을 때 소리나 연출용)
+- OnSkill         : CSkillSlotBar → CSkillSlotController.RequestCast. 빈 슬롯 키는 CSkillSlotBar가 무시한다.
+*/
+#endregion
 /// <summary>
-/// 전투 화면 입력을 이벤트로 전달한다. (Combat 맵)
-/// - Auto      : 스킬 자동 사용 켜기/끄기 (Tab, Y)
-/// - Speed     : 배속 x1 / x2 전환 (Shift, X)
-/// - Target    : 대상 설정 창 열기/닫기 (Q, Select)
-/// - NextFloor : 반복 중 다음 층 도전 (E, 오른쪽 스틱 누르기) — 길게 누르기(Hold 0.8초)는 액션의 Interactions에서 정한다.
-/// - Skill1~4  : 스킬 슬롯 사용 (1~4, LB/RB/LT/RT)
-/// 일시정지 메뉴가 열려 있는 동안에는 CPauseMenu가 SetInputEnabled(false)로 꺼 둔다.
-/// TODO: 전투 HUD를 만들 때 각 이벤트를 구독해 버튼과 같은 동작을 하도록 연결한다. (스킬은 CSkillSystem.TryCastSlot 참고)
+/// 전투 키 입력(Combat 맵)을 C# 이벤트로 알리는 용도
+/// 사용 방법
+///  - 어디서든 CCombatInputHandler.Instance로 접근해 OnAuto / OnSpeed / OnTarget / OnNextFloor / OnSkill(번호)를 구독한다.
+///  - 창이 떠 있는 동안 입력을 막으려면 AddInputBlock(this), 닫을 때 RemoveInputBlock(this)를 부른다.
 /// </summary>
 public class CCombatInputHandler : MonoBehaviour
 {
     #region 싱글톤
+    // 값은 Awake에서 넣고, 파괴될 때 OnDestroy에서 비운다.
     public static CCombatInputHandler Instance { get; private set; }
     #endregion
 
     #region 인스펙터
+    // InputActionReference: 인스펙터에서 참조로 연결
     [SerializeField] private InputActionReference _autoAction;
     [SerializeField] private InputActionReference _speedAction;
     [SerializeField] private InputActionReference _targetAction;
     [SerializeField] private InputActionReference _nextFloorAction;
 
+    // 스킬 4개는 같은 방식으로 처리하므로 배열로 묶는다.
+    // 도중에 변경되지 않음 (차후 전투 기획 변경 시 확인)
     [Tooltip("스킬 1 ~ 4 순서대로 연결")]
     [SerializeField] private InputActionReference[] _skillActions;
     #endregion
 
+    #region 내부 변수
+    // 지금 전투 입력을 막고 있는 목록
+    private readonly List<MonoBehaviour> _blockers = new List<MonoBehaviour>();
+    private bool _isNextFloorDone;
+    #endregion
+
     #region 프로퍼티
-    /// <summary>
-    /// 다음 층 도전 키를 누르고 있는 정도 (0 ~ 1). 길게 누르기 게이지 표시에 쓴다.
-    /// </summary>
+    // 전투 입력을 막는 요소 체크
+    public bool IsBlocked => _blockers.Count > 0;
+
+    // Hold 같은 상호작용 진행(0~1) 파악
     public float NextFloorHoldProgress => _nextFloorAction.action.GetTimeoutCompletionPercentage();
     #endregion
 
@@ -40,16 +70,15 @@ public class CCombatInputHandler : MonoBehaviour
     public event Action OnSpeed;
     public event Action OnTarget;
     public event Action OnNextFloor;
-
-    /// <summary>
-    /// 눌린 스킬 슬롯 번호 (0 ~ 3)
-    /// </summary>
+    public event Action OnNextFloorHoldStarted;
+    public event Action OnNextFloorHoldCanceled;
     public event Action<int> OnSkill;
     #endregion
 
     #region 이벤트 함수
     private void Awake()
     {
+        // 싱글톤
         if (Instance != null && Instance != this)
         {
             enabled = false;
@@ -60,6 +89,8 @@ public class CCombatInputHandler : MonoBehaviour
         Instance = this;
 
         #region NullCheck
+        // 인스펙터 연결이 하나라도 빠지면 OnEnable에서 NullReferenceException이 나므로 미리 확인한다.
+        // Array.IndexOf(_skillActions, null) >= 0 : 배열 안에 비어 있는 칸이 하나라도 있으면 true.
         if (_autoAction == null || _speedAction == null || _targetAction == null || _nextFloorAction == null
             || _skillActions == null || _skillActions.Length == 0 || Array.IndexOf(_skillActions, null) >= 0)
         {
@@ -72,17 +103,23 @@ public class CCombatInputHandler : MonoBehaviour
 
     private void OnEnable()
     {
+        // performed: 키 입력이 완성된 순간
         _autoAction.action.performed += OnAutoPerformed;
         _speedAction.action.performed += OnSpeedPerformed;
         _targetAction.action.performed += OnTargetPerformed;
         _nextFloorAction.action.performed += OnNextFloorPerformed;
+        // started: 누르기 시작한 순간, canceled: 끝나기 전에 입력이 꺼진 순간
+        _nextFloorAction.action.started += OnNextFloorStarted;
+        _nextFloorAction.action.canceled += OnNextFloorCanceled;
 
+        // 스킬 4개는 같은 함수 하나에 등록하고, 함수 안에서 어떤 액션인지 구분
         for (int i = 0; i < _skillActions.Length; i++)
         {
             _skillActions[i].action.performed += OnSkillPerformed;
         }
 
-        SetInputEnabled(true);
+        // 방해받지 않을 시 Combat 입력을 구독
+        SetActionsEnabled(!IsBlocked);
     }
 
     private void OnDisable()
@@ -91,13 +128,16 @@ public class CCombatInputHandler : MonoBehaviour
         _speedAction.action.performed -= OnSpeedPerformed;
         _targetAction.action.performed -= OnTargetPerformed;
         _nextFloorAction.action.performed -= OnNextFloorPerformed;
+        _nextFloorAction.action.started -= OnNextFloorStarted;
+        _nextFloorAction.action.canceled -= OnNextFloorCanceled;
 
         for (int i = 0; i < _skillActions.Length; i++)
         {
             _skillActions[i].action.performed -= OnSkillPerformed;
         }
 
-        SetInputEnabled(false);
+        // 전투 씬을 나갈 시 Combat 키도 해제
+        SetActionsEnabled(false);
     }
 
     private void OnDestroy()
@@ -110,9 +150,46 @@ public class CCombatInputHandler : MonoBehaviour
     #endregion
 
     /// <summary>
-    /// 전투 입력을 켜거나 끈다. 메뉴가 열려 있을 때 끄면 Tab, Q 같은 키가 메뉴 조작과 겹치지 않는다.
+    /// 전투 입력을 막는다.
+    /// 막은 쪽은 창이 닫힐 때 반드시 RemoveInputBlock으로 풀어 준다.
     /// </summary>
-    public void SetInputEnabled(bool isEnabled)
+    /// <param name="blocker">막는 쪽 (보통 this)</param>
+    public void AddInputBlock(MonoBehaviour blocker)
+    {
+        // 같은 곳이 두 번 막아도 한 번만 기록한다. (풀 때 한 번이면 풀리도록)
+        if (blocker == null || _blockers.Contains(blocker))
+        {
+            return;
+        }
+
+        _blockers.Add(blocker);
+        RefreshInput();
+    }
+
+    /// <summary>
+    /// AddInputBlock으로 막은 것을 푼다. 막고 있는 곳이 모두 풀리면 전투 입력이 다시 켜진다.
+    /// </summary>
+    /// <param name="blocker">막았던 쪽 (보통 this)</param>
+    public void RemoveInputBlock(MonoBehaviour blocker)
+    {
+        // Remove는 목록에 있으면 지우고 true, 없으면 아무것도 하지 않고 false를 돌려준다.
+        if (_blockers.Remove(blocker))
+        {
+            RefreshInput();
+        }
+    }
+
+    // 막고 있는 곳이 없고 이 컴포넌트가 켜져 있을 때만 액션을 켠다.
+    private void RefreshInput()
+    {
+        SetActionsEnabled(isActiveAndEnabled && !IsBlocked);
+    }
+
+    /// <summary>
+    /// 전투 액션을 모두 켜거나 끈다. 밖에서는 AddInputBlock / RemoveInputBlock을 쓴다.
+    /// </summary>
+    /// <param name="isEnabled">true면 켜기, false면 끄기</param>
+    private void SetActionsEnabled(bool isEnabled)
     {
         SetActionEnabled(_autoAction, isEnabled);
         SetActionEnabled(_speedAction, isEnabled);
@@ -125,6 +202,9 @@ public class CCombatInputHandler : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 액션 하나를 켜거나 끈다.
+    /// </summary>
     private void SetActionEnabled(InputActionReference reference, bool isEnabled)
     {
         if (isEnabled)
@@ -152,13 +232,36 @@ public class CCombatInputHandler : MonoBehaviour
         OnTarget?.Invoke();
     }
 
+    private void OnNextFloorStarted(InputAction.CallbackContext context)
+    {
+        _isNextFloorDone = false;
+        OnNextFloorHoldStarted?.Invoke();
+    }
+
     private void OnNextFloorPerformed(InputAction.CallbackContext context)
     {
+        _isNextFloorDone = true;
         OnNextFloor?.Invoke();
     }
 
+    private void OnNextFloorCanceled(InputAction.CallbackContext context)
+    {
+        // 끝까지 누른 뒤 손을 뗀 경우는 취소가 아니므로 알리지 않는다.
+        if (_isNextFloorDone)
+        {
+            _isNextFloorDone = false;
+            return;
+        }
+
+        OnNextFloorHoldCanceled?.Invoke();
+    }
+
+    /// <summary>
+    /// 스킬 키 4개가 공통으로 쓰는 콜백. 눌린 액션이 배열의 몇 번째인지 찾아 그 번호를 알린다.
+    /// </summary>
     private void OnSkillPerformed(InputAction.CallbackContext context)
     {
+        // context.action은 지금 눌린 액션이다. 배열을 돌며 같은 액션을 찾으면 그 인덱스가 슬롯 번호.
         for (int i = 0; i < _skillActions.Length; i++)
         {
             if (context.action == _skillActions[i].action)
