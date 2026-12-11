@@ -3,22 +3,40 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+#region 상세 설명
+/*
+[화면 전환 구조]
+일시정지 메뉴 안에는 여러 패널(메뉴, 게임 설정, 키 설정, 전투 설정, 캠프 확인)이 있다.
+지금 어떤 화면인지는 _view(EPauseView) 하나로만 기억하고, 화면을 바꿀 때는 항상 ShowView()를 거친다.
+이렇게 한곳에서만 켜고 끄면 "두 패널이 동시에 켜지는" 실수가 생기지 않는다.
+패널들은 자기가 뒤로 가고 싶다는 사실만 이벤트(OnBackRequested 등)로 알리고,
+어디로 갈지는 이 메뉴가 정한다. 그래서 패널은 서로를 몰라도 된다.
+
+- 처음 선택할 버튼은 각 패널의 CSelectOnEnable이 정한다.
+- 확인 창(_confirmDialog)이 열려 있으면 뒤로가기는 창의 취소로 처리한다.
+- 열려 있는 동안 전투 키를 막는다. (CCombatInputHandler.AddInputBlock)
+*/
+#endregion
 /// <summary>
-/// 전투 중 일시정지 메뉴. 일시정지 상태와 어떤 패널을 보여 줄지(화면 전환)만 담당한다.
-/// - 각 패널은 자기 버튼과 값 처리를 맡고, 뒤로가기·닫기 같은 요청을 이벤트로 알린다.
-/// - 처음 선택할 버튼은 각 패널의 CSelectOnEnable이 정한다.
-/// - 확인 창(_confirmDialog)이 열려 있으면 뒤로가기는 창의 취소로 처리한다.
+/// 전투 중 일시정지 메뉴. 일시정지 상태와 어떤 패널을 보여 줄지(화면 전환)를 맡는다.
+/// 사용 방법
+///  - CombatPauseUI 프리팹에 있다. 어디서든 CPauseMenu.Instance로 접근하고 OpenPause() / ClosePause()로 열고 닫는다.
+///  - 일시정지 상태가 필요한 쪽은 IsPaused를 읽거나 OnPauseChanged(일시정지 여부)를 구독한다.
+///  - 캠프 복귀를 처리할 쪽은 OnCampReturnRequested를 구독한다. (구독자가 없으면 복귀 버튼이 막힌다)
 /// </summary>
 public class CPauseMenu : MonoBehaviour
 {
+    /// <summary>
+    /// 일시정지 메뉴에서 지금 보여 주는 화면
+    /// </summary>
     private enum EPauseView
     {
-        Closed,
-        Menu,
-        GameSettings,
-        KeyBinding,
-        CombatSettings,
-        CampConfirm
+        Closed,         // 메뉴가 닫혀 있음 (게임 진행 중)
+        Menu,           // 첫 메뉴 (계속하기, 설정 등)
+        GameSettings,   // 게임 설정 (오디오·화면)
+        KeyBinding,     // 키 설정
+        CombatSettings, // 전투 설정 (자동 진행)
+        CampConfirm     // 캠프 복귀 확인 창
     }
 
     #region 싱글톤
@@ -27,7 +45,7 @@ public class CPauseMenu : MonoBehaviour
 
     #region 인스펙터
     [Header("패널")]
-    [SerializeField] private GameObject _pauseOverlay;
+    [SerializeField] private GameObject _pauseOverlay;     // 메뉴 뒤를 어둡게 덮는 배경
     [SerializeField] private GameObject _menuPanel;
     [SerializeField] private CGameSettingsPanel _gameSettingsPanel;
     [SerializeField] private CKeyBindingPanel _keyBindingPanel;
@@ -45,9 +63,9 @@ public class CPauseMenu : MonoBehaviour
     #endregion
 
     #region 내부 변수
-    private EPauseView _view = EPauseView.Closed;
-    private bool _isPaused;
-    private bool _isStarted;
+    private EPauseView _view = EPauseView.Closed;   // 지금 보여 주는 화면
+    private bool _isPaused;                          // 일시정지 중인지
+    private bool _isStarted;                         // Start가 한 번 불렸는지 (입력 구독 시점 판단용)
     #endregion
 
     #region 프로퍼티
@@ -55,17 +73,17 @@ public class CPauseMenu : MonoBehaviour
     #endregion
 
     #region 이벤트
+    // 일시정지 상태가 바뀔 때 호출 (true = 멈춤). CPauseTimeScale, 승리·패배 창이 구독
     public event Action<bool> OnPauseChanged;
-
-    /// <summary>
-    /// TODO: 게임 진행 시스템이 이 이벤트를 구독하면 캠프 복귀가 동작한다. 구독자가 없으면 복귀 버튼을 막는다.
-    /// </summary>
+    // TODO: [요청 · 게임 진행 담당] 이 이벤트를 구독하면 캠프 복귀가 동작한다. 구독자가 없으면 복귀 버튼을 막는다.
+    //       예: CPauseMenu.Instance.OnCampReturnRequested += ReturnToCamp; / -= ReturnToCamp;
     public event Action OnCampReturnRequested;
     #endregion
 
     #region 이벤트 함수
     private void Awake()
     {
+        // 싱글톤
         if (Instance != null && Instance != this)
         {
             Debug.LogWarning("[PauseMenu] 일시정지 메뉴가 이미 있어 중복된 오브젝트를 제거합니다.", this);
@@ -77,6 +95,7 @@ public class CPauseMenu : MonoBehaviour
         Instance = this;
 
         #region NullCheck
+        // _pauseOpenButton은 없어도 되는 버튼이라 제외
         if (_pauseOverlay == null || _menuPanel == null || _gameSettingsPanel == null || _keyBindingPanel == null
             || _combatSettingsPanel == null || _campConfirmPanel == null || _confirmDialog == null || _pauseCloseButton == null || _resumeButton == null
             || _openGameSettingsButton == null || _openCombatSettingsButton == null || _openCampConfirmButton == null)
@@ -88,7 +107,7 @@ public class CPauseMenu : MonoBehaviour
         #endregion
 
         #region BindEvents
-        // 메뉴 버튼과 자식 패널은 이 메뉴와 수명이 같으므로 처음 한 번만 등록한다.
+        // 자식 버튼·패널이라 처음 한 번만 등록
         if (_pauseOpenButton != null)
         {
             _pauseOpenButton.onClick.AddListener(TogglePause);
@@ -100,6 +119,7 @@ public class CPauseMenu : MonoBehaviour
         _openCombatSettingsButton.onClick.AddListener(OnOpenCombatSettingsClicked);
         _openCampConfirmButton.onClick.AddListener(OnOpenCampConfirmClicked);
 
+        // 패널 요청을 어떤 화면 전환으로 처리할지 정함
         _gameSettingsPanel.OnBackRequested += ShowMenu;
         _gameSettingsPanel.OnCloseRequested += ClosePause;
         _gameSettingsPanel.OnKeyBindingRequested += ShowKeyBinding;
@@ -114,13 +134,14 @@ public class CPauseMenu : MonoBehaviour
 
     private void Start()
     {
+        // 처음 켜질 때는 OnEnable이 Start보다 먼저라 구독을 건너뛰므로 여기서 구독
         _isStarted = true;
         SubscribeInput();
     }
 
     private void OnEnable()
     {
-        // 입력 핸들러의 Awake보다 먼저 호출될 수 있으므로 Start 이후에만 구독한다.
+        // 입력 핸들러의 Awake 전일 수 있어 Start 이후에만 구독
         if (_isStarted)
         {
             SubscribeInput();
@@ -133,7 +154,7 @@ public class CPauseMenu : MonoBehaviour
     {
         UnsubscribeInput();
 
-        // 일시정지 중에 비활성화되면 일시정지를 풀어 게임이 멈춰 있지 않게 한다.
+        // 일시정지 중에 꺼지면 일시정지 해제
         ClosePause();
     }
 
@@ -146,6 +167,9 @@ public class CPauseMenu : MonoBehaviour
     }
     #endregion
 
+    /// <summary>
+    /// 일시정지하고 첫 메뉴를 연다. 이미 일시정지 중이면 아무것도 하지 않는다.
+    /// </summary>
     public void OpenPause()
     {
         if (_isPaused)
@@ -157,6 +181,9 @@ public class CPauseMenu : MonoBehaviour
         ShowView(EPauseView.Menu);
     }
 
+    /// <summary>
+    /// 모든 패널을 닫고 일시정지를 푼다. 일시정지 중이 아니면 아무것도 하지 않는다.
+    /// </summary>
     public void ClosePause()
     {
         if (!_isPaused)
@@ -166,7 +193,7 @@ public class CPauseMenu : MonoBehaviour
 
         ShowView(EPauseView.Closed);
 
-        // 선택을 먼저 비운다. 일시정지 해제 이벤트를 받은 쪽(예: 승리 확인 창)이 자기 버튼을 선택할 수 있게 한다.
+        // 해제 이벤트를 받은 쪽(승리 창 등)이 자기 버튼을 선택할 수 있게 선택을 먼저 비움
         if (EventSystem.current != null)
         {
             EventSystem.current.SetSelectedGameObject(null);
@@ -175,6 +202,9 @@ public class CPauseMenu : MonoBehaviour
         SetPaused(false);
     }
 
+    /// <summary>
+    /// 열려 있으면 닫고, 닫혀 있으면 연다. (일시정지 키·버튼)
+    /// </summary>
     private void TogglePause()
     {
         if (_isPaused)
@@ -197,6 +227,7 @@ public class CPauseMenu : MonoBehaviour
             return;
         }
 
+        // Start와 OnEnable 양쪽에서 불릴 수 있어 -= 후 +=
         input.OnPause -= TogglePause;
         input.OnPause += TogglePause;
         input.OnBack -= OnBackInput;
@@ -216,10 +247,10 @@ public class CPauseMenu : MonoBehaviour
         input.OnBack -= OnBackInput;
     }
 
-    // Back 입력은 메뉴 안에서만 뒤로가기로 쓴다. 메뉴가 닫혀 있으면 무시한다.
+    // 메뉴 안에서만 뒤로가기로 처리 (닫혀 있으면 어느 case에도 걸리지 않음)
     private void OnBackInput()
     {
-        // 확인 창이 열려 있으면 창을 먼저 취소한다.
+        // 확인 창이 열려 있으면 창을 먼저 취소
         if (_confirmDialog.IsOpen)
         {
             _confirmDialog.Cancel();
@@ -232,7 +263,7 @@ public class CPauseMenu : MonoBehaviour
                 ClosePause();
                 break;
             case EPauseView.GameSettings:
-                // 섹션을 보고 있으면 패널 안에서 분류 화면으로 돌아간다.
+                // 섹션을 보고 있으면 분류 화면으로, 이미 분류 화면(false)이면 메뉴로
                 if (!_gameSettingsPanel.Back())
                 {
                     ShowMenu();
@@ -248,6 +279,7 @@ public class CPauseMenu : MonoBehaviour
         }
     }
 
+    // 버튼·패널 이벤트 등록용 (매개변수 없는 함수가 필요해 ShowView를 감쌈)
     private void OnOpenGameSettingsClicked()
     {
         ShowGameSettings();
@@ -278,18 +310,21 @@ public class CPauseMenu : MonoBehaviour
         ShowView(EPauseView.KeyBinding);
     }
 
+    /// <summary>
+    /// 캠프 복귀 요청을 알리고 메뉴를 닫는다.
+    /// </summary>
     private void OnCampReturn()
     {
         OnCampReturnRequested?.Invoke();
         ClosePause();
     }
 
-    // 패널의 표시 여부는 여기서만 바꾼다. 일시정지 상태는 바꾸지 않는다.
-    // 선택이 자연스럽게 넘어가도록 지금 패널을 먼저 끄고 새 패널을 켠다.
+    // 패널 표시는 여기서만 바꾼다. 지금 패널을 먼저 끄고 새 패널을 켠다.
     private void ShowView(EPauseView view)
     {
         _view = view;
 
+        // 1. 새 화면이 아닌 패널은 모두 끔
         if (view != EPauseView.GameSettings)
         {
             _gameSettingsPanel.Close();
@@ -310,10 +345,11 @@ public class CPauseMenu : MonoBehaviour
             _campConfirmPanel.Close();
         }
 
-        // 캠프 확인 창은 메뉴 위에 뜨므로 메뉴를 함께 보여 준다.
+        // 캠프 확인 창은 메뉴 위에 뜨므로 메뉴도 표시
         _menuPanel.SetActive(view == EPauseView.Menu || view == EPauseView.CampConfirm);
         _pauseOverlay.SetActive(view != EPauseView.Closed);
 
+        // 2. 새 화면 패널 켬
         switch (view)
         {
             case EPauseView.GameSettings:
@@ -326,13 +362,18 @@ public class CPauseMenu : MonoBehaviour
                 _combatSettingsPanel.gameObject.SetActive(true);
                 break;
             case EPauseView.CampConfirm:
+                // 구독자가 있으면 캠프 복귀 가능
                 _campConfirmPanel.Open(OnCampReturnRequested != null);
                 break;
         }
     }
 
+    /// <summary>
+    /// 일시정지 상태를 바꾸고, 전투 입력을 막거나 풀고, 상태 변화를 알린다.
+    /// </summary>
     private void SetPaused(bool isPaused)
     {
+        // 같은 상태면 무시
         if (_isPaused == isPaused)
         {
             return;
@@ -340,12 +381,19 @@ public class CPauseMenu : MonoBehaviour
 
         _isPaused = isPaused;
 
-        // 메뉴가 열려 있는 동안에는 전투 입력(AUTO, 배속, 스킬 등)을 꺼서 메뉴 조작과 겹치지 않게 한다.
+        // 메뉴가 열려 있는 동안 전투 입력을 막음 (전투 씬이 아니면 핸들러가 없을 수 있음)
         var combatInput = CCombatInputHandler.Instance;
 
         if (combatInput != null)
         {
-            combatInput.SetInputEnabled(!isPaused);
+            if (isPaused)
+            {
+                combatInput.AddInputBlock(this);
+            }
+            else
+            {
+                combatInput.RemoveInputBlock(this);
+            }
         }
 
         OnPauseChanged?.Invoke(isPaused);
