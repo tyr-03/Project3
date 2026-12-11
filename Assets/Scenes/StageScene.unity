@@ -3605,11 +3605,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4186579872614711130, guid: 84412d5ac668e0d4cbd2d2167992e852, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.0000000037252903
+      value: -0.1
       objectReference: {fileID: 0}
     - target: {fileID: 4186579872614711130, guid: 84412d5ac668e0d4cbd2d2167992e852, type: 3}
       propertyPath: m_LocalPosition.z
       value: -0.000000074505806
+      objectReference: {fileID: 0}
+    - target: {fileID: 4772090138860661419, guid: 84412d5ac668e0d4cbd2d2167992e852, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.20400575
+      objectReference: {fileID: 0}
+    - target: {fileID: 4772090138860661419, guid: 84412d5ac668e0d4cbd2d2167992e852, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.000000029802322
       objectReference: {fileID: 0}
     - target: {fileID: 5670350773810270344, guid: 84412d5ac668e0d4cbd2d2167992e852, type: 3}
       propertyPath: m_BackGroundColor.a
@@ -3633,7 +3641,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7935966746904778487, guid: 84412d5ac668e0d4cbd2d2167992e852, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -0.2
       objectReference: {fileID: 0}
     - target: {fileID: 7935966746904778487, guid: 84412d5ac668e0d4cbd2d2167992e852, type: 3}
       propertyPath: m_LocalPosition.y
@@ -3641,7 +3649,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7935966746904778487, guid: 84412d5ac668e0d4cbd2d2167992e852, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.93
+      value: 0.3
       objectReference: {fileID: 0}
     - target: {fileID: 7935966746904778487, guid: 84412d5ac668e0d4cbd2d2167992e852, type: 3}
       propertyPath: m_LocalRotation.w
@@ -5976,10 +5984,10 @@ MonoBehaviour:
   _autoCaster: {fileID: 480190995}
   _defaultCompanionPrefab: {fileID: 2063146540610380518, guid: 81408edd6447eb94b8480bc60f0aa893, type: 3}
   _slotOffsets:
-  - {x: -0.8, y: 0.1, z: 1}
-  - {x: 0.8, y: 0.1, z: 1}
-  - {x: -1.4, y: -0.1, z: 0.8}
-  - {x: 1.4, y: -0.1, z: 0.8}
+  - {x: -0.8, y: 0.1, z: -0.7}
+  - {x: 0.8, y: 0.1, z: -0.7}
+  - {x: -1.4, y: -0.1, z: 1.5}
+  - {x: 1.4, y: -0.1, z: 1.5}
   _baseWeaponStat:
     MaxHp: 0
     HpRegen: 0
@@ -29645,7 +29653,7 @@ Transform:
   m_GameObject: {fileID: 1117209998}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5, y: 1, z: 0.06999999}
+  m_LocalPosition: {x: 5, y: 1, z: 0.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -30548,7 +30556,7 @@ Transform:
   m_GameObject: {fileID: 1275552126}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.1, y: 0.5, z: 1}
+  m_LocalPosition: {x: -1.2, y: 0.3799, z: 0.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -31297,10 +31305,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _stages:
+  - {fileID: 11400000, guid: 96708c96b1444d645957999471b64171, type: 2}
   - {fileID: 11400000, guid: 5068e1aad249f6f48b6ce12dcf2440a0, type: 2}
   - {fileID: 11400000, guid: 23212929b1995904c977a271bda915bc, type: 2}
   - {fileID: 11400000, guid: c9e310e249eb02b49863469ccb362536, type: 2}
-  - {fileID: 11400000, guid: 96708c96b1444d645957999471b64171, type: 2}
   _defaultFloorIndex: 1
   _autoStartOnStart: 1
   _player: {fileID: 1117210002}
