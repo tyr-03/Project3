@@ -2815,6 +2815,7 @@ GameObject:
   m_Component:
   - component: {fileID: 447486646}
   - component: {fileID: 447486645}
+  - component: {fileID: 447486647}
   m_Layer: 0
   m_Name: GameDatabase
   m_TagString: Untagged
@@ -2899,6 +2900,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &447486647
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447486644}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f5e2032ed483734d86c1d6404916768, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _playerStat: {fileID: 0}
+  _autoEquipWhenEmpty: 1
 --- !u!4 &448919707 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1030974173, guid: abc00000000010002031792335627469, type: 3}
@@ -31352,6 +31367,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _playerStat: {fileID: 1117210001}
   _playerShooter: {fileID: 1117209999}
+  _lockEquipmentDuringCombat: 0
 --- !u!1001 &1505120628
 PrefabInstance:
   m_ObjectHideFlags: 0
