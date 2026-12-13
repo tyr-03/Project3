@@ -6,7 +6,7 @@ using UnityEngine;
 public class CCurrencyControllerMain : MonoBehaviour
 { 
     [SerializeField] CCombatManager _combat;
-    [SerializeField] CSaveLoadControllerCurrency _save; 
+    [SerializeField] CSaveLoadControllerCurrencyMain _save; 
 
     private void Awake()
     {

@@ -2,14 +2,12 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CSaveLoadControllerParty : CSaveLoadController<CPartySaveData, CPartySaveStorage>
+public class CSaveLoadControllerParty : CSaveLoadController<CPartyManager, CPartySaveStorage>
 {
     [SerializeField] private CGachaManager _gacha;
 
-    protected override void Start()
-    { 
-        base.Start();
-        
+    private void Start()
+    {   
         InitData(_saveData, default, _saveData);
 
         if (_gacha == null)

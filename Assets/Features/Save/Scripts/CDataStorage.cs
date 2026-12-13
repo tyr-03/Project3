@@ -97,7 +97,7 @@ public class CInventorySaveData
 
 }
 [Serializable]
-public class CEquipmentSaveStorage : CDataStorage<CEquipmentSaveData, CEquipmentSaveStorage>
+public class CEquipmentSaveStorage : CDataStorage<CEquipmentManager, CEquipmentSaveStorage>
 {
     [SerializeField] CEquipmentSaveData _equipmentData;
 
@@ -193,7 +193,7 @@ public class CCurrencySaveData : CDataStorage<CCurrencyManager, CCurrencySaveDat
 }
 
 [Serializable]
-public class CPartySaveStorage : CDataStorage<CPartySaveData, CPartySaveStorage>
+public class CPartySaveStorage : CDataStorage<CPartyManager, CPartySaveStorage>
 {
     [SerializeField] private CPartySaveData _partyData;
 

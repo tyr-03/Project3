@@ -10,12 +10,11 @@ using UnityEngine.Playables;
 /// </summary> 
 public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
     where TSaveData : CDataStorage<TGameData, TSaveData>, new()
-{
-     
+{ 
     #region 내부 변수
-    protected TSaveData _saveData = new(); 
+    protected TSaveData _saveData = new();
     #endregion
-      
+     
     protected virtual void OnApplicationPause(bool pause)
     {  
         if(pause)
