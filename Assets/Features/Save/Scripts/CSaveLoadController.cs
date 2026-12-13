@@ -9,25 +9,13 @@ using UnityEngine.Playables;
 /// 기본적으로 게임이 끝날 때, 일시정지 됐을 때 저장한다
 /// </summary> 
 public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
-    where TGameData : class where TSaveData : CDataStorage<TGameData, TSaveData>, new()
+    where TSaveData : CDataStorage<TGameData, TSaveData>, new()
 {
-    //메인 씬에서 직접 참조하여 사용
-
-    [SerializeField] protected TGameData _gameData;
-
+     
     #region 내부 변수
     protected TSaveData _saveData = new(); 
     #endregion
-     
-    protected virtual void Start()
-    {
-        if (_gameData == null)
-        {
-            Debug.Log("인스펙터가 비어있다");
-            return;
-        } 
-    }
-
+      
     protected virtual void OnApplicationPause(bool pause)
     {  
         if(pause)
@@ -45,9 +33,9 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
     /// 데이터 불러오기, 참조 가져오기, 게임 데이터 덮어씌우기
     /// </summary>
     /// <param name="data">불러올 데이터</param>
-    /// <param name="gamedata">참조할 데이터</param>
+    /// <param name="gamedata">참조할 데이터 / 싱글톤을 참조할 경우 default</param>
     /// <param name="saveData">덮어씌울 데이터</param>
-    protected void InitData(CDataStorage<TGameData, TSaveData> data, TGameData gamedata = null, TSaveData saveData = null)
+    protected void InitData(CDataStorage<TGameData, TSaveData> data, TGameData gamedata = default, TSaveData saveData = default)
     {
         CSaveLoadManager.Instance.LoadData(data);
         data.InjectReference(gamedata); 

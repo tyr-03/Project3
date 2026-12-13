@@ -8,7 +8,6 @@ using UnityEngine;
 /// <typeparam name="TGameData">실제 게임에서 실행되는 클래스</typeparam>
 /// <typeparam name="TSaveData">세이브 로드 할 데이터를 저장하는 곳</typeparam>
 public abstract class CDataStorage<TGameData, TSaveData>
-    where TGameData : class where TSaveData : class
 {
     //저장될 이름
     protected string _name;
@@ -52,7 +51,7 @@ public abstract class CDataStorage<TGameData, TSaveData>
     /// <summary>
     /// TSaveData에서 TGameData쪽으로 데이터를 덮어씌운다
     /// </summary> 
-    public virtual void InjectData(TSaveData data = null)
+    public virtual void InjectData(TSaveData data = default)
     {
          
     }
@@ -176,9 +175,9 @@ public class CCurrencySaveData : CDataStorage<CCurrencyManager, CCurrencySaveDat
         _name = "CurrencySaveData";
     }
     public override void RefreshData()
-    { 
-        _gameData.Container.ConvertToList();
-       _container = _gameData.Container;
+    {
+        CCurrencyManager.Instance.Container.ConvertToList(); 
+        _container = CCurrencyManager.Instance.Container;
     }
      
     public override void InjectData(CCurrencySaveData data)
@@ -188,9 +187,8 @@ public class CCurrencySaveData : CDataStorage<CCurrencyManager, CCurrencySaveDat
             return;
         }
 
-        _container.ConvertToDictionary();
-
-        _gameData.ApplyData(_container);
+        CCurrencyManager.Instance.Container.ConvertToDictionary();
+        CCurrencyManager.Instance.ApplyData(_container); 
     }
 }
 
