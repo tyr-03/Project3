@@ -9,22 +9,24 @@ using UnityEngine.Playables;
 /// 기본적으로 게임이 끝날 때, 일시정지 됐을 때 저장한다
 /// </summary> 
 public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
-    where TSaveData : CDataStorage<TGameData, TSaveData>, new()
+    where TSaveData : CDataStorage<TGameData, TSaveData>
 { 
     #region 내부 변수
-    protected TSaveData _saveData = new();
+    protected TSaveData _saveData;
     #endregion
      
     protected virtual void OnApplicationPause(bool pause)
     {  
         if(pause)
         {
+            _saveData.RefreshData();
             CSaveLoadManager.Instance.SaveData(_saveData);
         } 
     }
 
     protected virtual void OnApplicationQuit()
     {
+        _saveData.RefreshData();
         CSaveLoadManager.Instance.SaveData(_saveData);
     }
 

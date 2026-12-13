@@ -7,7 +7,9 @@ public class CSaveLoadControllerParty : CSaveLoadController<CPartyManager, CPart
     [SerializeField] private CGachaManager _gacha;
 
     private void Start()
-    {   
+    {
+        _saveData = CSaveLoadDatas.Instance.PartySaveStorage;
+
         InitData(_saveData, default, _saveData);
 
         if (_gacha == null)

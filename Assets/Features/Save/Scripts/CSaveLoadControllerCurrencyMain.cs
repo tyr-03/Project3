@@ -6,7 +6,9 @@ public class CSaveLoadControllerCurrencyMain :CSaveLoadController<CCurrencyManag
     public Action SaveCurrency;
 
     private void Start()
-    {   
+    {
+        _saveData = CSaveLoadDatas.Instance.CurrencySaveData;
+
         InitData(_saveData, default, _saveData); 
     }
 
@@ -19,7 +21,7 @@ public class CSaveLoadControllerCurrencyMain :CSaveLoadController<CCurrencyManag
     {
         SaveCurrency -= SaveData; 
     }
-
+     
     private void SaveData()
     {
         _saveData.RefreshData();

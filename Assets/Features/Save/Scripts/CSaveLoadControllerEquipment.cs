@@ -7,7 +7,9 @@ public class CSaveLoadControllerEquipment : CSaveLoadController<CEquipmentManage
     [SerializeField] private CGachaManager _gacha;
 
     private void Start()
-    {   
+    {
+        _saveData = CSaveLoadDatas.Instance.EquimentSaveStorage;
+
         InitData(_saveData, default, _saveData);
 
         if (_gacha == null)

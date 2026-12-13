@@ -7,7 +7,9 @@ public class CSaveLoadControllerPlayer : CSaveLoadController<CPlayerStat, CPlaye
 {
     [SerializeField] CPlayerStat _player;
     private void Start()
-    {  
+    {
+        _saveData = CSaveLoadDatas.Instance.playerSaveData;
+
         InitData(_saveData, _player, _saveData); 
     }
 }

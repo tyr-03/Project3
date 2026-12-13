@@ -8,9 +8,11 @@ public class CSaveLoadControllerStage : CSaveLoadController<CCombatManager, CSta
     [SerializeField] private CCombatManager _combatManager;
 
     private void Start()
-    { 
+    {
         //TODO
         //저장된 데이터 주입하기 필요
+
+        _saveData = CSaveLoadDatas.Instance.StageSaveData;
 
         InitData(_saveData, _combatManager); 
     }

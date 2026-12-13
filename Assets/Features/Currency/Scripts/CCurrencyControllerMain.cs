@@ -10,7 +10,7 @@ public class CCurrencyControllerMain : MonoBehaviour
 
     private void Awake()
     {
-        if(_combat == null)
+        if(_combat == null || _save == null)
         {
             Debug.Log("인스펙터 확인");
         } 
@@ -37,7 +37,12 @@ public class CCurrencyControllerMain : MonoBehaviour
         _combat.OnStageCleared -= ReceiveClearReward;
         _combat.OnStageFailed -= ReceiveFailReward;
     }
-
+    private void OnApplicationQuit()
+    {
+        CCurrencyManager.Instance.TimeSave();
+        _save.SaveCurrency.Invoke();
+    }
+  
     private void ReceiveClearReward(CStageDataSO stage, int earnedGold)
     {
         CCurrencyManager.Instance.AddCore(stage.ClearCoreReward);
