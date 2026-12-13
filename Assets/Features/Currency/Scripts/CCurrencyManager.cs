@@ -63,7 +63,12 @@ public class CCurrencyManager : MonoBehaviour
             return false;
         }
          
-        _container.RepliMaterial += Material; 
+        _container.RepliMaterial += Material;
+        
+        if(_container.RepliMaterial < 0)
+        {
+            _container.RepliMaterial = int.MaxValue;
+        }
 
         return true; 
     }
@@ -81,6 +86,11 @@ public class CCurrencyManager : MonoBehaviour
         }
 
         _container.RepliCore += Core;
+
+        if (_container.RepliCore < 0)
+        {
+            _container.RepliCore = int.MaxValue;
+        }
 
         return true;
     }
@@ -171,6 +181,11 @@ public class CCurrencyManager : MonoBehaviour
         }
 
         _container.WeaponPieceData[grade] += amount;
+
+        if(_container.WeaponPieceData[grade] < 0)
+        {
+            _container.WeaponPieceData[grade] = int.MaxValue;
+        }
           
         return true;
     }
@@ -188,7 +203,12 @@ public class CCurrencyManager : MonoBehaviour
         }
 
         _container.CompanionPieceData[grade] += amount;
-          
+
+        if (_container.CompanionPieceData[grade] < 0)
+        {
+            _container.CompanionPieceData[grade] = int.MaxValue;
+        }
+
         return true;
     }
     /// <summary>
@@ -243,6 +263,11 @@ public class CCurrencyManager : MonoBehaviour
         }
 
         _container.Ticket += amount;
+
+        if (_container.Ticket < 0)
+        {
+            _container.Ticket = int.MaxValue;
+        }
 
         return true;
     }
