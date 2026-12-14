@@ -12,12 +12,17 @@ public class CPartySlot : MonoBehaviour
 
     public void GetCompanion(OwnedCompanion companion)
     {
+        if(companion == null)
+        { 
+            return;
+        }
+
         _companion = companion;
         GetElement(companion);
     }
 
     private void GetElement(OwnedCompanion companion)
-    {
+    {  
         foreach (var data in CGameDatabase.Instance.AllCompanions)
         {
             if (_companion.companionId == data.Id)
