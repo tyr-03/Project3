@@ -9,7 +9,7 @@ public class CInventoryUI : MonoBehaviour
     [SerializeField] protected GridLayoutGroup _layout;
     [SerializeField] protected CGachaManager _gacha;
 
-    [SerializeField] protected int _slotCount = 20;
+    [SerializeField] protected int _slotCount = 0;
 
     #region 내부 변수 
     protected bool _isAscend;
