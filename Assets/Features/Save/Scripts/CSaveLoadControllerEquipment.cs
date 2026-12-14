@@ -2,21 +2,54 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CSaveLoadControllerEquipment : CSaveLoadController<CEquipmentSaveData, CEquipmentSaveStorage>
+public class CSaveLoadControllerEquipment : CSaveLoadController<CEquipmentManager, CEquipmentSaveStorage>
 {
+    [SerializeField] private CGachaManager _gacha;
 
-    protected override void Start()
+    private void Start()
     {
-        base.Start();
-        CEquipmentManager.Instance.OnSaveRequested += () => { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+        _saveData = CSaveLoadDatas.Instance.EquimentSaveStorage;
+
+        InitData(_saveData, default, _saveData);
+
+        if (_gacha == null)
+        {
+            Debug.Log("인스펙터 확인");
+        }
+
     }
 
-
-    private void OnDestroy()
+    private void OnEnable()
     {
-        if(CEquipmentManager.Instance != null)
+        if (CEquipmentManager.Instance != null)
         {
-            CEquipmentManager.Instance.OnSaveRequested -= () => { _saveData.RefreshData(); CSaveLoadManager.Instance.SaveData(_saveData); };
+            CEquipmentManager.Instance.OnSaveRequested += SaveData;
         }
+
+        if (_gacha != null)
+        {
+            _gacha.OnWeaponGacha += SaveData;
+        }
+
+    }
+
+    private void OnDisable()
+    {
+        if (CEquipmentManager.Instance != null)
+        {
+            CEquipmentManager.Instance.OnSaveRequested -= SaveData;
+        }
+
+        if (_gacha != null)
+        {
+            _gacha.OnWeaponGacha -= SaveData;
+
+        }
+    }
+     
+    private void SaveData()
+    {
+        _saveData.RefreshData(); 
+        CSaveLoadManager.Instance.SaveData(_saveData);
     }
 }

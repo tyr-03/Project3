@@ -1,4 +1,4 @@
-﻿using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,12 +37,10 @@ public class CSaveLoadManager : MonoBehaviour
     }
      
     public void RefreshData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
-        where TGameData : class where TSaveData : class
     {
         SaveData.RefreshData();
     }
     public void SaveData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
-        where TGameData : class where TSaveData : class
     {  
           
         if(string.IsNullOrWhiteSpace(SaveData.Name))
@@ -68,7 +66,6 @@ public class CSaveLoadManager : MonoBehaviour
     }
      
     public void LoadData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
-        where TGameData : class where TSaveData : class
     {
         if(!SearchingFile(SaveData))
         {
@@ -92,7 +89,6 @@ public class CSaveLoadManager : MonoBehaviour
         Debug.Log($"로드 데이터{read}");
     }
     public void LoadInitalData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData)
-        where TGameData : class where TSaveData : class
     { 
         string path = Path.Combine(Application.streamingAssetsPath,"InitialData", SaveData.Name + "Initial" + _extension);
         
@@ -109,7 +105,6 @@ public class CSaveLoadManager : MonoBehaviour
         Debug.Log("초기화 완료"); 
     }
     private bool SearchingFile<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
-        where TGameData : class where TSaveData : class
     {
         string path = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
          
