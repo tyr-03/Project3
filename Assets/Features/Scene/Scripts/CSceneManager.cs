@@ -7,7 +7,9 @@ public enum ESceneName
     Stage,
     Camp,
 }
-
+/// <summary>
+/// CLoadScene 컴포넌트로 버튼 입력하여 사용
+/// </summary>
 public class CSceneManager : MonoBehaviour
 {  
     [SerializeField] private CanvasGroup _panel;
