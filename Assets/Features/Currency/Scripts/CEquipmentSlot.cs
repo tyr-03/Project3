@@ -10,13 +10,15 @@ public class CEquipmentSlot : MonoBehaviour
     [SerializeField] private GunType _gunType;
 
     public OwnedEquipment Equipment => _equipment;
+    public GunType GunType => _gunType;
+     
     public void GetEquipment(OwnedEquipment equipment)
     { 
         _equipment = equipment;
-        GetSprite(equipment);
+        GetElement(equipment);
     }
      
-    private void GetSprite(OwnedEquipment equipment)
+    private void GetElement(OwnedEquipment equipment)
     {
         foreach(var data in CGameDatabase.Instance.AllEquipments)
         {
