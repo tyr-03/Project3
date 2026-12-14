@@ -3,10 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CCurrencyControllerMain : MonoBehaviour
+public class CCurrencyControllerStage : MonoBehaviour
 { 
     [SerializeField] CCombatManager _combat;
-    [SerializeField] CSaveLoadControllerCurrencyMain _save; 
+    [SerializeField] CSaveLoadControllerCurrencyStage _save; 
 
     private void Awake()
     {

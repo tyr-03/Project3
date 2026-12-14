@@ -32,6 +32,7 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
 
     /// <summary>
     /// 데이터 불러오기, 참조 가져오기, 게임 데이터 덮어씌우기
+    /// / 싱글톤을 쓴다면 참조를 가져올 필요 없다
     /// </summary>
     /// <param name="data">불러올 데이터</param>
     /// <param name="gamedata">참조할 데이터 / 싱글톤을 참조할 경우 default</param>
