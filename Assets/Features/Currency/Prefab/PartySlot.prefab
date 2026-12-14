@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 2445874550441028463}
   - component: {fileID: 6902274897856021483}
   - component: {fileID: 1042913677441990917}
-  - component: {fileID: 4226786310810563706}
+  - component: {fileID: -358519677368113865}
   m_Layer: 5
-  m_Name: Slot
+  m_Name: PartySlot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -76,7 +76,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &4226786310810563706
+--- !u!114 &-358519677368113865
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -85,13 +85,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 4782738835084913032}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 991381d41c7438b4db0ca057c3b6c07c, type: 3}
+  m_Script: {fileID: 11500000, guid: 500d9bb3b45b47b41afadada68a66be5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   _image: {fileID: 1042913677441990917}
-  _equipment:
-    equipmentId: 
+  _companion:
+    companionId: 
     upgrade:
       id: 
       level: 0
       star: 0
+  _type: 0
