@@ -46,9 +46,9 @@ public class CGachaManager : MonoBehaviour
 
         _equipmentDatas = CGameDatabase.Instance.GetGachaEquipments();
         
-        foreach (var data in CGameDatabase.Instance.AllEquipments)
+        foreach (var data in CGameDatabase.Instance.AllCompanions)
         {
-            _equipmentDatas.Add(data);
+            _companionDatas.Add(data);
         }
 
         _cProbability.CreateProbability(_companionDatas);
@@ -62,7 +62,7 @@ public class CGachaManager : MonoBehaviour
 
         _cProbability.CreateProbability(_companionDatas);
         _eqProbability.CreateProbability(_equipmentDatas);
-    }
+    } 
     #endregion
 
     #region 퍼블릭 함수
@@ -115,7 +115,13 @@ public class CGachaManager : MonoBehaviour
     { 
         for(int i = 0; i < num; i++)
         {
-            int ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count);
+            if(_cProbability.GachaPool.Count == 0)
+            {
+                Debug.Log("모든 확률이 0");
+                return;
+            }
+
+            int ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count); 
             int ranNum = _cProbability.GachaPool[ranIndex];
 
             Grade grade = _companionDatas[ranNum].grade;
@@ -138,7 +144,13 @@ public class CGachaManager : MonoBehaviour
     private void SummonEquipment(int num)
     {
         for (int i = 0; i < num; i++)
-        { 
+        {
+            if (_eqProbability.GachaPool.Count == 0)
+            {
+                Debug.Log("모든 확률이 0");
+                return;
+            }
+
             int ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count); 
             int ranNum = _eqProbability.GachaPool[ranIndex];
 
