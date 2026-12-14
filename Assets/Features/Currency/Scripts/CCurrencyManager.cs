@@ -13,7 +13,8 @@ public class CCurrencyManager : MonoBehaviour
      
     private CCurrencyContainer _container = new(); 
     public CCurrencyContainer Container => _container;
-     
+
+    #region 이벤트 함수 
     protected virtual void Awake()
     {
         if(Instance != null && Instance !=  this)
@@ -33,6 +34,15 @@ public class CCurrencyManager : MonoBehaviour
             Instance = null; 
         }
     }
+
+    private void OnApplicationQuit()
+    {
+        TimeSave();
+
+        CCurrencySaveData saveData = CSaveLoadDatas.Instance.CurrencySaveData;
+        CSaveLoadManager.Instance.SaveData(saveData);
+    }
+    #endregion
 
     //데이터 동기화
     public void ApplyData(CCurrencyContainer data)

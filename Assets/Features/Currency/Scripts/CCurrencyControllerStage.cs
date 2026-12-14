@@ -37,12 +37,7 @@ public class CCurrencyControllerStage : MonoBehaviour
         _combat.OnStageCleared -= ReceiveClearReward;
         _combat.OnStageFailed -= ReceiveFailReward;
     }
-    private void OnApplicationQuit()
-    {
-        CCurrencyManager.Instance.TimeSave();
-        _save.SaveCurrency.Invoke();
-    }
-  
+     
     private void ReceiveClearReward(CStageDataSO stage, int earnedGold)
     {
         CCurrencyManager.Instance.AddCore(stage.ClearCoreReward);
@@ -51,6 +46,7 @@ public class CCurrencyControllerStage : MonoBehaviour
          
         _save.SaveCurrency?.Invoke();
     }
+
     private void ReceiveFailReward(CStageDataSO stage, int earnedGold)
     { 
         CCurrencyManager.Instance.AddMaterial(earnedGold);
