@@ -10,6 +10,7 @@ public class CInventoryUIParty : CInventoryUI
     private List<CPartySlot> _partyInventory = new();
 
     private int _type = 4;
+    private int _default = 4;
 
     protected override void Awake()
     {
@@ -24,7 +25,7 @@ public class CInventoryUIParty : CInventoryUI
     }
     void Start()
     {
-        if (_partyList == null)
+        if (CPartyManager.Instance == null)
         {
             Debug.Log("CPartyManager가 없다");
             return;
@@ -54,10 +55,10 @@ public class CInventoryUIParty : CInventoryUI
         }
     }
 
-    private void AddParty()
+    public void Acending()
     {
-        GetAllParty();
-
+        IsAscend();
+         
         if (_isSortedStar)
         {
             SortPartyStar();
@@ -68,6 +69,27 @@ public class CInventoryUIParty : CInventoryUI
             SortPartyLevel();
         }
 
+        if (_isTypeDefault)
+        {
+            SortPartyType();
+        }
+    }
+
+
+    private void AddParty()
+    {
+        GetAllParty();
+
+        if (_isSortedStar)
+        {
+            SortPartyStar();
+        }
+        
+        if (_isSortedLevel)
+        {
+            SortPartyLevel();
+        }
+        
         if (_isTypeDefault)
         {
             SortPartyType();
@@ -84,8 +106,13 @@ public class CInventoryUIParty : CInventoryUI
         }
 
         for (int i = 0; i < _partyInventory.Count; i++)
-        {
+        { 
             _partyInventory[i].GetCompanion(_partyList[i]);
+
+            if (i == _partyList.Count - 1)
+            {
+                return;
+            }
         }
     }
 
@@ -121,6 +148,12 @@ public class CInventoryUIParty : CInventoryUI
     {
         for (int i = 0; i < _partyInventory.Count; i++)
         {
+            if (_type == _default)
+            {
+                _partyInventory[i].gameObject.SetActive(true);
+                continue;
+            }
+
             if (_partyInventory[i].Type == (CompanionType)_type)
             {
                 _partyInventory[i].gameObject.SetActive(true);
@@ -131,7 +164,7 @@ public class CInventoryUIParty : CInventoryUI
             }
         }
 
-        if(_type == 4)
+        if(_type == _default)
         {
             _isTypeDefault = true;
         }
@@ -142,7 +175,7 @@ public class CInventoryUIParty : CInventoryUI
 
         _type++;
 
-        if(_type > 4)
+        if(_type > _default)
         {
             _type = 0;
         }

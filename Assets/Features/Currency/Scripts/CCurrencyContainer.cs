@@ -13,7 +13,7 @@ public class CCurrencyContainer
     public int Ticket;
 
     //마지막 접속 시간
-    public DateTime LastTime;
+    public long LastTime;
 
     //가챠 시 중복이 나왔을 때 나오는 조각들
 

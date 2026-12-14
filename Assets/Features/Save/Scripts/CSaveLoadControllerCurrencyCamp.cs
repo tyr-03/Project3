@@ -3,10 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CSaveLoadControllerCurrencyVillage : CSaveLoadController<CCurrencyManager, CCurrencySaveData>
+public class CSaveLoadControllerCurrencyCamp : CSaveLoadController<CCurrencyManager, CCurrencySaveData>
 { 
-    public Action SaveCurrency;
-
+    [SerializeField] CGachaManager _gacha;
+     
     private void Start()
     {
         _saveData = CSaveLoadDatas.Instance.CurrencySaveData;
@@ -16,12 +16,15 @@ public class CSaveLoadControllerCurrencyVillage : CSaveLoadController<CCurrencyM
 
     private void OnEnable()
     {
-        SaveCurrency += SaveData;
+        _gacha.OnWeaponGacha += SaveData;
+        _gacha.OnCompanionGacha += SaveData; 
     }
 
     private void OnDisable()
     {
-        SaveCurrency -= SaveData;
+        _gacha.OnWeaponGacha -= SaveData;
+        _gacha.OnCompanionGacha -= SaveData;
+       
     }
 
     private void SaveData()

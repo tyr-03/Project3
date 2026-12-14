@@ -626,8 +626,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3936402317753551863}
-        m_TargetAssemblyTypeName: CInventoryUI, Assembly-CSharp
-        m_MethodName: IsAscend
+        m_TargetAssemblyTypeName: CInventoryUIEq, Assembly-CSharp
+        m_MethodName: Acending
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -870,7 +870,7 @@ MonoBehaviour:
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_PressedColor: {r: 0.8679245, g: 0.036845837, b: 0.036845837, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
@@ -1094,7 +1094,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _layout: {fileID: 1527672144949813088}
   _gacha: {fileID: 0}
-  _slotCount: 20
+  _slotCount: 0
   _eqPrefab: {fileID: 4226786310810563706, guid: d528d925e725da447b51f5e9634b44bf, type: 3}
 --- !u!222 &3992859539221689535
 CanvasRenderer:
@@ -2427,8 +2427,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 6509901627706960074}
-        m_TargetAssemblyTypeName: CInventoryUI, Assembly-CSharp
-        m_MethodName: IsAscend
+        m_TargetAssemblyTypeName: CInventoryUIParty, Assembly-CSharp
+        m_MethodName: Acending
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -2495,7 +2495,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _layout: {fileID: 3801006949527998314}
   _gacha: {fileID: 0}
-  _slotCount: 20
+  _slotCount: 0
   _partyPrefab: {fileID: -358519677368113865, guid: 835f937e45dee6f4795f98937d4cd79f, type: 3}
 --- !u!222 &730505082521352245
 CanvasRenderer:

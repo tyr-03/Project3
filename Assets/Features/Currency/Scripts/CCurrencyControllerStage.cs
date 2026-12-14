@@ -3,10 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CCurrencyControllerMain : MonoBehaviour
+public class CCurrencyControllerStage : MonoBehaviour
 { 
     [SerializeField] CCombatManager _combat;
-    [SerializeField] CSaveLoadControllerCurrencyMain _save; 
+    [SerializeField] CSaveLoadControllerCurrencyStage _save; 
 
     private void Awake()
     {
@@ -37,12 +37,7 @@ public class CCurrencyControllerMain : MonoBehaviour
         _combat.OnStageCleared -= ReceiveClearReward;
         _combat.OnStageFailed -= ReceiveFailReward;
     }
-    private void OnApplicationQuit()
-    {
-        CCurrencyManager.Instance.TimeSave();
-        _save.SaveCurrency.Invoke();
-    }
-  
+     
     private void ReceiveClearReward(CStageDataSO stage, int earnedGold)
     {
         CCurrencyManager.Instance.AddCore(stage.ClearCoreReward);
@@ -51,6 +46,7 @@ public class CCurrencyControllerMain : MonoBehaviour
          
         _save.SaveCurrency?.Invoke();
     }
+
     private void ReceiveFailReward(CStageDataSO stage, int earnedGold)
     { 
         CCurrencyManager.Instance.AddMaterial(earnedGold);

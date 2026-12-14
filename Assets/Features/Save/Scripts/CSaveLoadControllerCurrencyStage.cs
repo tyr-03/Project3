@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public class CSaveLoadControllerCurrencyMain :CSaveLoadController<CCurrencyManager,CCurrencySaveData>
+public class CSaveLoadControllerCurrencyStage : CSaveLoadController<CCurrencyManager,CCurrencySaveData>
 {  
     public Action SaveCurrency;
 
