@@ -39,7 +39,8 @@ public struct SkillSlotInfo
 ///  - 쿨다운 게이지: 매 프레임 GetCooldownRatio(index) (1 = 방금 시전, 0 = 준비 완료), 남은 초는 GetCooldownRemaining(index)
 ///  - 버튼 클릭: RequestCast(index) → 결과(ESkillSlotCastResult)로 실패 연출 가능
 ///  - 연출용 이벤트: OnSlotCast(시전, 자동 시전 포함), OnSlotReady(쿨다운 종료), OnCastFailed(수동 시전 실패)
-///  - 숫자키 1~4: 이 컨트롤러가 직접 처리해 RequestCast(0~3) 호출 (UI 쪽에서 따로 처리할 필요 없음, _useHotkeys로 끌 수 있음)
+///  - 숫자키 1~4: 정식 HUD(CSkillSlotBar)가 CCombatInputHandler.OnSkill로 받아 RequestCast(0~3) 호출
+///    이 컨트롤러의 레거시 숫자키 처리(_useHotkeys)는 기본 꺼짐. HUD 없는 테스트 씬에서만 인스펙터로 켜서 사용
 /// </summary>
 public class CSkillSlotController : MonoBehaviour
 {
@@ -48,8 +49,8 @@ public class CSkillSlotController : MonoBehaviour
     #endregion
 
     #region 인스펙터
-    [Tooltip("숫자키 1~4로 슬롯 1~4 스킬 시전")]
-    [SerializeField] private bool _useHotkeys = true;
+    [Tooltip("[테스트용] 숫자키 1~4로 슬롯 1~4 스킬 시전. 정식 HUD(CSkillSlotBar)가 있으면 꺼 둔다 (중복 시전 방지)")]
+    [SerializeField] private bool _useHotkeys = false;
     #endregion
 
     #region 내부 변수
