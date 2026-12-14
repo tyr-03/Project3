@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -24,6 +24,7 @@ public class CStageDataSO : ScriptableObject
     [SerializeField][Range(0.0f, 1.0f)] private float _hordeTriggerProgress = 0.7f;
     [SerializeField] private float _hordeSpawnInterval = 0.4f;
     [SerializeField] private float _hordeDuration = 10.0f;
+    [SerializeField] private float _hordeSpecialWeightMultiplier = 2.5f;
 
     [Header("Spawn Table")]
     [SerializeField] private List<EnemySpawnWeight> _spawnTable = new List<EnemySpawnWeight>();
@@ -47,5 +48,6 @@ public class CStageDataSO : ScriptableObject
     public int ClearCoreReward => _clearCoreReward;
     public int ClearTicketReward => _clearTicketReward;
     public string UnlockFeatureId => _unlockFeatureId;
+    public float HordeSpecialWeightMultiplier => _hordeSpecialWeightMultiplier;
     #endregion
 }

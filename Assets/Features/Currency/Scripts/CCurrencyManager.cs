@@ -41,6 +41,16 @@ public class CCurrencyManager : MonoBehaviour
     }
 
     #region 기본재화 
+
+    public int GetMaterial()
+    {
+        return _container.RepliMaterial;
+    }
+    public int GetCore()
+    {
+        return _container.RepliCore;
+    }
+
     /// <summary>
     /// 물질 획득할 때 씀
     /// </summary>
@@ -53,7 +63,12 @@ public class CCurrencyManager : MonoBehaviour
             return false;
         }
          
-        _container.RepliMaterial += Material; 
+        _container.RepliMaterial += Material;
+        
+        if(_container.RepliMaterial < 0)
+        {
+            _container.RepliMaterial = int.MaxValue;
+        }
 
         return true; 
     }
@@ -72,6 +87,11 @@ public class CCurrencyManager : MonoBehaviour
 
         _container.RepliCore += Core;
 
+        if (_container.RepliCore < 0)
+        {
+            _container.RepliCore = int.MaxValue;
+        }
+
         return true;
     }
     /// <summary>
@@ -81,7 +101,7 @@ public class CCurrencyManager : MonoBehaviour
     /// <returns>성공 여부</returns>
     public bool SpendMaterial(int Material)
     {
-        if (_container.RepliMaterial - Material < 0f)
+        if (_container.RepliMaterial - Material < 0f || Material == 0)
         {
             return false;
         }
@@ -97,7 +117,7 @@ public class CCurrencyManager : MonoBehaviour
     /// <returns>성공 여부</returns>
     public bool SpendCore(int Core)
     {
-        if (_container.RepliCore - Core < 0f)
+        if (_container.RepliCore - Core < 0f || Core == 0)
         {
             return false;
         }
@@ -119,7 +139,7 @@ public class CCurrencyManager : MonoBehaviour
     public bool TrySpendWeaponPieces(Grade grade, int amount)
     {
          
-        if (_container.WeaponPieceData[grade] - amount < 0)
+        if (_container.WeaponPieceData[grade] - amount < 0 || amount == 0)
         {
             return false;
         }
@@ -137,7 +157,7 @@ public class CCurrencyManager : MonoBehaviour
     public bool TrySpendCompanionPieces(Grade grade, int amount)
     {
 
-        if (_container.CompanionPieceData[grade] - amount < 0)
+        if (_container.CompanionPieceData[grade] - amount < 0 || amount == 0)
         {
             return false;
         }
@@ -161,6 +181,11 @@ public class CCurrencyManager : MonoBehaviour
         }
 
         _container.WeaponPieceData[grade] += amount;
+
+        if(_container.WeaponPieceData[grade] < 0)
+        {
+            _container.WeaponPieceData[grade] = int.MaxValue;
+        }
           
         return true;
     }
@@ -178,7 +203,12 @@ public class CCurrencyManager : MonoBehaviour
         }
 
         _container.CompanionPieceData[grade] += amount;
-          
+
+        if (_container.CompanionPieceData[grade] < 0)
+        {
+            _container.CompanionPieceData[grade] = int.MaxValue;
+        }
+
         return true;
     }
     /// <summary>
@@ -211,7 +241,7 @@ public class CCurrencyManager : MonoBehaviour
     public bool TrySpendTicket(int amount)
     {
 
-        if (_container.Ticket - amount < 0)
+        if (_container.Ticket - amount < 0 || amount == 0)
         {
             return false;
         }
@@ -234,6 +264,11 @@ public class CCurrencyManager : MonoBehaviour
 
         _container.Ticket += amount;
 
+        if (_container.Ticket < 0)
+        {
+            _container.Ticket = int.MaxValue;
+        }
+
         return true;
     }
     /// <summary>
@@ -243,6 +278,19 @@ public class CCurrencyManager : MonoBehaviour
     public int TryGetTicket()
     {
         return _container.Ticket;
+    }
+    #endregion
+
+    #region 시간
+    public void TimeSave()
+    {
+        _container.LastTime = DateTime.UtcNow;
+    }
+    public int TimeSpan()
+    {
+        TimeSpan time = _container.LastTime - DateTime.UtcNow;
+        
+        return (int)time.TotalMinutes;
     }
     #endregion
 }
