@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,7 +7,7 @@ using UnityEngine;
 /// 연동 방법
 ///  - CSkillSystem과 같은 씬에 두면 동작 (같은 오브젝트에 붙여도 됨)
 ///  - 전투 매니저: 전투 시작 시 BeginBattle(), 종료 시 EndBattle() 호출 (호출하지 않아도 autoCastOnStart가 켜져 있으면 바로 자동 시전 시작)
-///  - 자동 시전 토글 UI: SetAutoCast(bool), IsAutoCasting
+///  - 자동 시전 토글 UI: SetAutoCast(bool), IsAutoCasting, OnAutoCastChanged(bool) 구독으로 표시 갱신
 ///  - 적 감지: 사거리(CSkillData.range)가 있는 스킬은 그 사거리 안에 적이 있을 때만 시전 (헛방으로 쿨다운 낭비 방지)
 ///    사거리가 0인 스킬(힐 등)은 Enemy Detect Radius 안에 적이 있으면 시전
 /// </summary>
@@ -36,10 +37,15 @@ public class CCompanionAutoCaster : MonoBehaviour
     public bool IsAutoCasting { get; private set; }
     #endregion
 
+    #region 이벤트
+    // 자동 시전 상태가 실제로 바뀌었을 때 호출 (바뀐 뒤 상태). 정식 HUD(CCombatControlBar)의 AUTO 표시 갱신용
+    public event Action<bool> OnAutoCastChanged;
+    #endregion
+
     #region 이벤트 함수
     private void Start()
     {
-        IsAutoCasting = _autoCastOnStart;
+        ApplyAutoCast(_autoCastOnStart);
     }
 
     private void Update()
@@ -49,7 +55,7 @@ public class CCompanionAutoCaster : MonoBehaviour
             return;
         }
 
-        var skillSystem = CSkillSystem.Instance;
+        CSkillSystem skillSystem = CSkillSystem.Instance;
 
         if (skillSystem == null || CPartyManager.Instance == null || !CanCast(skillSystem))
         {
@@ -80,7 +86,7 @@ public class CCompanionAutoCaster : MonoBehaviour
     #region 커스텀 (public)
     public void SetAutoCast(bool enabled)
     {
-        IsAutoCasting = enabled;
+        ApplyAutoCast(enabled);
     }
 
     /// <summary>
@@ -93,7 +99,7 @@ public class CCompanionAutoCaster : MonoBehaviour
 
         _nextSlot = 0;
         _nextCastTime = 0f;
-        IsAutoCasting = true;
+        ApplyAutoCast(true);
     }
 
     /// <summary>
@@ -101,18 +107,32 @@ public class CCompanionAutoCaster : MonoBehaviour
     /// </summary>
     public void EndBattle()
     {
-        IsAutoCasting = false;
+        ApplyAutoCast(false);
         CPartyManager.Instance?.SetLocked(false);
     }
     #endregion
 
     #region 커스텀 (private)
+    /// <summary>
+    /// 자동 시전 상태를 바꾸고, 실제로 바뀐 경우에만 OnAutoCastChanged로 알림
+    /// </summary>
+    private void ApplyAutoCast(bool enabled)
+    {
+        if (IsAutoCasting == enabled)
+        {
+            return;
+        }
+
+        IsAutoCasting = enabled;
+        OnAutoCastChanged?.Invoke(enabled);
+    }
+
     private bool CanCast(CSkillSystem skillSystem)
     {
         // 주인공이 쓰러졌으면 시전하지 않음
-        var player = skillSystem.PlayerHealable;
+        IHealable player = skillSystem.PlayerHealable;
 
-        if (player != null && !(player is Object obj && obj == null) && !player.IsAlive)
+        if (player != null && !(player is UnityEngine.Object obj && obj == null) && !player.IsAlive)
         {
             return false;
         }
@@ -137,7 +157,7 @@ public class CCompanionAutoCaster : MonoBehaviour
             return true;
         }
 
-        var skill = GetSlotSkill(slot);
+        CSkillData skill = GetSlotSkill(slot);
 
         if (skill == null || skill.range <= 0f)
         {
@@ -157,7 +177,7 @@ public class CCompanionAutoCaster : MonoBehaviour
 
     private static CSkillData GetSlotSkill(int slot)
     {
-        var party = CPartyManager.Instance;
+        CPartyManager party = CPartyManager.Instance;
 
         if (party == null || CGameDatabase.Instance == null || !party.Party.IsValidSlot(slot))
         {
@@ -165,7 +185,7 @@ public class CCompanionAutoCaster : MonoBehaviour
         }
 
         string id = party.Party.GetSlot(slot);
-        var data = string.IsNullOrEmpty(id) ? null : CGameDatabase.Instance.GetCompanion(id);
+        CCompanionData data = string.IsNullOrEmpty(id) ? null : CGameDatabase.Instance.GetCompanion(id);
 
         return data != null ? data.skill : null;
     }
