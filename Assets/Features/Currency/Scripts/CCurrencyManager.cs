@@ -36,10 +36,17 @@ public class CCurrencyManager : MonoBehaviour
     }
 
     private void OnApplicationQuit()
-    {
-        TimeSave();
-
+    { 
+        //불러오기
         CCurrencySaveData saveData = CSaveLoadDatas.Instance.CurrencySaveData;
+        CSaveLoadManager.Instance.LoadData(saveData);
+        saveData.InjectData(saveData);
+
+        //갱신
+        TimeSave(); 
+
+        //저장
+        saveData.RefreshData();
         CSaveLoadManager.Instance.SaveData(saveData);
     }
     #endregion
@@ -294,13 +301,18 @@ public class CCurrencyManager : MonoBehaviour
     #region 시간
     public void TimeSave()
     {
-        _container.LastTime = DateTime.UtcNow;
+        _container.LastTime = DateTime.UtcNow.ToBinary(); 
     }
     public int TimeSpan()
     {
-        TimeSpan time = _container.LastTime - DateTime.UtcNow;
-        
-        return (int)time.TotalMinutes;
+        if(_container.LastTime == 0)
+        {
+            return 0;
+        }
+
+        TimeSpan time = DateTime.UtcNow - DateTime.FromBinary(_container.LastTime);
+          
+        return Mathf.Max(0,(int)time.TotalMinutes);
     }
     #endregion
 }
