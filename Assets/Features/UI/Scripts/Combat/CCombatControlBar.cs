@@ -66,6 +66,7 @@ public class CCombatControlBar : MonoBehaviour
     {
         _isStarted = true;
         SubscribeInput();
+        SubscribeAutoCaster();
 
         DrawAuto(_autoCaster.IsAutoCasting);
         DrawSpeed();
@@ -76,17 +77,16 @@ public class CCombatControlBar : MonoBehaviour
         if (_isStarted)
         {
             SubscribeInput();
+            SubscribeAutoCaster();
+            DrawAuto(_autoCaster.IsAutoCasting);
         }
     }
 
     private void OnDisable()
     {
         UnsubscribeInput();
+        UnsubscribeAutoCaster();
     }
-
-    // TODO: [요청 · 스킬 담당 · CCompanionAutoCaster.cs] AUTO 변경 이벤트 (다른 곳에서 AUTO가 바뀌면 지금은 표시가 어긋난다)
-    //       예: public event Action<bool> OnAutoCastChanged;  → 자동 시전 상태가 바뀔 때 OnAutoCastChanged?.Invoke(IsAutoCasting);
-    //       연결: _autoCaster.OnAutoCastChanged += DrawAuto; / -= DrawAuto;
     #endregion
 
     /// <summary>
@@ -150,6 +150,24 @@ public class CCombatControlBar : MonoBehaviour
         input.OnAuto += ToggleAuto;
         input.OnSpeed -= ToggleSpeed;
         input.OnSpeed += ToggleSpeed;
+    }
+
+    // 다른 곳(BeginBattle / EndBattle 등)에서 AUTO가 바뀌어도 표시가 따라가도록 구독
+    private void SubscribeAutoCaster()
+    {
+        // 중복 등록 방지
+        _autoCaster.OnAutoCastChanged -= DrawAuto;
+        _autoCaster.OnAutoCastChanged += DrawAuto;
+    }
+
+    private void UnsubscribeAutoCaster()
+    {
+        if (_autoCaster == null)
+        {
+            return;
+        }
+
+        _autoCaster.OnAutoCastChanged -= DrawAuto;
     }
 
     private void UnsubscribeInput()

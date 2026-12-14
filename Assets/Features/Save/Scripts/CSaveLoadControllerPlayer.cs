@@ -1,16 +1,15 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 //잘못 연결함
 public class CSaveLoadControllerPlayer : CSaveLoadController<CPlayerStat, CPlayerSaveData>
 {
-
-    protected override void Start()
+    [SerializeField] CPlayerStat _player;
+    private void Start()
     {
-        base.Start();
+        _saveData = CSaveLoadDatas.Instance.playerSaveData;
 
-        InitData(_saveData, _gameData, _saveData);
-         
+        InitData(_saveData, _player, _saveData); 
     }
 }

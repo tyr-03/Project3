@@ -3025,7 +3025,6 @@ GameObject:
   - component: {fileID: 480190997}
   - component: {fileID: 480190996}
   - component: {fileID: 480190995}
-  - component: {fileID: 480190994}
   m_Layer: 0
   m_Name: SkillSystem
   m_TagString: Untagged
@@ -3033,22 +3032,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &480190994
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 480190993}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4580c7a410474d55a35110c4df96e193, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _font: {fileID: 11400000, guid: 5c1f0d0c0e33721448c228c449ea1c58, type: 2}
-  _slotSize: {x: 110, y: 110}
-  _spacing: 16
-  _bottomMargin: 30
 --- !u!114 &480190995
 MonoBehaviour:
   m_ObjectHideFlags: 0

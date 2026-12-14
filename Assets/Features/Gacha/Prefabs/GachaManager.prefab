@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &7064822779643120771
+--- !u!1 &6536355366031398747
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,40 +8,62 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 193444950498092353}
-  - component: {fileID: 7992799934112906043}
+  - component: {fileID: 5348377536523968011}
+  - component: {fileID: 2419859521997661644}
   m_Layer: 0
-  m_Name: CSaveLoadController
+  m_Name: GachaManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &193444950498092353
+--- !u!4 &5348377536523968011
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7064822779643120771}
+  m_GameObject: {fileID: 6536355366031398747}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0.21952769, y: -0.081973456, z: 0.093852684}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7992799934112906043
+--- !u!114 &2419859521997661644
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7064822779643120771}
+  m_GameObject: {fileID: 6536355366031398747}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 36cd42343e062964f9c4db35d9f268b7, type: 3}
+  m_Script: {fileID: 11500000, guid: 3d50c713619dba2448bea9df1ed8047b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _player: {fileID: 0}
+  _reward:
+    _c: 1
+    _r: 2
+    _sr: 3
+    _ssr: 4
+  _cProbability:
+    _pC: 60
+    _pR: 20
+    _pSR: 15
+    _pSSR: 5
+    _probabilityC: 0.6
+    _probabilityR: 0.2
+    _probabilitySR: 0.15
+    _probabilitySSR: 0.05
+  _eqProbability:
+    _pC: 60
+    _pR: 20
+    _pSR: 15
+    _pSSR: 5
+    _probabilityC: 0.6
+    _probabilityR: 0.2
+    _probabilitySR: 0.15
+    _probabilitySSR: 0.05
