@@ -5,7 +5,7 @@ public enum ESceneName
 {
     Main,
     Stage,
-    Village,
+    Camp,
 }
 
 public class CSceneManager : MonoBehaviour

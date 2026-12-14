@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CSaveLoadControllerCurrencyVillage : CSaveLoadController<CCurrencyManager, CCurrencySaveData>
+public class CSaveLoadControllerCurrencyCamp : CSaveLoadController<CCurrencyManager, CCurrencySaveData>
 { 
     public Action SaveCurrency;
 

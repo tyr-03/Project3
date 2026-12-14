@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CCurrencyControllerVillage : MonoBehaviour
+public class CCurrencyControllerCamp : MonoBehaviour
 {
-    [SerializeField] CSaveLoadControllerCurrencyVillage _save;
+    [SerializeField] CSaveLoadControllerCurrencyCamp _save;
 
     private void Awake()
     {
