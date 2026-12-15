@@ -25,7 +25,7 @@ public abstract class CDataStorage<TGameData, TSaveData>
         _gameData = data;
     }
 
-    //처음 로드할 때 사용
+    //초기화 할 때 사용
     public void InitializeData()
     {
         if (CSaveLoadManager.Instance == null)
@@ -35,8 +35,10 @@ public abstract class CDataStorage<TGameData, TSaveData>
 
         CSaveLoadManager.Instance.LoadInitalData(this);
     }
-
-    //생성자에 들어갈 초기화 (저장할 이름을 필수로 쓴다)
+ 
+    /// <summary>
+    /// 생성자에 들어갈 초기화 (저장할 이름을 필수로 쓴다)
+    /// </summary>
     protected abstract void InitData();
 
      
@@ -90,12 +92,7 @@ public class CPlayerSaveData : CDataStorage<CPlayerStat, CPlayerSaveData>
         //_data.ApplyData(_statData);
     }
 }
- 
-[Serializable]
-public class CInventorySaveData
-{
-
-}
+  
 [Serializable]
 public class CEquipmentSaveStorage : CDataStorage<CEquipmentManager, CEquipmentSaveStorage>
 {

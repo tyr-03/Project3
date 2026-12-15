@@ -50,8 +50,10 @@ public class CCurrencyContainer
         }
 
     }
-
-    //저장하기 위해 리스트에 동기화,저장하기 전에 사용
+      
+    /// <summary>
+    /// 저장하기 위해 리스트에 동기화, 저장하기 전에 사용
+    /// </summary>
     public void ConvertToList()
     {
         ToList(CompanionPieceData, _companionGrade, _companionPiece);
@@ -70,8 +72,10 @@ public class CCurrencyContainer
             num++;
         }
     }
-
-    //로드하기 위해 딕셔너리에 동기화, 로드하기 전에 사용
+     
+    /// <summary>
+    /// 로드하기 위해 딕셔너리에 동기화, 로드하기 전에 사용
+    /// </summary>
     public void ConvertToDictionary()
     {
         if(CompanionPieceData == null || WeaponPieceData == null)
