@@ -33,7 +33,7 @@ public class CGachaManager : MonoBehaviour
     public event Action<CompanionAddResult,Grade,float> OnCompanionResult;
     #endregion
 
-    #region 이벤트 함수 
+    #region 이벤트 함수  
     private void Start()
     {
         if(CCurrencyManager.Instance == null || CGameDatabase.Instance == null)
@@ -44,14 +44,11 @@ public class CGachaManager : MonoBehaviour
 
         _currency = CCurrencyManager.Instance;
 
+        _equipmentDatas = CGameDatabase.Instance.GetGachaEquipments();
+        
         foreach (var data in CGameDatabase.Instance.AllCompanions)
         {
             _companionDatas.Add(data);
-        }
-
-        foreach (var data in CGameDatabase.Instance.AllEquipments)
-        {
-            _equipmentDatas.Add(data);
         }
 
         _cProbability.CreateProbability(_companionDatas);
@@ -65,7 +62,7 @@ public class CGachaManager : MonoBehaviour
 
         _cProbability.CreateProbability(_companionDatas);
         _eqProbability.CreateProbability(_equipmentDatas);
-    }
+    } 
     #endregion
 
     #region 퍼블릭 함수
@@ -118,7 +115,13 @@ public class CGachaManager : MonoBehaviour
     { 
         for(int i = 0; i < num; i++)
         {
-            int ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count);
+            if(_cProbability.GachaPool.Count == 0)
+            {
+                Debug.Log("모든 확률이 0");
+                return;
+            }
+
+            int ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count); 
             int ranNum = _cProbability.GachaPool[ranIndex];
 
             Grade grade = _companionDatas[ranNum].grade;
@@ -141,8 +144,14 @@ public class CGachaManager : MonoBehaviour
     private void SummonEquipment(int num)
     {
         for (int i = 0; i < num; i++)
-        { 
-            int ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count);
+        {
+            if (_eqProbability.GachaPool.Count == 0)
+            {
+                Debug.Log("모든 확률이 0");
+                return;
+            }
+
+            int ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count); 
             int ranNum = _eqProbability.GachaPool[ranIndex];
 
             Grade grade = _equipmentDatas[ranNum].grade;
@@ -214,8 +223,7 @@ public class CGachaManager : MonoBehaviour
     [Serializable]
     public class Probability
     {
-        private List<int> _gachaPool = new List<int>();
-        private string _tutorialGun = "eq_gun_pistol_tutorial";
+        private List<int> _gachaPool = new List<int>(); 
 
         [Range(0, 100)] public int _pC = 1;
         [Range(0, 100)] public int _pR = 1;
@@ -231,13 +239,13 @@ public class CGachaManager : MonoBehaviour
 
         public float ViewProbability(int pgrade)
         {
-            float sdf = (float)pgrade / (_pC + _pR + _pSR + _pSSR);
+            float pro = (float)pgrade / (_pC + _pR + _pSR + _pSSR);
             
             return (float)pgrade / (_pC + _pR + _pSR + _pSSR);
         }
         public void CreateProbability(List<CCompanionData> data)
         {
-            data.Clear();
+            _gachaPool.Clear();
 
             for (int i = 0; i < data.Count; i++)
             {
@@ -264,19 +272,13 @@ public class CGachaManager : MonoBehaviour
         }
         public void CreateProbability(List<CEquipmentData> data)
         {
-            data.Clear();
-
+            _gachaPool.Clear();
+            
             for (int i = 0; i < data.Count; i++)
-            {
+            { 
                 switch (data[i].grade)
                 {
-                    case Grade.C:
-
-                        if (data[i].Id == _tutorialGun)
-                        {
-                            continue;
-                        }
-
+                    case Grade.C: 
                         AddProbability(i, _pC);
                         break;
                     case Grade.R:
@@ -297,15 +299,17 @@ public class CGachaManager : MonoBehaviour
         }
         void AddProbability(int index, int amount)
         {
+            
             if (amount < 0)
             {
                 return;
             }
-
+            
             for (int j = 0; j < amount; j++)
             {
                 _gachaPool.Add(index);
             }
+             
         }
     }
     #endregion

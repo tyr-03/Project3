@@ -38,6 +38,8 @@ public struct GunListItem
 ///  - 갱신 이벤트: Inventory.OnChanged(목록 변경), OnEquippedGunChanged(장착 변경, 전투 파트는 여기서 gunType / firePattern 확인)
 ///  - 주인공 스탯: BindPlayerStat(CPlayerStat)로 연결하면 장착 / 강화 시 CPlayerStat.SetWeaponStat을 자동 호출
 ///  - 저장/불러오기: CreateSaveData / ApplyData / OnSaveRequested (CPartyManager와 같은 방식)
+///  - 신규 유저: 불러온 데이터가 없거나 보유 총기가 0개면 튜토리얼 권총(CEquipmentData.isTutorial)을 지급하고,
+///    장착 총기가 없으면 자동 장착한다. (주인공은 항상 총기 1개 필요)
 /// [CP-05] 동료 총기 슬롯 (동료 1명당 총기 1개)
 ///  - 장착 / 해제: EquipToCompanion(동료 ID, 총기 ID) / UnequipCompanion(동료 ID)
 ///  - 조회: GetCompanionGunId / GetCompanionGunData / GetCompanionGunStat, 목록에서는 GunListItem.EquippedCompanionId
@@ -147,9 +149,9 @@ public class CEquipmentManager : MonoBehaviour
     /// </summary>
     public List<GunListItem> GetGunList(EquipmentSortType sort = EquipmentSortType.Default, GunType? gunType = null)
     {
-        var result = new List<GunListItem>();
+        List<GunListItem> result = new List<GunListItem>();
 
-        foreach (var o in Inventory.GetList(sort, EquipCategory.Gun, gunType, _equippedGunId))
+        foreach (OwnedEquipment o in Inventory.GetList(sort, EquipCategory.Gun, gunType, _equippedGunId))
         {
             result.Add(CreateItem(o));
         }
@@ -162,7 +164,7 @@ public class CEquipmentManager : MonoBehaviour
     /// </summary>
     public GunListItem GetGun(string id)
     {
-        var owned = Inventory.Get(id);
+        OwnedEquipment owned = Inventory.Get(id);
 
         return owned != null ? CreateItem(owned) : default(GunListItem);
     }
@@ -172,7 +174,7 @@ public class CEquipmentManager : MonoBehaviour
     /// </summary>
     public StatBlock GetEquippedGunStat()
     {
-        var owned = EquippedGun;
+        OwnedEquipment owned = EquippedGun;
 
         if (owned == null)
         {
@@ -192,7 +194,7 @@ public class CEquipmentManager : MonoBehaviour
             return null;
         }
 
-        return _companionGuns.TryGetValue(companionId, out var gunId) ? gunId : null;
+        return _companionGuns.TryGetValue(companionId, out string gunId) ? gunId : null;
     }
 
     /// <summary>
@@ -208,7 +210,7 @@ public class CEquipmentManager : MonoBehaviour
     /// </summary>
     public StatBlock GetCompanionGunStat(string companionId)
     {
-        var owned = Inventory.Get(GetCompanionGunId(companionId));
+        OwnedEquipment owned = Inventory.Get(GetCompanionGunId(companionId));
 
         if (owned == null)
         {
@@ -228,7 +230,7 @@ public class CEquipmentManager : MonoBehaviour
             return null;
         }
 
-        foreach (var pair in _companionGuns)
+        foreach (KeyValuePair<string, string> pair in _companionGuns)
         {
             if (pair.Value == equipmentId)
             {
@@ -261,7 +263,7 @@ public class CEquipmentManager : MonoBehaviour
             return EquipmentEquipResult.NotOwned;
         }
 
-        var data = GetData(equipmentId);
+        CEquipmentData data = GetData(equipmentId);
 
         if (data == null || data.category != EquipCategory.Gun)
         {
@@ -302,7 +304,7 @@ public class CEquipmentManager : MonoBehaviour
             return EquipmentEquipResult.NotOwned;
         }
 
-        var data = GetData(equipmentId);
+        CEquipmentData data = GetData(equipmentId);
 
         if (data == null || data.category != EquipCategory.Gun)
         {
@@ -391,13 +393,13 @@ public class CEquipmentManager : MonoBehaviour
     /// </summary>
     public CEquipmentSaveData CreateSaveData()
     {
-        var data = new CEquipmentSaveData
+        CEquipmentSaveData data = new CEquipmentSaveData
         {
             owned = new List<OwnedEquipment>(Inventory.owned),
             equippedGunId = _equippedGunId
         };
 
-        foreach (var pair in _companionGuns)
+        foreach (KeyValuePair<string, string> pair in _companionGuns)
         {
             data.companionGuns.Add(new CompanionGunSlot { companionId = pair.Key, equipmentId = pair.Value });
         }
@@ -408,11 +410,14 @@ public class CEquipmentManager : MonoBehaviour
     /// <summary>
     /// 불러온 데이터를 보유 목록과 장착 상태에 반영한다.
     /// 중복 / 데이터가 없는 항목은 버리고, 보유하지 않은 총기가 장착되어 있으면 해제한다.
+    /// 보유 총기가 없으면 튜토리얼 권총을 지급하고, 장착 총기가 없으면 자동 장착한다. (신규 유저)
     /// </summary>
     public void ApplyData(CEquipmentSaveData data)
     {
         if (data == null)
         {
+            // 세이브 파일이 없음(신규 유저): 현재 상태는 그대로 두고 총기가 없을 때만 튜토리얼 권총 지급 / 장착
+            EnsureStarterGun();
             return;
         }
 
@@ -423,7 +428,7 @@ public class CEquipmentManager : MonoBehaviour
 
         if (data.owned != null)
         {
-            foreach (var o in data.owned)
+            foreach (OwnedEquipment o in data.owned)
             {
                 if (o != null && !string.IsNullOrEmpty(o.equipmentId) && !Inventory.Has(o.equipmentId))
                 {
@@ -432,12 +437,21 @@ public class CEquipmentManager : MonoBehaviour
             }
         }
 
+        // 보유 총기가 하나도 없으면(신규 유저 / 초기 데이터) 튜토리얼 권총 지급
+        AddTutorialGunIfNoGun();
+
         string equipped = data.equippedGunId;
-        var equippedData = GetData(equipped);
+        CEquipmentData equippedData = GetData(equipped);
 
         if (!Inventory.Has(equipped) || equippedData == null || equippedData.category != EquipCategory.Gun)
         {
             equipped = null;
+        }
+
+        // 장착 총기가 없으면 자동 장착 (동료 슬롯에 저장된 총기는 피한다)
+        if (equipped == null)
+        {
+            equipped = PickAutoEquipGun(data.companionGuns);
         }
 
         Inventory.NotifyChanged();
@@ -482,7 +496,7 @@ public class CEquipmentManager : MonoBehaviour
 
     private GunListItem CreateItem(OwnedEquipment owned)
     {
-        var data = GetData(owned.equipmentId);
+        CEquipmentData data = GetData(owned.equipmentId);
 
         return new GunListItem
         {
@@ -524,26 +538,26 @@ public class CEquipmentManager : MonoBehaviour
     /// </summary>
     private void ApplyCompanionGuns(List<CompanionGunSlot> slots)
     {
-        var prevIds = new List<string>(_companionGuns.Keys);
+        List<string> prevIds = new List<string>(_companionGuns.Keys);
         _companionGuns.Clear();
 
         if (slots != null)
         {
-            var used = new HashSet<string>();
+            HashSet<string> used = new HashSet<string>();
 
             if (!string.IsNullOrEmpty(_equippedGunId))
             {
                 used.Add(_equippedGunId);
             }
 
-            foreach (var slot in slots)
+            foreach (CompanionGunSlot slot in slots)
             {
                 if (slot == null || string.IsNullOrEmpty(slot.companionId) || _companionGuns.ContainsKey(slot.companionId))
                 {
                     continue;
                 }
 
-                var gun = GetData(slot.equipmentId);
+                CEquipmentData gun = GetData(slot.equipmentId);
 
                 if (gun == null || gun.category != EquipCategory.Gun || !Inventory.Has(slot.equipmentId) || !used.Add(slot.equipmentId))
                 {
@@ -561,7 +575,7 @@ public class CEquipmentManager : MonoBehaviour
         }
 
         // 바뀐 동료 모두에게 알림 (해제된 동료 포함)
-        foreach (var id in prevIds)
+        foreach (string id in prevIds)
         {
             if (!_companionGuns.ContainsKey(id))
             {
@@ -569,10 +583,126 @@ public class CEquipmentManager : MonoBehaviour
             }
         }
 
-        foreach (var pair in _companionGuns)
+        foreach (KeyValuePair<string, string> pair in _companionGuns)
         {
             OnCompanionGunChanged?.Invoke(pair.Key, GetData(pair.Value));
         }
+    }
+
+    /// <summary>
+    /// [신규 유저] 세이브 데이터가 없을 때 호출. 보유 총기가 없으면 튜토리얼 권총을 지급하고, 장착 총기가 없으면 장착한다.
+    /// 불러오기 단계라서 저장 요청은 보내지 않는다. (다음 저장 시점에 함께 저장, 그 전에 다시 불러와도 같은 결과)
+    /// </summary>
+    private void EnsureStarterGun()
+    {
+        Inventory.OnChanged -= HandleInventoryChanged;
+
+        bool added = AddTutorialGunIfNoGun();
+
+        if (added)
+        {
+            Inventory.NotifyChanged();
+        }
+
+        if (!HasEquippedGun)
+        {
+            string pick = PickAutoEquipGun(null);
+
+            if (pick != null)
+            {
+                // 동료가 쓰던 총기라면 동료에게서 가져온다
+                SetCompanionGun(GetCompanionUsingGun(pick), null);
+                SetEquipped(pick);
+            }
+        }
+
+        Inventory.OnChanged += HandleInventoryChanged;
+    }
+
+    /// <summary>
+    /// [신규 유저] 보유 총기가 하나도 없으면 튜토리얼 권총을 보유 목록에 추가한다. (이벤트 없이 목록에만 추가)
+    /// </summary>
+    /// <returns>지급했으면 true</returns>
+    private bool AddTutorialGunIfNoGun()
+    {
+        List<OwnedEquipment> guns = Inventory.GetList(EquipmentSortType.Default, EquipCategory.Gun);
+
+        if (guns.Count > 0 || CGameDatabase.Instance == null)
+        {
+            return false;
+        }
+
+        CEquipmentData tutorial = CGameDatabase.Instance.GetTutorialEquipment();
+
+        if (tutorial == null || tutorial.category != EquipCategory.Gun)
+        {
+            Debug.LogWarning("[EquipmentManager] 튜토리얼 권총 데이터(isTutorial)가 없어 지급하지 못했습니다.");
+            return false;
+        }
+
+        Inventory.owned.Add(new OwnedEquipment(tutorial));
+        Debug.Log($"[EquipmentManager] 신규 유저: 튜토리얼 권총 지급 ({tutorial.Id})");
+
+        return true;
+    }
+
+    /// <summary>
+    /// 자동 장착할 총기를 고른다. 튜토리얼 권총 → 동료 슬롯에 없는 총기 → 첫 번째 총기 순. 총기가 없으면 null
+    /// </summary>
+    /// <param name="companionSlots">불러온 동료 총기 슬롯 (null이면 현재 동료 장착 상태로 판단)</param>
+    private string PickAutoEquipGun(List<CompanionGunSlot> companionSlots)
+    {
+        List<OwnedEquipment> guns = Inventory.GetList(EquipmentSortType.Default, EquipCategory.Gun);
+
+        if (guns.Count == 0)
+        {
+            return null;
+        }
+
+        HashSet<string> companionUsed = new HashSet<string>();
+
+        if (companionSlots != null)
+        {
+            foreach (CompanionGunSlot slot in companionSlots)
+            {
+                if (slot != null && !string.IsNullOrEmpty(slot.equipmentId))
+                {
+                    companionUsed.Add(slot.equipmentId);
+                }
+            }
+        }
+        else
+        {
+            foreach (KeyValuePair<string, string> pair in _companionGuns)
+            {
+                companionUsed.Add(pair.Value);
+            }
+        }
+
+        OwnedEquipment firstFree = null;
+
+        foreach (OwnedEquipment gun in guns)
+        {
+            if (companionUsed.Contains(gun.equipmentId))
+            {
+                continue;
+            }
+
+            CEquipmentData gunData = GetData(gun.equipmentId);
+
+            if (gunData != null && gunData.isTutorial)
+            {
+                return gun.equipmentId;
+            }
+
+            if (firstFree == null)
+            {
+                firstFree = gun;
+            }
+        }
+
+        // 모두 동료가 쓰고 있으면 첫 번째 총기 (불러오기에서는 ApplyCompanionGuns가 그 동료 슬롯을 비운다)
+        return firstFree != null ? firstFree.equipmentId : guns[0].equipmentId;
     }
 
     private static bool IsCompanionOwned(string companionId)
@@ -604,13 +734,13 @@ public class CEquipmentManager : MonoBehaviour
     /// </summary>
     private void PushStat()
     {
-        var stat = GetEquippedGunStat();
+        StatBlock stat = GetEquippedGunStat();
 
         if (_playerStat != null)
         {
             // 총기 공속(attackSpeed)은 주인공 공속에 더하지 않고 연사 배율로 쓴다.
             // (CCombatEquipmentBinder가 CWeaponShooter.SetWeapon으로 전달, 최종 연사 = 주인공 공속 x 총기 배율)
-            var weaponStat = ToCombatStat(stat);
+            CombatStatData weaponStat = ToCombatStat(stat);
             weaponStat.AttackSpeed = 0f;
 
             _playerStat.SetWeaponStat(weaponStat);
@@ -623,12 +753,12 @@ public class CEquipmentManager : MonoBehaviour
     {
         if (_autoEquipWhenEmpty && !HasEquippedGun && !IsLocked)
         {
-            var list = GetGunList(EquipmentSortType.Default);
+            List<GunListItem> list = GetGunList(EquipmentSortType.Default);
 
             if (list.Count > 0)
             {
                 // 동료가 쓰지 않는 총기를 먼저 고른다. 모두 동료가 쓰고 있으면 첫 번째를 가져온다.
-                var pick = list.Find(item => !item.IsEquippedByCompanion);
+                GunListItem pick = list.Find(item => !item.IsEquippedByCompanion);
 
                 if (pick.Owned == null)
                 {
@@ -657,7 +787,7 @@ public class CEquipmentManager : MonoBehaviour
             return;
         }
 
-        foreach (var e in CGameDatabase.Instance.GetEquipmentsByCategory(EquipCategory.Gun))
+        foreach (CEquipmentData e in CGameDatabase.Instance.GetEquipmentsByCategory(EquipCategory.Gun))
         {
             Inventory.Add(e);
         }

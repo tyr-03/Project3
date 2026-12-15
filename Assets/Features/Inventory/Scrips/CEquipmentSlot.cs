@@ -14,22 +14,21 @@ public class CEquipmentSlot : MonoBehaviour
      
     public void GetEquipment(OwnedEquipment equipment)
     { 
+        if (equipment == null)
+        { 
+            return;
+        }
+
         _equipment = equipment;
         GetElement(equipment);
     }
      
     private void GetElement(OwnedEquipment equipment)
     {
-        foreach(var data in CGameDatabase.Instance.AllEquipments)
-        {
-            if(_equipment.equipmentId == data.Id)
-            {
-                _image.sprite = data.icon;
-                _gunType = data.gunType;
-                return;
-            }
-            
-        } 
+        CEquipmentData data = CGameDatabase.Instance.GetEquipment(equipment.equipmentId);
+
+        _image.sprite = data.icon;
+        _gunType = data.gunType; 
     }
 
 

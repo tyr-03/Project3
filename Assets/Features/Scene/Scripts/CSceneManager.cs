@@ -1,0 +1,119 @@
+using Cysharp.Threading.Tasks; 
+using UnityEngine;
+using UnityEngine.SceneManagement;
+public enum ESceneName
+{
+    Main,
+    Stage,
+    Camp,
+}
+/// <summary>
+/// CLoadScene 컴포넌트로 버튼 입력하여 사용
+/// </summary>
+public class CSceneManager : MonoBehaviour
+{  
+    [SerializeField] private CanvasGroup _panel;
+    [SerializeField] float _fadeInterval = 1f;
+
+    public static CSceneManager Instance { get; private set; }
+      
+    #region 내부 변수 
+    float _time;
+    private bool _isLoading = false;
+    #endregion
+
+    #region 이벤트 함수
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+        }
+
+        Instance = this;
+
+        DontDestroyOnLoad(gameObject);
+    }
+    #endregion
+
+    #region 퍼블릭 함수  
+    public void LoadScene(ESceneName name)
+    { 
+        if (!_isLoading)
+        {
+            Loading(name).Forget();
+        } 
+    }
+    #endregion
+
+    #region 내부 함수 
+    private async UniTask Loading(ESceneName name)
+    {
+        _isLoading = true;
+
+        _panel.gameObject.SetActive(true);
+
+        _panel.blocksRaycasts = true;
+          
+        AsyncOperation async = SceneManager.LoadSceneAsync(name.ToString());
+        Debug.Log(name.ToString());
+
+        async.allowSceneActivation = false;
+
+        await FadeOut();
+         
+        while (async.progress < 0.9f)
+        { 
+            //애니메이션? 
+
+            await UniTask.Yield();
+        }
+
+        async.allowSceneActivation = true;
+
+        await async.ToUniTask();
+         
+        Debug.Log("로딩끝");
+
+        await FadeIn();
+
+        _panel.blocksRaycasts = false;
+
+        _panel.gameObject.SetActive(false);
+
+        _isLoading = false;
+    }
+
+    private async UniTask FadeOut()
+    { 
+        _time = 0;
+
+        while (_time < _fadeInterval)
+        {
+            _time += Time.deltaTime;
+            _panel.alpha = _time / _fadeInterval;
+
+            await UniTask.Yield();
+        }
+         
+        _time = 0;
+        _panel.alpha = 1f;  
+    }
+
+    private async UniTask FadeIn()
+    {  
+        _time = _fadeInterval;
+
+        while (_time > 0f)
+        {
+            _time -= Time.deltaTime;
+            _panel.alpha = _time / _fadeInterval;
+
+            await UniTask.Yield();
+        }
+
+        _time = 0;
+        _panel.alpha = 0f; 
+    }
+    #endregion  
+}

@@ -20,6 +20,10 @@ public class CCombatManager : MonoBehaviour
     [SerializeField] private int _defaultFloorIndex = 0;
     [SerializeField] private bool _autoStartOnStart = true;
 
+    [Header("Auto Advance Defaults")]
+    [SerializeField] private bool _isAutoAdvance = true;
+    [SerializeField] private int _autoAdvanceDelaySeconds = 5;
+
     [Header("References")]
     [SerializeField] private CPlayerController _player;
     [SerializeField] private CPlayerStat _playerStat;
@@ -35,6 +39,9 @@ public class CCombatManager : MonoBehaviour
     [SerializeField] private CProjectile _projectilePrefab;
     [SerializeField] private int _projectilePoolCapacity = 40;
     [SerializeField] private Transform _poolRoot;
+
+    [Header("Event Channel")]
+    [SerializeField] private CStageFlowEventChannelSO _flowEvents;
     #endregion
 
     #region Fields
@@ -63,6 +70,8 @@ public class CCombatManager : MonoBehaviour
     private int _earnedGoldInSession;
     private float _spawnTimer;
     private bool _hordeTriggered;
+    private float _hordeRemainingTime;
+    private bool _isRepeating;
     #endregion
 
     #region Properties
@@ -73,95 +82,57 @@ public class CCombatManager : MonoBehaviour
     public CObjectPool<CProjectile> ProjectilePool => _projectilePool;
     public ECombatState State => _state;
     public bool IsCombatActive => _state == ECombatState.Battle || _state == ECombatState.Horde;
+    public bool IsAutoAdvance => _isAutoAdvance;
+    public int AutoAdvanceDelaySeconds => _autoAdvanceDelaySeconds;
+    public bool IsRepeating => _isRepeating;
     public int RegisteredShooterCount => _registeredShooters.Count;
     public IReadOnlyList<CEnemyController> ActiveEnemies => _activeEnemies;
     public float Progress => _currentStage == null || _currentStage.TargetKillCount <= 0 ? 0.0f
         : Mathf.Clamp01((float)_killedCount / _currentStage.TargetKillCount);
     #endregion
 
+    #region Events
+    public event Action<CStageDataSO> OnStageStarted;
     public event Action<float> OnProgressChanged;
     public event Action<int> OnSessionGoldChanged;
+    public event Action<float> OnHordeStarted;
+    public event Action OnHordeEnded;
+    
+    // 재화 정산 / 기록 저장용
     public event Action<CStageDataSO, int> OnStageCleared;
     public event Action<CStageDataSO, int> OnStageFailed;
     public event Action<CStageDataSO, int> OnStageRetreated;
 
+    // UI 승티 패배 확인 창 및 반복 상태 연동용
+    public event Action<int> OnVictoryConfirmRequested;
+    public event Action<int, int, int, int> OnDefeatConfirmRequested;
+    public event Action<bool> OnRepeatModeChanged;
+    #endregion
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        _pendingFloorIndex = null;
+    }
+
     /// <summary>
-    /// 마을/엘베 씬에서 전투 씬 로드전에 호출하여 진입할 층 지정
+    /// 캠프 씬에서 전투 씬 로드전에 호출하여 진입할 층 지정
     /// </summary>
     public static void SetPendingFloorIndex(int floorIndex)
     {
         _pendingFloorIndex = floorIndex;
     }
 
-    private void Start()
-    {
-        if (!_autoStartOnStart || _currentStage != null)
-        {
-            return;
-        }
-
-        int targetFloor = _pendingFloorIndex ?? _defaultFloorIndex;
-        _pendingFloorIndex = null;
-
-        if (!StartStageByFloor(targetFloor) && _stages.Count > 0)
-        {
-            Debug.LogWarning($"[CombatManager] {targetFloor}층 데이터가 없어 1 스테이지로 시작합니다.");
-            StartStage(_stages[0]);
-        }
-    }
-
-    public CStageDataSO GetStageByFloor(int floorIndex)
-    {
-        for (int i = 0; i < _stages.Count; i++)
-        {
-            if (_stages[i] != null && _stages[i].FloorIndex == floorIndex)
-            {
-                return _stages[i];
-            }
-        }
-
-        return null;
-    }
-
-    public bool StartStageByFloor(int floorIndex)
-    {
-        CStageDataSO stageData = GetStageByFloor(floorIndex);
-        if (stageData == null)
-        {
-            Debug.LogWarning($"[CombatManager] {floorIndex}층에 해당하는 CStageDataSO를 찾을 수 없습니다.");
-            return false;
-        }
-
-        StartStage(stageData);
-        return true;
-    }
-
-    public bool StartNextStage()
-    {
-        return StartStageByFloor(CurrentFloorIndex + 1);
-    }
-
-    public void RestartCurrentStage()
-    {
-        if (_currentStage != null)
-        {
-            StartStage(_currentStage);
-            return;
-        }
-
-        StartStageByFloor(_defaultFloorIndex);
-    }
-
     private void Awake()
     {
         #region NullCheck
-        if 
+        if
         (
             _player == null ||
-            _playerStat == null || 
-            _playerShooter == null || 
-            _spawnPoint == null || 
-            _enemyPrefab == null || 
+            _playerStat == null ||
+            _playerShooter == null ||
+            _spawnPoint == null ||
+            _enemyPrefab == null ||
             _projectilePrefab == null
         )
         {
@@ -183,13 +154,229 @@ public class CCombatManager : MonoBehaviour
     private void OnEnable()
     {
         _player.OnDeath += HandlePlayerDeath;
+        SubscribeFlowEvents();
     }
 
     private void OnDisable()
     {
-        _player.OnDeath -= HandlePlayerDeath;
+        if (_player != null)
+        {
+            _player.OnDeath -= HandlePlayerDeath;
+        }
+        UnsubscribeFlowEvents();
     }
 
+    private void Start()
+    {
+        if (!_autoStartOnStart || _currentStage != null)
+        {
+            return;
+        }
+
+        SetRepeating(false);
+
+        int targetFloor = _pendingFloorIndex ?? _defaultFloorIndex;
+        _pendingFloorIndex = null;
+
+        if (!StartStageByFloor(targetFloor) && _stages.Count > 0)
+        {
+            Debug.LogWarning($"[CombatManager] {targetFloor}층 데이터가 없어 1 스테이지로 시작합니다.");
+            StartStage(_stages[0]);
+        }
+    }
+
+    #region Public API - Settings & Stage Flow
+    public void SetAutoAdvance(bool enabled)
+    {
+        _isAutoAdvance = enabled;
+    }
+
+    public void SetAutoAdvanceDelay(int seconds)
+    {
+        _autoAdvanceDelaySeconds = Mathf.Max(0, seconds);
+    }
+
+    public CStageDataSO GetStageByFloor(int floorIndex)
+    {
+        for (int i = 0; i < _stages.Count; i++)
+        {
+            if (_stages[i] != null && _stages[i].FloorIndex == floorIndex)
+            {
+                return _stages[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 외부에서 지정한 층으로 새 진행 시작
+    /// </summary>
+    public bool StartStageByFloor(int floorIndex)
+    {
+        CStageDataSO stageData = GetStageByFloor(floorIndex);
+        if (stageData == null)
+        {
+            Debug.LogWarning($"[CombatManager] {floorIndex}층에 해당하는 CStageDataSO를 찾을 수 없습니다.");
+            return false;
+        }
+
+        SetRepeating(false);
+        StartStage(stageData);
+        return true;
+    }
+
+    public bool StartNextStage()
+    {
+        return StartStageByFloor(CurrentFloorIndex + 1);
+    }
+
+    public void RestartCurrentStage()
+    {
+        if (_currentStage != null)
+        {
+            StartStage(_currentStage);
+            return;
+        }
+
+        StartStageByFloor(_defaultFloorIndex);
+    }
+
+    /// <summary>
+    /// 승리 확인 창 결과: 다음 층 이동 (다음 층 없을 시 같은 층)
+    /// </summary>
+    [ContextMenu("Test/Select Next Stage")]
+    public void SelectNextStage()
+    {
+        if (_state != ECombatState.Clear)
+        {
+            return;
+        }
+
+        SetRepeating(false);
+        StartStage(GetNextOrCurrentStage());
+    }
+
+    /// <summary>
+    /// 승리 확인 창 결과 : 반복 모드를 켜고 같은 층 재시작
+    /// </summary>
+    [ContextMenu("Test/Select Repeat Stage")]
+    public void SelectRepeatStage()
+    {
+        if (_state != ECombatState.Clear)
+        {
+            return;
+        }
+
+        SetRepeating(true);
+        StartStage(_currentStage);
+    }
+
+    /// <summary>
+    /// 패배 확인 창 결과: 한 층 아래로 이동하고 반복 모드 키기
+    /// </summary>
+    [ContextMenu("Test/Select Previous Stage")]
+    public void SelectPreviousStage()
+    {
+        if (_state != ECombatState.Fail)
+        {
+            return;
+        }
+
+        SetRepeating(true);
+        StartStage(GetPreviousOrCurrentStage());
+    }
+
+    /// <summary>
+    /// 패배 확인 창 결과: 반복 모드 끄고 같은 층 재도전
+    /// </summary>
+    [ContextMenu("Test/Select Retry Stage")]
+    public void SelectRetryStage()
+    {
+        if (_state != ECombatState.Fail)
+        {
+            return;
+        }
+
+        SetRepeating(false);
+        StartStage(_currentStage);
+    }
+
+    /// <summary>
+    /// 반복 중일 때만 반복 끄고 다음 층에 도전한다.
+    /// </summary>
+    public bool ChallengeNextFloor()
+    {
+        if (!_isRepeating)
+        {
+            return false;
+        }
+
+        CStageDataSO nextStage = GetStageByFloor(CurrentFloorIndex + 1);
+        if (nextStage == null)
+        {
+            return false;
+        }
+
+        SetRepeating(false);
+        StartStage(nextStage);
+        return true;
+    }
+
+    public void StartStage(CStageDataSO stageData)
+    {
+        if (stageData == null)
+        {
+            return;
+        }
+
+        _currentStage = stageData;
+        _killedCount = 0;
+        _earnedGoldInSession = 0;
+        _spawnTimer = 0.0f;
+        _hordeTriggered = false;
+        _hordeRemainingTime = 0.0f;
+
+        EnsureStageEnemyPools(stageData);
+        ReturnAllActiveEnemies();
+        ReturnAllActiveProjectiles();
+
+        _player.ResetForStage();
+        _state = ECombatState.Battle;
+
+        _playerShooter.Initalize(this, _projectilePool, _playerStat.FinalStat);
+        SetAllShootersCanFire(true);
+
+        OnStageStarted?.Invoke(_currentStage);
+        _flowEvents?.RaiseStageStarted(_currentStage, HasNextStage);
+
+        OnProgressChanged?.Invoke(0.0f);
+        _flowEvents?.RaiseProgressChanged(0.0f);
+
+        OnSessionGoldChanged?.Invoke(0);
+        _flowEvents?.RaiseSessionGoldChanged(0);
+    }
+
+    public void RetreatToCamp()
+    {
+        bool wasCombatActive = IsCombatActive;
+
+        _state = ECombatState.Ready;
+        _hordeRemainingTime = 0.0f;
+        SetRepeating(false);
+        SetAllShootersCanFire(false);
+        ReturnAllActiveProjectiles();
+        ReturnAllActiveEnemies();
+
+        // 전투 이탈 시 누적 골드 정산 이벤트 발생
+        if (wasCombatActive)
+        {
+            OnStageRetreated?.Invoke(_currentStage, _earnedGoldInSession);
+        }
+    }
+    #endregion
+
+    #region Public API - Shooters & Queries
     public void RegisterShooter(CWeaponShooter shooter)
     {
         if (shooter == null)
@@ -215,33 +402,6 @@ public class CCombatManager : MonoBehaviour
         _registeredShooters.Remove(shooter);
     }
 
-    public void StartStage(CStageDataSO stageData)
-    {
-        if (stageData == null)
-        {
-            return;
-        }
-
-        _currentStage = stageData;
-        _killedCount = 0;
-        _earnedGoldInSession = 0;
-        _spawnTimer = 0.0f;
-        _hordeTriggered = false;
-
-        EnsureStageEnemyPools(stageData);
-        ReturnAllActiveEnemies();
-        ReturnAllActiveProjectiles();
-
-        _player.ResetForStage();
-        _state = ECombatState.Battle;
-
-        _playerShooter.Initalize(this, _projectilePool, _playerStat.FinalStat);
-        SetAllShootersCanFire(true);
-        
-        OnProgressChanged?.Invoke(0.0f);
-        OnSessionGoldChanged?.Invoke(0);
-    }
-
     public void ReturnAllActiveProjectiles()
     {
         if (_projectilePool != null)
@@ -256,7 +416,7 @@ public class CCombatManager : MonoBehaviour
         {
             return null;
         }
-        
+
         return _cachedNearestSqrDistance <= (maxRange * maxRange) ? _cachedNearestEnemy : null;
     }
 
@@ -283,14 +443,15 @@ public class CCombatManager : MonoBehaviour
 
         return nearest;
     }
-
+    #endregion
     private void Update()
     {
-        if (_state != ECombatState.Battle && _state != ECombatState.Horde)
+        if (!IsCombatActive)
         {
             return;
         }
 
+        UpdateHordeTimer();
         RefreshNearestEnemyCache();
 
         if (_activeEnemies.Count >= _currentStage.MaxActiveEnemies)
@@ -308,6 +469,117 @@ public class CCombatManager : MonoBehaviour
             _spawnTimer = 0.0f;
             SpawnRandomEnemy();
         }
+    }
+
+    private void UpdateHordeTimer()
+    {
+        if (_state != ECombatState.Horde || _hordeRemainingTime <= 0.0f)
+        {
+            return;
+        }
+
+        _hordeRemainingTime -= Time.deltaTime;
+        if (_hordeRemainingTime <= 0.0f)
+        {
+            _hordeRemainingTime = 0.0f;
+            _state = ECombatState.Battle;
+            OnHordeEnded?.Invoke();
+            _flowEvents?.RaiseHordeEnded();
+
+            Debug.Log($"[CombatManager] 호드 종료 → 일반 전투 복귀");
+        }
+    }
+
+    private void StartHorde()
+    {
+        _hordeTriggered = true;
+        _state = ECombatState.Horde;
+        _hordeRemainingTime = Mathf.Max(0.0f, _currentStage.HordeDuration);
+
+        OnHordeStarted?.Invoke(_hordeRemainingTime);
+        _flowEvents?.RaiseHordeStarted(_hordeRemainingTime);
+
+        Debug.Log($"[CombatManager] 호드 시작 (지속시간: {_hordeRemainingTime:F1}초)");
+    }
+
+    private void SetRepeating(bool isRepeating)
+    {
+        if (_isRepeating == isRepeating)
+        {
+            return;
+        }
+
+        _isRepeating = isRepeating;
+        OnRepeatModeChanged?.Invoke(_isRepeating);
+        _flowEvents?.RaiseRepeatModeChanged(_isRepeating);
+    }
+
+    private CStageDataSO GetNextOrCurrentStage()
+    {
+        CStageDataSO nextStage = GetStageByFloor(CurrentFloorIndex + 1);
+        return nextStage != null ? nextStage : _currentStage;
+    }
+
+    private CStageDataSO GetPreviousOrCurrentStage()
+    {
+        if (CurrentFloorIndex <= 1)
+        {
+            return _currentStage;
+        }
+
+        CStageDataSO prevStage = GetStageByFloor(CurrentFloorIndex - 1);
+        return prevStage != null ? prevStage : _currentStage;
+    }
+
+    private void HandleVictoryPostFlow()
+    {
+        if (_isRepeating || !_isAutoAdvance)
+        {
+            StartStage(_currentStage);
+            return;
+        }
+
+        if (_autoAdvanceDelaySeconds <= 0)
+        {
+            StartStage(GetNextOrCurrentStage());
+            return;
+        }
+
+        // 자동 진행 + 5,10초면 UI 확인 창 요청 후 팝업 띄우기
+        OnVictoryConfirmRequested?.Invoke(_autoAdvanceDelaySeconds);
+        _flowEvents?.RaiseVictoryConfirmRequested(_autoAdvanceDelaySeconds);
+
+        Debug.Log($"[CombatManager] 승리 확인 창 요청 (대기: {_autoAdvanceDelaySeconds}초)");
+    }
+
+    private void HandleDefeatPostFlow()
+    {
+        if (_isAutoAdvance && _autoAdvanceDelaySeconds <= 0)
+        {
+            SetRepeating(true);
+            StartStage(GetPreviousOrCurrentStage());
+            return;
+        }
+
+        int delaySeconds = _isAutoAdvance ? _autoAdvanceDelaySeconds : 0;
+        int earnedCore = 0;
+
+        OnDefeatConfirmRequested?.Invoke
+        (
+            CurrentFloorIndex,
+            _earnedGoldInSession,
+            earnedCore,
+            delaySeconds
+        );
+        _flowEvents?.RaiseDefeatConfirmRequested
+        (
+            CurrentFloorIndex, 
+            _earnedGoldInSession, 
+            earnedCore, 
+            delaySeconds
+        );
+
+        Debug.Log($"[CombatManager] 패배 확인 창 요청 (층: {CurrentFloorIndex}, 골드: {_earnedGoldInSession}, 코어: {earnedCore}, 대기: {delaySeconds}초)");
     }
 
     private void SetAllShootersCanFire(bool canFire)
@@ -432,7 +704,7 @@ public class CCombatManager : MonoBehaviour
         float totalWeight = 0.0f;
         for (int i = 0; i < table.Count; i++)
         {
-            totalWeight += Mathf.Max(0.0f, table[i].Weight);
+            totalWeight += GetEffectiveSpawnWeight(table[i]);
         }
 
         if (totalWeight <= 0.0f)
@@ -445,14 +717,31 @@ public class CCombatManager : MonoBehaviour
 
         for (int i = 0; i < table.Count; i++)
         {
-            cumulative += Mathf.Max(0.0f, table[i].Weight);
+            cumulative += GetEffectiveSpawnWeight(table[i]);
             if (roll <= cumulative)
             {
-                return table[i].EnemyData
-;            }
+                return table[i].EnemyData;
+            }
         }
 
         return table[0].EnemyData;
+    }
+
+    private float GetEffectiveSpawnWeight(EnemySpawnWeight entry)
+    {
+        float weight = Mathf.Max(0.0f, entry.Weight);
+        if (weight <= 0.0f || entry.EnemyData == null)
+        {
+            return 0.0f;
+        }
+
+        if (_state == ECombatState.Horde && entry.EnemyData.EnemyType != EEnemyType.Normal)
+        {
+            float multiplier = _currentStage != null ? Mathf.Max(1.0f, _currentStage.HordeSpecialWeightMultiplier) : 1.0f;
+            weight *= multiplier;
+        }
+
+        return weight;
     }
 
     private void HandleEnemyDied(CEnemyController enemy)
@@ -460,7 +749,7 @@ public class CCombatManager : MonoBehaviour
         enemy.OnEnemyDied -= HandleEnemyDied;
         _activeEnemies.Remove(enemy);
 
-        if (_state != ECombatState.Battle && _state != ECombatState.Horde)
+        if (!IsCombatActive)
         {
             return;
         }
@@ -469,23 +758,26 @@ public class CCombatManager : MonoBehaviour
         _earnedGoldInSession += enemy.Data.GoldReward;
 
         OnSessionGoldChanged?.Invoke(_earnedGoldInSession);
+        _flowEvents?.RaiseSessionGoldChanged(_earnedGoldInSession);
+
         OnProgressChanged?.Invoke(Progress);
+        _flowEvents?.RaiseProgressChanged(Progress);
 
         if (!_hordeTriggered && Progress >= _currentStage.HordeTriggerProgress)
         {
-            _hordeTriggered = true;
-            _state = ECombatState.Horde;
-            //TODO : UniTask기반으로 호드 지속시간 타이머 연결
+            StartHorde();
         }
 
         if (_killedCount >= _currentStage.TargetKillCount)
         {
             _state = ECombatState.Clear;
+            _hordeRemainingTime = 0.0f;
             SetAllShootersCanFire(false);
             ReturnAllActiveProjectiles();
             ReturnAllActiveEnemies();
+
             OnStageCleared?.Invoke(_currentStage, _earnedGoldInSession);
-            // TODO: UniTask 기반 5초 후 자동 다음 스테이지 연동
+            HandleVictoryPostFlow();
         }
     }
 
@@ -497,16 +789,18 @@ public class CCombatManager : MonoBehaviour
 
     private void HandlePlayerDeath()
     {
-        if (_state != ECombatState.Battle && _state != ECombatState.Horde)
+        if (!IsCombatActive)
         {
             return;
         }
 
         _state = ECombatState.Fail;
+        _hordeRemainingTime = 0.0f;
         SetAllShootersCanFire(false);
         ReturnAllActiveProjectiles();
+
         OnStageFailed?.Invoke(_currentStage, _earnedGoldInSession);
-        // TODO: 사망 판업 및 미조작시 5초 후 자동 재시작 연결
+        HandleDefeatPostFlow();
     }
 
     private void ReturnEnemyToPool(CEnemyController enemy)
@@ -552,19 +846,43 @@ public class CCombatManager : MonoBehaviour
         _cachedNearestEnemy = null;
     }
 
-    public void RetreatToTown()
+    private void SubscribeFlowEvents()
     {
-        bool wasCombatActive = IsCombatActive;
-
-        _state = ECombatState.Ready;
-        SetAllShootersCanFire(false);
-        ReturnAllActiveProjectiles();
-        ReturnAllActiveEnemies();
-
-        // 전투 이탈 시 누적 골드 정산 이벤트 발생
-        if (wasCombatActive)
+        if (_flowEvents == null)
         {
-            OnStageRetreated?.Invoke(_currentStage, _earnedGoldInSession);
+            return;
         }
+
+        _flowEvents.OnAutoAdvanceChanged += SetAutoAdvance;
+        _flowEvents.OnAutoAdvanceDelayChanged += SetAutoAdvanceDelay;
+        _flowEvents.OnNextStageRequested += SelectNextStage;
+        _flowEvents.OnRepeatStageRequested += SelectRepeatStage;
+        _flowEvents.OnPreviousStageRequested += SelectPreviousStage;
+        _flowEvents.OnRetryStageRequested += SelectRetryStage;
+        _flowEvents.OnChallengeNextFloorRequested += HandleChallengeNextFloorRequested;
+        _flowEvents.OnRetreatToCampRequested += RetreatToCamp;
+    }
+
+    private void UnsubscribeFlowEvents()
+    {
+        if (_flowEvents == null)
+        {
+            return;
+        }
+
+        _flowEvents.OnAutoAdvanceChanged -= SetAutoAdvance;
+        _flowEvents.OnAutoAdvanceDelayChanged -= SetAutoAdvanceDelay;
+        _flowEvents.OnNextStageRequested -= SelectNextStage;
+        _flowEvents.OnRepeatStageRequested -= SelectRepeatStage;
+        _flowEvents.OnPreviousStageRequested -= SelectPreviousStage;
+        _flowEvents.OnRetryStageRequested -= SelectRetryStage;
+        _flowEvents.OnChallengeNextFloorRequested -= HandleChallengeNextFloorRequested;
+        _flowEvents.OnRetreatToCampRequested -= RetreatToCamp;
+    }
+
+    [ContextMenu("Test/Select Next Floor")]
+    private void HandleChallengeNextFloorRequested()
+    {
+        ChallengeNextFloor();
     }
 }

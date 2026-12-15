@@ -2815,6 +2815,7 @@ GameObject:
   m_Component:
   - component: {fileID: 447486646}
   - component: {fileID: 447486645}
+  - component: {fileID: 447486647}
   m_Layer: 0
   m_Name: GameDatabase
   m_TagString: Untagged
@@ -2899,6 +2900,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &447486647
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447486644}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f5e2032ed483734d86c1d6404916768, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _playerStat: {fileID: 0}
+  _autoEquipWhenEmpty: 1
 --- !u!4 &448919707 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1030974173, guid: abc00000000010002031792335627469, type: 3}
@@ -31292,8 +31307,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5068e1aad249f6f48b6ce12dcf2440a0, type: 2}
   - {fileID: 11400000, guid: 23212929b1995904c977a271bda915bc, type: 2}
   - {fileID: 11400000, guid: c9e310e249eb02b49863469ccb362536, type: 2}
-  _defaultFloorIndex: 1
+  _defaultFloorIndex: 2
   _autoStartOnStart: 1
+  _isAutoAdvance: 1
+  _autoAdvanceDelaySeconds: 5
   _player: {fileID: 1117210002}
   _playerStat: {fileID: 1117210001}
   _playerShooter: {fileID: 1117209999}
@@ -31304,6 +31321,7 @@ MonoBehaviour:
   _projectilePrefab: {fileID: 6641662145583843498, guid: c6ac2db42d0521742bab5ce6384e7d30, type: 3}
   _projectilePoolCapacity: 40
   _poolRoot: {fileID: 1271113670}
+  _flowEvents: {fileID: 11400000, guid: ff7b85a1b8bd9f942b0d234af1d11e05, type: 2}
 --- !u!4 &1504787708
 Transform:
   m_ObjectHideFlags: 0
@@ -31335,6 +31353,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _playerStat: {fileID: 1117210001}
   _playerShooter: {fileID: 1117209999}
+  _lockEquipmentDuringCombat: 0
 --- !u!1001 &1505120628
 PrefabInstance:
   m_ObjectHideFlags: 0

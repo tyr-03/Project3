@@ -10,6 +10,7 @@ public class CInventoryUIEq : CInventoryUI
     private List<CEquipmentSlot> _eqInventory = new();
 
     private int _type = 4;
+    private int _default = 4;
      
     protected override void Awake()
     {
@@ -23,7 +24,7 @@ public class CInventoryUIEq : CInventoryUI
     }
     private void Start()
     {
-        if( _eqList == null)
+        if(CEquipmentManager.Instance == null)
         {
             Debug.Log("CEquipmentManager가 없다");
             return;
@@ -35,11 +36,11 @@ public class CInventoryUIEq : CInventoryUI
 
     private void OnEnable()
     {
-        _gacha.OnCompanionGacha += AddEquip;
+        _gacha.OnWeaponGacha += AddEquip;
     }
     private void OnDisable()
     {
-        _gacha.OnCompanionGacha -= AddEquip;
+        _gacha.OnWeaponGacha -= AddEquip;
     }
      
     public void CreateEqSlotPool(int count)
@@ -64,13 +65,19 @@ public class CInventoryUIEq : CInventoryUI
         for (int i = 0; i < _eqInventory.Count; i++)
         {
             _eqInventory[i].GetEquipment(_eqList[i]);
+
+            if (i == _eqList.Count-1)
+            {
+                return;
+            }
+            
         }
     }
 
-    private void AddEquip()
+    public void Acending()
     {
-        GetAllEquipment();
-
+        IsAscend();
+ 
         if (_isSortedStar)
         {
             SortEqStar();
@@ -81,6 +88,26 @@ public class CInventoryUIEq : CInventoryUI
             SortEqLevel();
         }
 
+        if (_isTypeDefault)
+        {
+            SortEqGunType();
+        }
+    }
+
+    private void AddEquip()
+    {  
+        GetAllEquipment();
+
+        if (_isSortedStar)
+        {
+            SortEqStar();
+        }
+        
+        if (_isSortedLevel)
+        {
+            SortEqLevel();
+        }
+        
         if(_isTypeDefault)
         {
             SortEqGunType();
@@ -119,7 +146,13 @@ public class CInventoryUIEq : CInventoryUI
     public void SortEqGunType()
     {
         for (int i = 0; i < _eqInventory.Count; i++)
-        {
+        { 
+            if (_type == _default)
+            {
+                _eqInventory[i].gameObject.SetActive(true);
+                continue;
+            }
+
             if (_eqInventory[i].GunType == (GunType)_type)
             {
                 _eqInventory[i].gameObject.SetActive(true);
@@ -130,7 +163,7 @@ public class CInventoryUIEq : CInventoryUI
             }
         }
 
-        if (_type == 4)
+        if (_type == _default)
         {
             _isTypeDefault = true;
         }
@@ -141,7 +174,7 @@ public class CInventoryUIEq : CInventoryUI
 
         _type++;
 
-        if(_type >4)
+        if(_type > _default)
         {
             _type = 0;
         }
