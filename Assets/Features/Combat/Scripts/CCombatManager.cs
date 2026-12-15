@@ -372,6 +372,7 @@ public class CCombatManager : MonoBehaviour
         if (wasCombatActive)
         {
             OnStageRetreated?.Invoke(_currentStage, _earnedGoldInSession);
+            PublishStageResult(EStageResultType.Retreat);
         }
     }
     #endregion
@@ -777,6 +778,7 @@ public class CCombatManager : MonoBehaviour
             ReturnAllActiveEnemies();
 
             OnStageCleared?.Invoke(_currentStage, _earnedGoldInSession);
+            PublishStageResult(EStageResultType.Clear);
             HandleVictoryPostFlow();
         }
     }
@@ -800,6 +802,7 @@ public class CCombatManager : MonoBehaviour
         ReturnAllActiveProjectiles();
 
         OnStageFailed?.Invoke(_currentStage, _earnedGoldInSession);
+        PublishStageResult(EStageResultType.Fail);
         HandleDefeatPostFlow();
     }
 
@@ -884,5 +887,26 @@ public class CCombatManager : MonoBehaviour
     private void HandleChallengeNextFloorRequested()
     {
         ChallengeNextFloor();
+    }
+
+    private void PublishStageResult(EStageResultType resultType)
+    {
+        if (_flowEvents == null || _currentStage == null)
+        {
+            return;
+        }
+
+        bool isClear = resultType == EStageResultType.Clear;
+        StageResultData result = new StageResultData
+        {
+            ResultType = resultType,
+            FloorIndex = _currentStage.FloorIndex,
+            EarnedGold = _earnedGoldInSession,
+            ClearCoreReward = isClear ? _currentStage.ClearCoreReward : 0,
+            ClearTicketReward = isClear ? _currentStage.ClearTicketReward : 0,
+            UnlockFeatureId = isClear ? _currentStage.UnlockFeatureId : string.Empty
+        };
+
+        _flowEvents.RaiseStageResult(result);
     }
 }

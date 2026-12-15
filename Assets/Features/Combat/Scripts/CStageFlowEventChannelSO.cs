@@ -26,6 +26,10 @@ public class CStageFlowEventChannelSO : ScriptableObject
 	public event Action<bool> OnRepeatModeChanged;
 	#endregion
 
+	#region Events - Combat → Save / Currency (정산)
+	public event Action<StageResultData> OnStageResult;
+	#endregion
+
 	#region Raise - UI → Combat
 	public void RaiseAutoAdvanceChanged(bool enabled)
 	{
@@ -113,6 +117,13 @@ public class CStageFlowEventChannelSO : ScriptableObject
 	public void RaiseRepeatModeChanged(bool isRepeating)
 	{
 		OnRepeatModeChanged?.Invoke(isRepeating);
+	}
+	#endregion
+
+	#region Raise - Combat → Save / Currency
+	public void RaiseStageResult(StageResultData result)
+	{
+		OnStageResult?.Invoke(result);
 	}
 	#endregion
 }
