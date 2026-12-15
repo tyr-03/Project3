@@ -30,6 +30,11 @@ public class CSaveLoadControllerStage : CSaveLoadController<CCombatManager, CSta
 
     private void SaveStage(CStageDataSO stage, int earnedGold)
     {
+        if(CSaveLoadManager.Instance == null)
+        {
+            return;
+        }
+
         _saveData.RefreshData(stage);
         CSaveLoadManager.Instance.SaveData(_saveData);  
     }

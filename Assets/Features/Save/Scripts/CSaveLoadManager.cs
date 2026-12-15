@@ -26,7 +26,7 @@ public class CSaveLoadManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_instance != null)
+        if (_instance != null && _instance == this)
         {
             _instance = null; 
         }
