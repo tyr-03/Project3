@@ -1,9 +1,5 @@
-using Cysharp.Threading.Tasks;
-using System;
-using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
-using UnityEngine.Playables;
 
 public class CSaveLoadManager : MonoBehaviour 
 {
@@ -73,7 +69,8 @@ public class CSaveLoadManager : MonoBehaviour
 
             string empty = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
 
-            File.Create(empty);
+            // 핸들을 바로 닫아야 이후 저장(File.WriteAllText)이 '파일 사용 중' 오류 없이 된다
+            File.Create(empty).Dispose();
 
             Debug.Log($"파일 생성 완료"); 
             return;
@@ -82,6 +79,13 @@ public class CSaveLoadManager : MonoBehaviour
         string path = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
 
         string read = File.ReadAllText(path);
+
+        // 빈 파일(생성만 되고 저장 전에 종료된 경우)은 파싱 오류가 나므로 건너뛴다
+        if (string.IsNullOrWhiteSpace(read))
+        {
+            Debug.Log($"{SaveData.Name} 파일이 비어 있습니다");
+            return;
+        }
 
         JsonUtility.FromJsonOverwrite(read, SaveData);
 
