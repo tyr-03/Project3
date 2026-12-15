@@ -187,7 +187,8 @@ public class CCurrencySaveData : CDataStorage<CCurrencyManager, CCurrencySaveDat
             return;
         }
 
-        CCurrencyManager.Instance.Container.ConvertToDictionary();
+        // 불러온 컨테이너(_container)의 리스트를 딕셔너리로 옮겨야 조각 수량이 유지
+        _container.ConvertToDictionary();
         CCurrencyManager.Instance.ApplyData(_container); 
     }
 }
