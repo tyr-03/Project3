@@ -40,6 +40,11 @@ public class CCurrencyControllerStage : MonoBehaviour
      
     private void ReceiveClearReward(CStageDataSO stage, int earnedGold)
     {
+        if(CCurrencyManager.Instance == null)
+        {
+            return;
+        }
+
         CCurrencyManager.Instance.AddCore(stage.ClearCoreReward);
         CCurrencyManager.Instance.AddMaterial(earnedGold);
         CCurrencyManager.Instance.TryAddTicket(stage.ClearTicketReward);
@@ -48,7 +53,12 @@ public class CCurrencyControllerStage : MonoBehaviour
     }
 
     private void ReceiveFailReward(CStageDataSO stage, int earnedGold)
-    { 
+    {
+        if (CCurrencyManager.Instance == null)
+        {
+            return;
+        }
+
         CCurrencyManager.Instance.AddMaterial(earnedGold);
          
         _save.SaveCurrency?.Invoke();
