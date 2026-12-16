@@ -1,6 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class CCurrencyControllerStage : MonoBehaviour
@@ -25,34 +22,22 @@ public class CCurrencyControllerStage : MonoBehaviour
 
         _combat.OnStageCleared += ReceiveClearReward;
         _combat.OnStageFailed += ReceiveFailReward;
+        _combat.OnStageRetreated += ReceiveRetreatReward;
     }
 
     private void OnDisable()
     {
-        if( _combat == null )
+        if(_combat == null)
         {
             return;
         }
 
         _combat.OnStageCleared -= ReceiveClearReward;
         _combat.OnStageFailed -= ReceiveFailReward;
+        _combat.OnStageRetreated -= ReceiveRetreatReward;
     }
-     
+
     private void ReceiveClearReward(CStageDataSO stage, int earnedGold)
-    {
-        if(CCurrencyManager.Instance == null)
-        {
-            return;
-        }
-
-        CCurrencyManager.Instance.AddCore(stage.ClearCoreReward);
-        CCurrencyManager.Instance.AddMaterial(earnedGold);
-        CCurrencyManager.Instance.TryAddTicket(stage.ClearTicketReward);
-         
-        _save.SaveCurrency?.Invoke();
-    }
-
-    private void ReceiveFailReward(CStageDataSO stage, int earnedGold)
     {
         if (CCurrencyManager.Instance == null)
         {
@@ -60,7 +45,41 @@ public class CCurrencyControllerStage : MonoBehaviour
         }
 
         CCurrencyManager.Instance.AddMaterial(earnedGold);
-         
-        _save.SaveCurrency?.Invoke();
+
+        if (stage != null)
+        {
+            CCurrencyManager.Instance.AddCore(stage.ClearCoreReward);
+            CCurrencyManager.Instance.TryAddTicket(stage.ClearTicketReward);
+        }
+
+        if (_save != null)
+        {
+            _save.SaveCurrency?.Invoke();
+        }
+    }
+
+    private void ReceiveFailReward(CStageDataSO stage, int earnedGold)
+    {
+        SaveEarnedMaterialOnly(earnedGold);
+    }
+
+    private void ReceiveRetreatReward(CStageDataSO stage, int earnedGold)
+    {
+        SaveEarnedMaterialOnly(earnedGold);
+    }
+
+    private void SaveEarnedMaterialOnly(int earnedGold)
+    {
+        if (CCurrencyManager.Instance == null)
+        {
+            return;
+        }
+
+        CCurrencyManager.Instance.AddMaterial(earnedGold);
+
+        if (_save != null)
+        {
+            _save.SaveCurrency?.Invoke();
+        }
     }
 }

@@ -7,8 +7,13 @@ public class CSaveLoadControllerCurrencyStage : CSaveLoadController<CCurrencyMan
 
     private void Start()
     {
-        _saveData = CSaveLoadDatas.Instance.CurrencySaveData;
+        if (CSaveLoadDatas.Instance == null || CSaveLoadManager.Instance == null)
+        {
+            Debug.LogWarning("CSaveLoadDatas 또는 CSaveLoadManager가 없어 재화 저장/로드를 건너뜁니다.");
+            return;
+        }
 
+        _saveData = CSaveLoadDatas.Instance.CurrencySaveData;
         InitData(_saveData, default, _saveData); 
     }
 
@@ -24,7 +29,7 @@ public class CSaveLoadControllerCurrencyStage : CSaveLoadController<CCurrencyMan
      
     private void SaveData()
     {
-        if(CSaveLoadManager.Instance == null)
+        if(_saveData == null || CSaveLoadManager.Instance == null || CCurrencyManager.Instance == null)
         {
             return;
         }

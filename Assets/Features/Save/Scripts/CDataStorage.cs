@@ -124,11 +124,12 @@ public class CEquipmentSaveStorage : CDataStorage<CEquipmentManager, CEquipmentS
 public class CStageSaveData : CDataStorage<CCombatManager, CStageSaveData>
 {
     [SerializeField] private float _progress;
-    [SerializeField] private float _floorIndex;
-    [SerializeField] private string _unlockFeatureId;
+    [SerializeField] private int _highestClearedFloor = -1;
+    [SerializeField] private List<string> _unlockedFeatureIds = new List<string>();
     public float Progress => _progress;
-    public float FloorIndex => _floorIndex;
-    public string LockFeatureId => _unlockFeatureId;
+    public int HighestClearedFloor => _highestClearedFloor;
+    public int FloorIndex => Mathf.Max(0, _highestClearedFloor);
+    public IReadOnlyList<string> UnlockedFeatureIds => _unlockedFeatureIds;
 
     public CStageSaveData()
     {
@@ -138,16 +139,74 @@ public class CStageSaveData : CDataStorage<CCombatManager, CStageSaveData>
     {
         _name = "StageSaveData";
     }
-      
-    public override void InjectData(CStageSaveData data)
+    
+    public bool IsFloorCleared(int floorIndex)
     {
-         
+        return floorIndex <= _highestClearedFloor;
     }
+
+    public bool IsFeatureUnlocked(string featureId)
+    {
+        if (string.IsNullOrEmpty(featureId) || _unlockedFeatureIds == null)
+        {
+            return false;
+        }
+
+        return _unlockedFeatureIds.Contains(featureId);
+    }
+
+    public override void InjectData(CStageSaveData data = default)
+    {
+        if (_unlockedFeatureIds == null)
+        {
+            _unlockedFeatureIds = new List<string>();
+        }
+
+        if (_gameData == null)
+        {
+            return;
+        }
+
+        _gameData.ApplySavedProgress(_highestClearedFloor);
+    }
+
+    public override void RefreshData()
+    {
+        if (_gameData == null)
+        {
+            return;
+        }
+
+        _progress = _gameData.Progress;
+    }
+
+    // 스테이지 클리어 시 호출 (최고 층 및 신규 해금 컨텐츠 누적 갱신 시키기)
     public void RefreshData(CStageDataSO stage)
     {
-        _progress = _gameData.Progress;
-        _floorIndex = stage.FloorIndex;
-        _unlockFeatureId = stage.UnlockFeatureId;
+        if (stage == null)
+        {
+            return;
+        }
+
+        if (_unlockedFeatureIds == null)
+        {
+            _unlockedFeatureIds= new List<string>();
+        }
+
+        if (_gameData != null)
+        {
+            _progress = _gameData.Progress;
+        }
+
+        if (stage.FloorIndex > _highestClearedFloor)
+        {
+            _highestClearedFloor = stage.FloorIndex;
+        }
+
+        if (!string.IsNullOrEmpty(stage.UnlockFeatureId) && !_unlockedFeatureIds.Contains(stage.UnlockFeatureId))
+        {
+            _unlockedFeatureIds.Add(stage.UnlockFeatureId);
+        }
     }
 }
 
@@ -173,13 +232,18 @@ public class CCurrencySaveData : CDataStorage<CCurrencyManager, CCurrencySaveDat
     }
     public override void RefreshData()
     {
+        if (CCurrencyManager.Instance == null)
+        {
+            return;
+        }
+
         CCurrencyManager.Instance.Container.ConvertToList(); 
         _container = CCurrencyManager.Instance.Container;
     }
      
     public override void InjectData(CCurrencySaveData data)
     { 
-        if(_container == null)
+        if(_container == null || CCurrencyManager.Instance == null)
         {
             return;
         }
