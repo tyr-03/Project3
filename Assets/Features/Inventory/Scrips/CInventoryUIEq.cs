@@ -32,6 +32,7 @@ public class CInventoryUIEq : CInventoryUI
         _eqList = CEquipmentManager.Instance.Inventory.owned;
 
         CreateEqSlotPool(_slotCount);
+        GetAllEquipment();
     }
 
     private void OnEnable()
@@ -76,22 +77,7 @@ public class CInventoryUIEq : CInventoryUI
 
     public void Acending()
     {
-        IsAscend();
- 
-        if (_isSortedStar)
-        {
-            SortEqStar();
-        }
-
-        if (_isSortedLevel)
-        {
-            SortEqLevel();
-        }
-
-        if (_isTypeDefault)
-        {
-            SortEqGunType();
-        }
+        IsAscend(); 
     }
 
     private void AddEquip()
@@ -119,7 +105,7 @@ public class CInventoryUIEq : CInventoryUI
     {
         _isSortedStar = !_isSortedStar;
 
-        if (_isSortedStar)
+        //if (_isSortedStar)
         {
             List<OwnedEquipment> sortList =
             _isAscend ? _eqList.OrderBy(x => x.Star).ToList() : _eqList.OrderByDescending(x => x.Star).ToList();
@@ -133,7 +119,7 @@ public class CInventoryUIEq : CInventoryUI
     {
         _isSortedLevel = !_isSortedLevel;
 
-        if (_isSortedLevel)
+        //if (_isSortedLevel)
         {
             List<OwnedEquipment> sortList =
             _isAscend ? _eqList.OrderBy(x => x.Level).ToList() : _eqList.OrderByDescending(x => x.Level).ToList();
