@@ -6,6 +6,8 @@ public enum ESceneName
     Main,
     Stage,
     Camp,
+    testScene,
+    testScene2
 }
 /// <summary>
 /// CLoadScene 컴포넌트로 버튼 입력하여 사용
@@ -28,11 +30,20 @@ public class CSceneManager : MonoBehaviour
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
+            return;
         }
 
         Instance = this;
 
         DontDestroyOnLoad(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if(Instance != null && Instance == this)
+        {
+            Instance = null;
+        }
     }
     #endregion
 
@@ -50,14 +61,13 @@ public class CSceneManager : MonoBehaviour
     private async UniTask Loading(ESceneName name)
     {
         _isLoading = true;
-
+         
         _panel.gameObject.SetActive(true);
 
         _panel.blocksRaycasts = true;
           
         AsyncOperation async = SceneManager.LoadSceneAsync(name.ToString());
-        Debug.Log(name.ToString());
-
+         
         async.allowSceneActivation = false;
 
         await FadeOut();

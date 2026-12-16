@@ -23,16 +23,18 @@ public class CSaveLoadDatas : MonoBehaviour
         if(Instance != null && Instance != this)
         {
             Destroy(gameObject);
+            return;
         }
 
         Instance = this;
 
         DontDestroyOnLoad(gameObject);
+         
     }
 
     private void OnDestroy()
     {
-        if(Instance != null)
+        if(Instance != null && Instance == this)
         {
             Instance = null;
         }

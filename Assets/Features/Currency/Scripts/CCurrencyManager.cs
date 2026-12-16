@@ -17,9 +17,10 @@ public class CCurrencyManager : MonoBehaviour
     #region 이벤트 함수 
     protected virtual void Awake()
     {
-        if(Instance != null && Instance !=  this)
+        if(Instance != null && Instance != this)
         {
             Destroy(gameObject);
+            return;
         }
 
         Instance = this;
@@ -29,7 +30,7 @@ public class CCurrencyManager : MonoBehaviour
      
     private void OnDestroy()
     {
-        if(Instance != null)
+        if(Instance != null && Instance == this)
         {
             Instance = null; 
         }
@@ -37,8 +38,9 @@ public class CCurrencyManager : MonoBehaviour
 
     private void OnApplicationQuit()
     { 
-        //불러오기
+        //불러오기 
         CCurrencySaveData saveData = CSaveLoadDatas.Instance.CurrencySaveData;
+ 
         CSaveLoadManager.Instance.LoadData(saveData);
         saveData.InjectData(saveData);
 
