@@ -8,13 +8,17 @@ using UnityEngine;
 /// </summary>
 public class CGachaManager : MonoBehaviour
 {
-    #region 인스펙터 
-    //중복시 보상
+    #region 인스펙터  
+    [Header("중복시 보상")]
     [SerializeField] private PieceReward _dupliReward = new();
-
-    //확률
+     
+    [Header("확률")]
     [SerializeField] private Probability _cProbability = new();
     [SerializeField] private Probability _eqProbability = new();
+     
+    [Header("비용과 횟수")]
+    [SerializeField] private GachaCost _companionCost = new();
+    [SerializeField] private GachaCost _weaponCost = new();
     #endregion
 
     #region 내부 변수 
@@ -62,10 +66,43 @@ public class CGachaManager : MonoBehaviour
 
         _cProbability.CreateProbability(_companionDatas);
         _eqProbability.CreateProbability(_equipmentDatas);
-    } 
+    }
     #endregion
 
-    #region 퍼블릭 함수
+    #region 퍼블릭 함수 
+    public void WeaponGachaSingle()
+    {
+        int cost = _weaponCost.Cost; 
+        WeaponGacha(cost);
+    }
+
+    public void WeaponGachaMultiPull()
+    {
+        int cost = _weaponCost.Cost;
+        int num = _weaponCost.Num;
+        WeaponGacha(cost, num);
+    }
+    public void CompanionGachaSingle()
+    {
+        int cost = _companionCost.Cost;
+        CompanionGacha(cost);
+    }
+
+    public void CompanionGachaMultiPull()
+    {
+        int cost = _companionCost.Cost;
+        int num = _companionCost.Num;
+        CompanionGacha(cost, num);
+    }
+
+    public int GetCompanionCost(int num)
+    {
+        return _companionCost.Cost * num;
+    }
+    public int GetWeaponCost(int num)
+    {
+        return _weaponCost.Cost * num;
+    }
     /// <summary>
     /// 무기 가챠할 때 쓴다
     /// / 버튼쪽에서 수량과 횟수를 정한다
@@ -314,6 +351,16 @@ public class CGachaManager : MonoBehaviour
             }
              
         }
+    }
+
+    [Serializable]
+    public class GachaCost
+    {
+        [SerializeField] private int _cost = 100; 
+        [SerializeField] private int _num = 10;
+
+        public int Cost => _cost; 
+        public int Num => _num;
     }
     #endregion
 
