@@ -13,7 +13,8 @@ using UnityEngine.UI;
 어디로 갈지는 이 메뉴가 정한다. 그래서 패널은 서로를 몰라도 된다.
 
 - 처음 선택할 버튼은 각 패널의 CSelectOnEnable이 정한다.
-- 확인 창(_confirmDialog)이 열려 있으면 뒤로가기는 창의 취소로 처리한다.
+- 열려 있는 동안 CBackKeyStack에 올라가 뒤로가기를 받는다. 설정 화면(CSettingsMenu)과 확인 창은 그 위에 올라가 먼저 받는다.
+- 게임 설정 · 키 설정 흐름은 캠프 일시정지와 같이 쓰도록 공용 CSettingsMenu가 맡는다. 이 메뉴는 Open()만 부른다.
 - 열려 있는 동안 전투 키를 막는다. (CCombatInputHandler.AddInputBlock)
 */
 #endregion
@@ -24,7 +25,7 @@ using UnityEngine.UI;
 ///  - 일시정지 상태가 필요한 쪽은 IsPaused를 읽거나 OnPauseChanged(일시정지 여부)를 구독한다.
 ///  - 캠프 복귀를 처리할 쪽은 OnCampReturnRequested를 구독한다. (구독자가 없으면 복귀 버튼이 막힌다)
 /// </summary>
-public class CPauseMenu : MonoBehaviour
+public class CPauseMenu : CUIWindow
 {
     /// <summary>
     /// 일시정지 메뉴에서 지금 보여 주는 화면
@@ -33,8 +34,7 @@ public class CPauseMenu : MonoBehaviour
     {
         Closed,         // 메뉴가 닫혀 있음 (게임 진행 중)
         Menu,           // 첫 메뉴 (계속하기, 설정 등)
-        GameSettings,   // 게임 설정 (오디오·화면)
-        KeyBinding,     // 키 설정
+        Settings,       // 공용 설정 화면 (게임 설정 · 키 설정, CSettingsMenu)
         CombatSettings, // 전투 설정 (자동 진행)
         CampConfirm     // 캠프 복귀 확인 창
     }
@@ -47,11 +47,9 @@ public class CPauseMenu : MonoBehaviour
     [Header("패널")]
     [SerializeField] private GameObject _pauseOverlay;     // 메뉴 뒤를 어둡게 덮는 배경
     [SerializeField] private GameObject _menuPanel;
-    [SerializeField] private CGameSettingsPanel _gameSettingsPanel;
-    [SerializeField] private CKeyBindingPanel _keyBindingPanel;
+    [SerializeField] private CSettingsMenu _settingsMenu;   // 게임 설정 · 키 설정 (캠프와 공용)
     [SerializeField] private CCombatSettingsPanel _combatSettingsPanel;
     [SerializeField] private CCampConfirmPanel _campConfirmPanel;
-    [SerializeField] private CConfirmDialog _confirmDialog;   // 설정 패널이 쓰는 확인 창 (해상도 확인 등)
 
     [Header("메뉴 버튼")]
     [SerializeField] private Button _pauseOpenButton;   // 화면의 일시정지 버튼 (없어도 된다)
@@ -96,8 +94,8 @@ public class CPauseMenu : MonoBehaviour
 
         #region NullCheck
         // _pauseOpenButton은 없어도 되는 버튼이라 제외
-        if (_pauseOverlay == null || _menuPanel == null || _gameSettingsPanel == null || _keyBindingPanel == null
-            || _combatSettingsPanel == null || _campConfirmPanel == null || _confirmDialog == null || _pauseCloseButton == null || _resumeButton == null
+        if (_pauseOverlay == null || _menuPanel == null || _settingsMenu == null
+            || _combatSettingsPanel == null || _campConfirmPanel == null || _pauseCloseButton == null || _resumeButton == null
             || _openGameSettingsButton == null || _openCombatSettingsButton == null || _openCampConfirmButton == null)
         {
             Debug.LogError("[PauseMenu] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
@@ -120,10 +118,8 @@ public class CPauseMenu : MonoBehaviour
         _openCampConfirmButton.onClick.AddListener(OnOpenCampConfirmClicked);
 
         // 패널 요청을 어떤 화면 전환으로 처리할지 정함
-        _gameSettingsPanel.OnBackRequested += ShowMenu;
-        _gameSettingsPanel.OnCloseRequested += ClosePause;
-        _gameSettingsPanel.OnKeyBindingRequested += ShowKeyBinding;
-        _keyBindingPanel.OnBackRequested += ShowGameSettings;
+        _settingsMenu.OnBackRequested += ShowMenu;
+        _settingsMenu.OnCloseRequested += ClosePause;
         _combatSettingsPanel.OnBackRequested += ShowMenu;
         _combatSettingsPanel.OnCloseRequested += ClosePause;
         _campConfirmPanel.OnCancelRequested += ShowMenu;
@@ -230,8 +226,6 @@ public class CPauseMenu : MonoBehaviour
         // Start와 OnEnable 양쪽에서 불릴 수 있어 -= 후 +=
         input.OnPause -= TogglePause;
         input.OnPause += TogglePause;
-        input.OnBack -= OnBackInput;
-        input.OnBack += OnBackInput;
     }
 
     private void UnsubscribeInput()
@@ -244,17 +238,16 @@ public class CPauseMenu : MonoBehaviour
         }
 
         input.OnPause -= TogglePause;
-        input.OnBack -= OnBackInput;
     }
 
-    // 메뉴 안에서만 뒤로가기로 처리 (닫혀 있으면 어느 case에도 걸리지 않음)
-    private void OnBackInput()
+    /// <summary>
+    /// 뒤로가기. 지금 화면에서 한 단계 돌아간다. 메뉴가 닫혀 있으면 처리하지 않는다.
+    /// </summary>
+    public override bool HandleBack()
     {
-        // 확인 창이 열려 있으면 창을 먼저 취소
-        if (_confirmDialog.IsOpen)
+        if (!_isPaused)
         {
-            _confirmDialog.Cancel();
-            return;
+            return false;
         }
 
         switch (_view)
@@ -262,27 +255,21 @@ public class CPauseMenu : MonoBehaviour
             case EPauseView.Menu:
                 ClosePause();
                 break;
-            case EPauseView.GameSettings:
-                // 섹션을 보고 있으면 분류 화면으로, 이미 분류 화면(false)이면 메뉴로
-                if (!_gameSettingsPanel.Back())
-                {
-                    ShowMenu();
-                }
-                break;
-            case EPauseView.KeyBinding:
-                ShowGameSettings();
-                break;
+            // 설정 화면은 CSettingsMenu가 위에서 먼저 뒤로가기를 받으므로 여기 오는 일은 거의 없음
+            case EPauseView.Settings:
             case EPauseView.CombatSettings:
             case EPauseView.CampConfirm:
                 ShowMenu();
                 break;
         }
+
+        return true;
     }
 
     // 버튼·패널 이벤트 등록용 (매개변수 없는 함수가 필요해 ShowView를 감쌈)
     private void OnOpenGameSettingsClicked()
     {
-        ShowGameSettings();
+        ShowView(EPauseView.Settings);
     }
 
     private void OnOpenCombatSettingsClicked()
@@ -300,16 +287,6 @@ public class CPauseMenu : MonoBehaviour
         ShowView(EPauseView.Menu);
     }
 
-    private void ShowGameSettings()
-    {
-        ShowView(EPauseView.GameSettings);
-    }
-
-    private void ShowKeyBinding()
-    {
-        ShowView(EPauseView.KeyBinding);
-    }
-
     /// <summary>
     /// 캠프 복귀 요청을 알리고 메뉴를 닫는다.
     /// </summary>
@@ -325,14 +302,9 @@ public class CPauseMenu : MonoBehaviour
         _view = view;
 
         // 1. 새 화면이 아닌 패널은 모두 끔
-        if (view != EPauseView.GameSettings)
+        if (view != EPauseView.Settings)
         {
-            _gameSettingsPanel.Close();
-        }
-
-        if (view != EPauseView.KeyBinding)
-        {
-            _keyBindingPanel.Close();
+            _settingsMenu.Close();
         }
 
         if (view != EPauseView.CombatSettings)
@@ -352,11 +324,8 @@ public class CPauseMenu : MonoBehaviour
         // 2. 새 화면 패널 켬
         switch (view)
         {
-            case EPauseView.GameSettings:
-                _gameSettingsPanel.Open();
-                break;
-            case EPauseView.KeyBinding:
-                _keyBindingPanel.Open();
+            case EPauseView.Settings:
+                _settingsMenu.Open();
                 break;
             case EPauseView.CombatSettings:
                 _combatSettingsPanel.gameObject.SetActive(true);
@@ -380,6 +349,16 @@ public class CPauseMenu : MonoBehaviour
         }
 
         _isPaused = isPaused;
+
+        // 열려 있는 동안 뒤로가기를 받음
+        if (isPaused)
+        {
+            OpenWindow(null);
+        }
+        else
+        {
+            CloseWindow(false);
+        }
 
         // 메뉴가 열려 있는 동안 전투 입력을 막음 (전투 씬이 아니면 핸들러가 없을 수 있음)
         var combatInput = CCombatInputHandler.Instance;

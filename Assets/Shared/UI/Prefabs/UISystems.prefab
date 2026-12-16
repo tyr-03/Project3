@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1306124891289514080}
   - component: {fileID: 1548283289508347747}
   - component: {fileID: 4726742995660146305}
+  - component: {fileID: 6671157895442277991}
   m_Layer: 0
   m_Name: UISystems
   m_TagString: Untagged
@@ -30,7 +31,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 9038605965510114563}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1548283289508347747
@@ -60,3 +62,96 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _inputActions: {fileID: -944628639613478452, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+--- !u!114 &6671157895442277991
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1078423671041115306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7331872596377e40907ab133a87f9c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _navigateAction: {fileID: -8784545083839296357, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  _submitAction: {fileID: 392368643174621059, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+--- !u!1 &8072259131587173430
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9038605965510114563}
+  - component: {fileID: 7878674884317332768}
+  - component: {fileID: 8487440286964553383}
+  m_Layer: 0
+  m_Name: EventSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9038605965510114563
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8072259131587173430}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1306124891289514080}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7878674884317332768
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8072259131587173430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_FirstSelected: {fileID: 0}
+  m_sendNavigationEvents: 1
+  m_DragThreshold: 10
+--- !u!114 &8487440286964553383
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8072259131587173430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01614664b831546d2ae94a42149d80ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_SendPointerHoverToParent: 1
+  m_MoveRepeatDelay: 0.5
+  m_MoveRepeatRate: 0.1
+  m_XRTrackingOrigin: {fileID: 0}
+  m_ActionsAsset: {fileID: -944628639613478452, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  m_PointAction: {fileID: 1054132383583890850, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  m_MoveAction: {fileID: 3710738434707379630, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  m_SubmitAction: {fileID: 2064916234097673511, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  m_CancelAction: {fileID: -1967631576421560919, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  m_LeftClickAction: {fileID: 8056856818456041789, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  m_MiddleClickAction: {fileID: 3279352641294131588, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  m_RightClickAction: {fileID: 3837173908680883260, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  m_ScrollWheelAction: {fileID: 4502412055082496612, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  m_TrackedDevicePositionAction: {fileID: 0}
+  m_TrackedDeviceOrientationAction: {fileID: 0}
+  m_DeselectOnBackgroundClick: 1
+  m_PointerBehavior: 0
+  m_CursorLockBehavior: 0
+  m_ScrollDeltaPerTick: 6

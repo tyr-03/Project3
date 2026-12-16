@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /*
 - 대기 시간은 ‹ › 버튼(또는 값 버튼)으로 즉시 / 5초 / 10초 중에서 고른다.
 - 패널이 켜질 때마다 저장된 값을 UI에 채우고, 꺼질 때 바뀐 값을 저장한다.
-TODO: [요청 · 스테이지 진행 담당] 자동 진행 값을 받을 함수. 생기면 씬 시작 때와 값이 바뀔 때 넘긴다. (CCombatUIBinder의 TODO 참고)
+- 값을 바꾸면 CCombatSettings.OnChanged가 나가고, CCombatUIBinder가 받아 전투 매니저(SetAutoAdvance·SetAutoAdvanceDelay)에 넘긴다.
 */
 #endregion
 /// <summary>
@@ -15,14 +15,19 @@ TODO: [요청 · 스테이지 진행 담당] 자동 진행 값을 받을 함수.
 /// 사용 방법
 ///  - CombatPauseUI 프리팹 안에 있고, 뒤로·닫기는 OnBackRequested / OnCloseRequested로 CPauseMenu에 알린다.
 ///  - 고른 값은 Shared/Settings의 CCombatSettings.AutoAdvance / AutoAdvanceDelay에 저장된다. 값이 필요한 쪽은 거기서 읽는다.
-///    (승리 창 CStageClearPanel, 패배 창 CStageFailPanel이 읽고 있다)
+///    (바뀐 값은 CCombatUIBinder가 전투 매니저에 넘긴다)
 /// </summary>
 public class CCombatSettingsPanel : MonoBehaviour
 {
     #region 상수
-    // TODO: 문구 수정 필요시 RefreshDelayRow()의 문자열 확인
-    // 대기 시간이 0초일 때 글자
+    // 대기 시간 글자 (0초는 "즉시", 나머지는 "5초")
     private const string ImmediateText = "즉시";
+    private const string SecondsFormat = "{0}초";
+
+    // 설정에 따른 승리 후 동작 설명
+    private const string RepeatDescription = "승리하면 현재 스테이지를 반복합니다.";
+    private const string ImmediateDescription = "승리하면 바로 다음 스테이지로 이동합니다.";
+    private const string DelayDescriptionFormat = "승리하면 확인 창을 보여 주고 {0}초 후 다음 스테이지로 이동합니다.";
     #endregion
 
     #region 인스펙터
@@ -142,20 +147,20 @@ public class CCombatSettingsPanel : MonoBehaviour
         _previousDelayButton.interactable = isOn;
         _nextDelayButton.interactable = isOn;
         _delayValueButton.interactable = isOn;
-        _delayValue.text = delay == 0 ? ImmediateText : delay + "초";
+        _delayValue.text = delay == 0 ? ImmediateText : string.Format(SecondsFormat, delay);
 
         // 설정에 따라 승리 후 동작 설명
         if (!isOn)
         {
-            _delayDescription.text = "승리하면 현재 스테이지를 반복합니다.";
+            _delayDescription.text = RepeatDescription;
         }
         else if (delay == 0)
         {
-            _delayDescription.text = "승리하면 바로 다음 스테이지로 이동합니다.";
+            _delayDescription.text = ImmediateDescription;
         }
         else
         {
-            _delayDescription.text = "승리하면 확인 창을 보여 주고 " + delay + "초 후 다음 스테이지로 이동합니다.";
+            _delayDescription.text = string.Format(DelayDescriptionFormat, delay);
         }
     }
 }

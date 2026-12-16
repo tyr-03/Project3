@@ -20,6 +20,8 @@ public class CDisplaySettingsSection : MonoBehaviour
     #region 상수
     // 화면 문구
     private const string UnlimitedText = "무제한";
+    private const string FrameRateFormat = "{0} FPS";
+    private const string ResolutionFormat = "{0} × {1}";
     private const string VSyncText = "수직 동기화";
     private const string ApplyHintText = "  (눌러서 적용)";
     private const string ConfirmMessage = "변경한 화면 설정을 유지하시겠습니까?";
@@ -302,7 +304,7 @@ public class CDisplaySettingsSection : MonoBehaviour
         }
 
         int frameRate = CGameSettings.FrameRates[_frameRateIndex];
-        _frameRateValue.text = frameRate == CGameSettings.UnlimitedFrameRate ? UnlimitedText : frameRate + " FPS";
+        _frameRateValue.text = frameRate == CGameSettings.UnlimitedFrameRate ? UnlimitedText : string.Format(FrameRateFormat, frameRate);
     }
 
     /// <summary>
@@ -310,6 +312,6 @@ public class CDisplaySettingsSection : MonoBehaviour
     /// </summary>
     private static string FormatResolution(Vector2Int resolution)
     {
-        return resolution.x + " × " + resolution.y;
+        return string.Format(ResolutionFormat, resolution.x, resolution.y);
     }
 }
