@@ -6,8 +6,13 @@ using UnityEngine.InputSystem;
 /// 메뉴 입력(Menu 맵: 일시정지, 뒤로가기)을 C# 이벤트로 알린다. 씬이 바뀌어도 유지된다.
 /// 사용 방법
 ///  - UISystems 에 부착, 어디서든 CMenuInputHandler.Instance로 접근해 OnPause / OnBack을 구독한다.
+///  - UISystems의 자식 EventSystem도 이 오브젝트와 함께 씬이 바뀌어도 유지된다. (씬에는 EventSystem을 따로 두지 않는다)
+///  - 창을 닫는 뒤로가기는 OnBack 대신 CBackKeyStack을 쓴다. OnBack은 열린 창이 처리하지 않았을 때만 온다.
 ///  - 키 변경 중처럼 메뉴 입력을 잠시 꺼야 하면 SetInputEnabled(false), 끝나면 true.
+///  - [DefaultExecutionOrder(-1000)]: 숫자가 작을수록 Awake가 먼저 불린다. 다음 씬에 놓인 UISystems 복사본은
+///    자식 EventSystem이 켜지기 전에 여기서 꺼져야 "EventSystem이 두 개" 경고가 나지 않는다.
 /// </summary>
+[DefaultExecutionOrder(-1000)]
 public class CMenuInputHandler : MonoBehaviour
 {
     #region 싱글톤
@@ -32,7 +37,8 @@ public class CMenuInputHandler : MonoBehaviour
         // 싱글톤
         if (Instance != null && Instance != this)
         {
-            enabled = false;
+            // 바로 꺼서 자식 EventSystem이 켜지지 않게 함 (Destroy는 프레임 끝에 지워짐)
+            gameObject.SetActive(false);
             Destroy(gameObject);
             return;
         }
@@ -101,6 +107,12 @@ public class CMenuInputHandler : MonoBehaviour
 
     private void OnBackPerformed(InputAction.CallbackContext context)
     {
+        // 열린 창(CBackKeyStack)이 먼저 받고, 처리한 창이 없을 때만 알림
+        if (CBackKeyStack.SendBack())
+        {
+            return;
+        }
+
         OnBack?.Invoke();
     }
 }

@@ -10,6 +10,15 @@ public enum PartyEditResult
     InvalidSlot
 }
 
+public enum SkillSelectResult
+{
+    Success,
+    Locked,             // 전투 중 변경 불가
+    NotOwned,           // 보유하지 않은 동료
+    NoSelectableSkill,  // 스킬이 없거나 상시 효과 동료 (오퍼레이터)
+    InvalidStar         // 아직 해금되지 않았거나 패시브인 성급
+}
+
 /// <summary>
 /// [PT-02, PT-03] 보유 동료 목록과 파티 편성을 들고 있는 매니저
 /// 저장/불러오기(PT-04)는 CreateSaveData / ApplyData / OnSaveRequested로 저장 파트와 연동
@@ -123,6 +132,46 @@ public class CPartyManager : MonoBehaviour
 
         Party.MoveSlot(a, b);
         return PartyEditResult.Success;
+    }
+
+    /// <summary>
+    /// [캠프] 동료의 사용할 스킬 성급(★1~★5)을 고른다. 0을 넘기면 선택 해제 (가장 높은 해금 성급 사용)
+    /// 잠긴 성급 / 패시브 성급 / 상시 효과 동료(오퍼레이터)는 고를 수 없다. 변경되면 저장 요청과 스킬 슬롯 갱신이 함께 일어난다.
+    /// </summary>
+    public SkillSelectResult SelectSkill(string companionId, int star)
+    {
+        if (IsLocked)
+        {
+            return SkillSelectResult.Locked;
+        }
+
+        OwnedCompanion owned = Inventory.Get(companionId);
+
+        if (owned == null)
+        {
+            return SkillSelectResult.NotOwned;
+        }
+
+        CCompanionData data = CGameDatabase.Instance != null ? CGameDatabase.Instance.GetCompanion(companionId) : null;
+        CSkillData skill = data != null ? data.skill : null;
+
+        if (skill == null || skill.isPassive)
+        {
+            return SkillSelectResult.NoSelectableSkill;
+        }
+
+        if (star != 0 && !skill.IsSelectableStar(star, owned.Star))
+        {
+            return SkillSelectResult.InvalidStar;
+        }
+
+        if (owned.selectedSkillStar != star)
+        {
+            owned.selectedSkillStar = star;
+            Inventory.NotifyChanged();
+        }
+
+        return SkillSelectResult.Success;
     }
 
     /// <summary>

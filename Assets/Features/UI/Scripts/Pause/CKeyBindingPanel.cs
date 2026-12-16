@@ -21,7 +21,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 키 설정 화면. 한 줄에 주 조작키와 보조 조작키를 보여 주고, 버튼을 누르면 새 입력으로 바꾼다.
 /// 사용 방법
-///  - CombatPauseUI 프리팹 안에 있고 CPauseMenu가 Open() / Close()를 부른다. 뒤로가기는 OnBackRequested로 알린다.
+///  - 공용 설정 화면(CSettingsMenu)이 Open() / Close()를 부른다. 화면의 뒤로 버튼은 OnBackRequested로 알린다.
 ///  - 보여 줄 항목은 인스펙터의 _items 목록에서 정한다. 바뀐 키는 CKeyBindingSettings가 저장한다.
 /// </summary>
 public class CKeyBindingPanel : MonoBehaviour
@@ -32,6 +32,14 @@ public class CKeyBindingPanel : MonoBehaviour
     private const string RestoreGamepadMessage = "게임패드 입력을 모두\n기본값으로 되돌리시겠습니까?";
     private const string RestoreText = "되돌리기";
     private const string CancelText = "취소";
+
+    // 위쪽 안내 · 아래쪽 결과 문구
+    private const string HintText = "왼쪽은 주 조작키, 오른쪽은 보조 조작키입니다. 버튼을 누른 뒤 새 입력을 눌러 주세요.";
+    private const string WaitingText = "새 입력을 기다리는 중입니다.";
+    private const string ChangedText = "입력을 변경했습니다.";
+    private const string DuplicateText = "이미 사용 중인 입력입니다. 기존 입력을 유지했습니다.";
+    private const string CanceledText = "입력 변경을 취소했습니다.";
+    private const string RestoredText = "기본 입력으로 되돌렸습니다.";
     #endregion
 
     #region 인스펙터
@@ -165,7 +173,7 @@ public class CKeyBindingPanel : MonoBehaviour
     {
         CKeyBindingSettings.ResetGroup(_inputActions, _group);
         RefreshRows();
-        _statusLabel.text = "기본 입력으로 되돌렸습니다.";
+        _statusLabel.text = RestoredText;
     }
 
     // 장치 그룹 탭 변경
@@ -192,7 +200,7 @@ public class CKeyBindingPanel : MonoBehaviour
     // 목록을 다시 채움
     private void RefreshRows()
     {
-        _hintLabel.text = "왼쪽은 주 조작키, 오른쪽은 보조 조작키입니다. 버튼을 누른 뒤 새 입력을 눌러 주세요.";
+        _hintLabel.text = HintText;
 
         // 줄은 처음 한 번만 만들고 재사용 (새로 만들면 선택이 사라짐)
         while (_rows.Count < _items.Count)
@@ -248,7 +256,7 @@ public class CKeyBindingPanel : MonoBehaviour
             return;
         }
 
-        _statusLabel.text = "새 입력을 기다리는 중입니다.";
+        _statusLabel.text = WaitingText;
         _rebinder.Begin(_inputActions, action, bindingIndex, _group);
     }
 
@@ -260,13 +268,13 @@ public class CKeyBindingPanel : MonoBehaviour
         switch (result)
         {
             case ERebindResult.Changed:
-                _statusLabel.text = "입력을 변경했습니다.";
+                _statusLabel.text = ChangedText;
                 break;
             case ERebindResult.Duplicate:
-                _statusLabel.text = "이미 사용 중인 입력입니다. 기존 입력을 유지했습니다.";
+                _statusLabel.text = DuplicateText;
                 break;
             default:
-                _statusLabel.text = "입력 변경을 취소했습니다.";
+                _statusLabel.text = CanceledText;
                 break;
         }
 

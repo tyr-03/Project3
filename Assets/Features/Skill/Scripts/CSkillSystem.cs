@@ -51,6 +51,7 @@ public class CSkillSystem : MonoBehaviour
 
     private CDamagePipeline _pipeline;
     private CSkillBuffDamageModifier _buffModifier;
+    private int _passiveReviveCharges;  // 힐러 ★5 패시브 부활 횟수 (RefreshPassives가 계산)
     #endregion
 
     #region 이벤트
@@ -175,6 +176,8 @@ public class CSkillSystem : MonoBehaviour
         {
             PlayerStatus = player.AddComponent<CSkillStatusReceiver>();
         }
+
+        PlayerStatus.SetPassiveRevive(_passiveReviveCharges);
     }
 
     /// <summary>
@@ -257,7 +260,12 @@ public class CSkillSystem : MonoBehaviour
             return false;
         }
 
-        Cast(data.skill, owned.Star, owned.Level, data.skillGrowthRate, data.upgradeTable);
+        // 캠프에서 고른 성급의 효과 하나만 시전 (패시브는 RefreshPassives가 상시 적용)
+        if (!CastSelected(data.skill, owned.Star, owned.selectedSkillStar, owned.Level, data.skillGrowthRate, data.upgradeTable))
+        {
+            return false;
+        }
+
         _readyTimes[slotIndex] = Time.time + data.skill.cooldown;
         _cooldownDurations[slotIndex] = data.skill.cooldown;
         OnSkillCast?.Invoke(slotIndex, data.skill);
@@ -284,48 +292,67 @@ public class CSkillSystem : MonoBehaviour
     }
 
     /// <summary>
-    /// [SK-06] 파티에 편성된 상시 효과 동료(오퍼레이터)의 버프를 다시 계산
-    /// 성급까지 해금된 효과 중 같은 효과는 가장 높은 성급 수치 사용. 성장 배율은 적용하지 않음
+    /// [SK-06] 파티에 편성된 동료의 패시브 효과를 다시 계산
+    ///  - 상시 효과 동료(오퍼레이터): 성급까지 해금된 모든 효과
+    ///  - 그 외: isPassive로 표시된 성급 효과 (딜러 ★5 스킬 위력 상승, 힐러 ★5 부활). 캠프 스킬 선택과 무관하게 적용
+    /// 같은 효과는 가장 높은 성급 수치 사용. 성장 배율은 적용하지 않음
     /// 편성 / 성급 변경, 전투 시작 시 자동 호출
     /// </summary>
     public void RefreshPassives()
     {
         Buffs.ClearPassives();
+        _passiveReviveCharges = 0;
 
-        var party = CPartyManager.Instance;
-        var db = CGameDatabase.Instance;
+        CPartyManager party = CPartyManager.Instance;
+        CGameDatabase db = CGameDatabase.Instance;
 
-        if (party == null || db == null)
+        if (party != null && db != null)
         {
-            return;
+            for (int i = 0; i < CPartyData.SlotCount; i++)
+            {
+                string id = party.Party.GetSlot(i);
+                CCompanionData data = string.IsNullOrEmpty(id) ? null : db.GetCompanion(id);
+                OwnedCompanion owned = string.IsNullOrEmpty(id) ? null : party.Inventory.Get(id);
+
+                if (data == null || data.skill == null || owned == null)
+                {
+                    continue;
+                }
+
+                foreach (StarUnlock unlock in data.skill.GetPassiveUnlocks(owned.Star))
+                {
+                    ApplyPassive(data.skill, unlock);
+                }
+            }
         }
 
-        for (int i = 0; i < CPartyData.SlotCount; i++)
+        if (PlayerStatus != null)
         {
-            string id = party.Party.GetSlot(i);
-            var data = string.IsNullOrEmpty(id) ? null : db.GetCompanion(id);
-            var owned = string.IsNullOrEmpty(id) ? null : party.Inventory.Get(id);
-
-            if (data == null || data.skill == null || owned == null || !data.skill.isPassive)
-            {
-                continue;
-            }
-
-            var unlocks = data.skill.GetUnlocksUpTo(owned.Star);
-            unlocks.Sort((a, b) => a.star.CompareTo(b.star));
-
-            var latest = new Dictionary<SkillEffectType, float>();
-
-            foreach (var unlock in unlocks)
-            {
-                latest[unlock.effect] = !Mathf.Approximately(unlock.value, 0f) ? unlock.value : data.skill.value;
-            }
-
-            foreach (var pair in latest)
-            {
-                Buffs.SetPassive(pair.Key, pair.Value);
-            }
+            PlayerStatus.SetPassiveRevive(_passiveReviveCharges);
         }
+    }
+
+    /// <summary>
+    /// 캠프에서 고른 성급의 액티브 효과 하나만 실행 (쿨다운과 무관). 고를 수 있는 효과가 없으면 false
+    /// selectedStar가 0이거나 잠겨 있으면 해금된 것 중 가장 높은 성급을 사용
+    /// </summary>
+    public bool CastSelected(CSkillData skill, int star, int selectedStar, int level, float growthRate, CUpgradeTableData table)
+    {
+        if (skill == null || !skill.TryGetSelectedUnlock(star, selectedStar, out StarUnlock selected))
+        {
+            return false;
+        }
+
+        SkillCastContext context = CreateContext(skill, star, level, growthRate, table);
+
+        // 초과 회복 → 쉴드 전환은 회복이 먼저 있어야 동작하므로 같은 스킬의 회복 효과를 함께 실행
+        if (selected.effect == SkillEffectType.ConvertMaxHealToShield && skill.TryGetUnlock(SkillEffectType.Heal, star, out StarUnlock heal))
+        {
+            ExecuteUnlock(context, heal);
+        }
+
+        ExecuteUnlock(context, selected);
+        return true;
     }
 
     /// <summary>
@@ -347,15 +374,7 @@ public class CSkillSystem : MonoBehaviour
             return;
         }
 
-        var context = new SkillCastContext
-        {
-            System = this,
-            Skill = skill,
-            Star = star,
-            Level = level,
-            GrowthMultiplier = CStatCalculator.GetSkillMultiplier(growthRate, level, star, table),
-            Origin = _player != null ? _player.transform.position : transform.position
-        };
+        SkillCastContext context = CreateContext(skill, star, level, growthRate, table);
 
         // GetUnlocksUpTo는 에셋 순서를 따르므로 성급 순으로 정렬 (Heal → ConvertMaxHealToShield 순서 보장)
         var unlocks = skill.GetUnlocksUpTo(star);
@@ -399,6 +418,62 @@ public class CSkillSystem : MonoBehaviour
 
             context.Unlock = latest[type];
             effect.Execute(context);
+        }
+    }
+    #endregion
+
+    #region 커스텀 (private) - 시전 / 패시브
+    private SkillCastContext CreateContext(CSkillData skill, int star, int level, float growthRate, CUpgradeTableData table)
+    {
+        return new SkillCastContext
+        {
+            System = this,
+            Skill = skill,
+            Star = star,
+            Level = level,
+            GrowthMultiplier = CStatCalculator.GetSkillMultiplier(growthRate, level, star, table),
+            Origin = _player != null ? _player.transform.position : transform.position
+        };
+    }
+
+    private void ExecuteUnlock(SkillCastContext context, StarUnlock unlock)
+    {
+        ISkillEffect effect = CSkillEffectRegistry.Get(unlock.effect);
+
+        if (effect == null)
+        {
+            Debug.LogWarning($"[SkillSystem] 실행 로직이 없는 효과: {unlock.effect}");
+            return;
+        }
+
+        context.Unlock = unlock;
+        effect.Execute(context);
+    }
+
+    /// <summary>
+    /// 패시브 효과 1개 적용. 버프류는 상시 버프로, 부활은 스테이지마다 다시 채워지는 부활 횟수로 반영
+    /// </summary>
+    private void ApplyPassive(CSkillData skill, StarUnlock unlock)
+    {
+        float value = !Mathf.Approximately(unlock.value, 0f) ? unlock.value : skill.value;
+
+        switch (unlock.effect)
+        {
+            case SkillEffectType.Revive:
+                int charges = Mathf.Max(1, Mathf.RoundToInt(unlock.value));
+                _passiveReviveCharges = Mathf.Max(_passiveReviveCharges, charges);
+                break;
+
+            case SkillEffectType.SkillPowerUp:
+            case SkillEffectType.AttackUp:
+            case SkillEffectType.GoldGainUp:
+            case SkillEffectType.DropRateUp:
+                Buffs.SetPassive(unlock.effect, value);
+                break;
+
+            default:
+                Debug.LogWarning($"[SkillSystem] 패시브로 적용할 수 없는 효과: {unlock.effect} (스킬 '{skill.Id}' ★{unlock.star})");
+                break;
         }
     }
     #endregion

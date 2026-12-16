@@ -60,4 +60,7 @@ public struct StarUnlock
     public SkillEffectType effect;
     public float value;
     [TextArea] public string description;
+
+    [Tooltip("켜면 캠프에서 선택하지 않아도 해당 성급 이상이면 항상 적용되는 패시브 (예: 딜러 ★5 스킬 위력 상승, 힐러 ★5 부활). 선택 목록에는 나오지 않음")]
+    public bool isPassive;
 }

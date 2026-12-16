@@ -15,7 +15,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 게임 설정 패널. 분류 화면(오디오 / 화면 / 조작 설정)과 섹션 화면을 오간다.
 /// 사용 방법
-///  - CombatPauseUI 프리팹 안에 있고 CPauseMenu가 Open() / Close() / Back()을 부른다. Back()은 패널 안에서 처리했으면 true.
+///  - 공용 설정 화면(CSettingsMenu)이 Open() / Close() / Back()을 부른다. Back()은 패널 안에서 처리했으면 true.
 ///  - 요청은 OnBackRequested(메뉴로) / OnCloseRequested(닫기) / OnKeyBindingRequested(조작 설정 열기)로 알린다.
 /// </summary>
 public class CGameSettingsPanel : MonoBehaviour
@@ -107,7 +107,7 @@ public class CGameSettingsPanel : MonoBehaviour
 
     /// <summary>
     /// 화면의 뒤로가기 버튼. 패널 안에서 한 단계 돌아가고, 더 갈 곳이 없으면 메뉴에 알린다.
-    /// (키보드·패드 뒤로가기는 CPauseMenu가 Back()을 직접 부름)
+    /// (키보드·패드 뒤로가기는 CSettingsMenu가 Back()을 직접 부름)
     /// </summary>
     private void OnBackClicked()
     {

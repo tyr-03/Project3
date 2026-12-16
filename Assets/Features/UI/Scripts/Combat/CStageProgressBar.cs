@@ -14,7 +14,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 전투 HUD 위쪽 가운데 층 표시(B3F)와 적 처치 진행도 바, 웨이브 구간 표시.
 /// 사용 방법
-///  - CombatHUD 프리팹에 있다. 전투 씬에서 Combat Manager를 연결하면 진행도는 자동으로 그린다.
+///  - CombatHUD 프리팹에 있다. CCombatUIBinder가 Bind(전투 매니저)로 넘겨 주면 진행도는 자동으로 그린다.
 ///  - 스테이지가 바뀌면 SetStage(스테이지 데이터)를 불러 층 번호와 웨이브 구간을 바꾼다.
 /// </summary>
 public class CStageProgressBar : MonoBehaviour
@@ -22,11 +22,11 @@ public class CStageProgressBar : MonoBehaviour
     #region 상수
     // {0}에 층 번호 (12 → "B12F")
     private const string FloorFormat = "B{0}F";
+    private const string PercentFormat = "{0}%";
     #endregion
 
     #region 인스펙터
-    [SerializeField] private CCombatManager _combatManager;
-    [SerializeField] private Image _progressFill;       // Image Type: Filled, Horizontal
+    [SerializeField] private Image _progressFill;      // Image Type: Filled, Horizontal
     [SerializeField] private RectTransform _waveZone;   // 진행도 바의 자식. 왼쪽 앵커를 웨이브 시작 위치로 옮긴다.
     [SerializeField] private TMP_Text _floorLabel;      // "B12F"
     [SerializeField] private TMP_Text _percentLabel;    // "73%"
@@ -36,7 +36,8 @@ public class CStageProgressBar : MonoBehaviour
     #endregion
 
     #region 내부 변수
-    private CStageDataSO _shownStage;   // 지금 표시 중인 스테이지
+    private CCombatManager _combatManager;  // Binder가 넘겨 줌 (씬 참조는 Binder 한 곳에서 연결)
+    private CStageDataSO _shownStage;       // 지금 표시 중인 스테이지
     #endregion
 
     #region 이벤트 함수
@@ -44,7 +45,7 @@ public class CStageProgressBar : MonoBehaviour
     {
         #region NullCheck
         // _testStage는 테스트용이라 제외
-        if (_combatManager == null || _progressFill == null || _waveZone == null || _floorLabel == null || _percentLabel == null)
+        if (_progressFill == null || _waveZone == null || _floorLabel == null || _percentLabel == null)
         {
             Debug.LogError("[StageProgressBar] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -64,16 +65,48 @@ public class CStageProgressBar : MonoBehaviour
 
     private void OnEnable()
     {
-        _combatManager.OnProgressChanged += HandleProgressChanged;
-        // 켜지는 순간의 진행도로 한 번 그림
-        HandleProgressChanged(_combatManager.Progress);
+        // Binder가 Bind로 넘겨 준 참조를 구독 (참조가 없으면 아무것도 안 함)
+        Subscribe();
     }
 
     private void OnDisable()
     {
-        _combatManager.OnProgressChanged -= HandleProgressChanged;
+        Unsubscribe();
     }
     #endregion
+
+    /// <summary>
+    /// 진행도를 받을 전투 매니저를 정한다. (CCombatUIBinder가 이 부품의 OnEnable보다 먼저 부름)
+    /// </summary>
+    /// <param name="combatManager">씬의 전투 매니저</param>
+    public void Bind(CCombatManager combatManager)
+    {
+        // 참조만 저장, 구독은 OnEnable에서
+        _combatManager = combatManager;
+    }
+
+    // 진행도 구독 (중복 방지 -= 후 +=), 켜지는 순간의 진행도로 한 번 그림
+    private void Subscribe()
+    {
+        if (_combatManager == null)
+        {
+            return;
+        }
+
+        _combatManager.OnProgressChanged -= HandleProgressChanged;
+        _combatManager.OnProgressChanged += HandleProgressChanged;
+        HandleProgressChanged(_combatManager.Progress);
+    }
+
+    private void Unsubscribe()
+    {
+        if (_combatManager == null)
+        {
+            return;
+        }
+
+        _combatManager.OnProgressChanged -= HandleProgressChanged;
+    }
 
     /// <summary>
     /// 스테이지가 시작될 때 층 번호와 웨이브 구간을 정한다.
@@ -113,6 +146,6 @@ public class CStageProgressBar : MonoBehaviour
 
         _progressFill.fillAmount = progress;
         // 내림: 99.9%가 "100%"로 보이지 않게
-        _percentLabel.text = Mathf.FloorToInt(progress * 100.0f) + "%";
+        _percentLabel.text = string.Format(PercentFormat, Mathf.FloorToInt(progress * 100.0f));
     }
 }

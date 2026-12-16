@@ -8,7 +8,7 @@ using UnityEngine.UI;
 - 빈 슬롯이면 _emptyRoot("빈 슬롯")를 보여 주고, 칸 전체를 흐리게 하고 버튼을 꺼서 쓸 수 없는 칸임을 나타낸다.
   (파티 편성은 캠프에서 하므로 전투 중 빈 칸은 누를 일이 없다)
 - 상시 효과 동료(오퍼레이터)는 쿨타임 대신 "상시"를 보여 준다.
-- 키 표시는 자식의 UIInputPrompt 프리팹(CInputPromptIcon, 액션 Combat/Skill1~4)이 스스로 처리한다.
+- 키 표시는 자식의 UIInputPrompt 프리팹(CInputPromptIcon, 액션 Gameplay/Slot1~4)이 스스로 처리한다.
 */
 #endregion
 /// <summary>

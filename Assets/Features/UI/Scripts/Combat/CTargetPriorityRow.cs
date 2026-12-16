@@ -55,6 +55,14 @@ public class CTargetPriorityRow : MonoBehaviour
     #endregion
 
     /// <summary>
+    /// 우선순위의 화면 글자 (편성 화면의 대상 설정 팝업도 같은 글자를 쓴다)
+    /// </summary>
+    public static string GetText(ETargetPriority value)
+    {
+        return PriorityTexts[(int)value];
+    }
+
+    /// <summary>
     /// 줄 왼쪽의 이름을 쓴다. (전체, ALPHA, 동료 이름)
     /// </summary>
     public void SetName(string rowName)
