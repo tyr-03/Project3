@@ -31,6 +31,9 @@ public class CWeaponShooter : MonoBehaviour
 	private CombatStatData _shooterStat;
 	private float _fireTimer;
 	private bool _canFire;
+
+	// [동료 대상 우선순위] 바깥에서 넘긴 대상 고르기 (발사 지점, 사거리 → 대상). 없으면 기존처럼 가장 가까운 적
+	private Func<Vector3, float, IDamageable> _targetSelector;
     #endregion
 
 	#region Properties
@@ -124,6 +127,14 @@ public class CWeaponShooter : MonoBehaviour
 		_canFire = canFire;
 	}
 
+	/// <summary>
+	/// [동료 대상 우선순위] 대상을 고르는 함수를 바꾼다. null이면 기존처럼 가장 가까운 적 (주인공은 쓰지 않음)
+	/// </summary>
+	public void SetTargetSelector(Func<Vector3, float, IDamageable> targetSelector)
+	{
+		_targetSelector = targetSelector;
+	}
+
     private void Update()
     {
 		if (!_canFire || _combatManager == null || _projectilePool == null)
@@ -140,7 +151,7 @@ public class CWeaponShooter : MonoBehaviour
 			return;
 		}
 
-		IDamageable target = _combatManager.GetCachedNearestEnemy(_maxRange);
+		IDamageable target = _targetSelector != null ? _targetSelector(_muzzlePoint.position, _maxRange) : _combatManager.GetCachedNearestEnemy(_maxRange);
 		if (target == null)
 		{
 			return;

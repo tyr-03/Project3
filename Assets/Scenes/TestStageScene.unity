@@ -3067,6 +3067,7 @@ GameObject:
   - component: {fileID: 480190997}
   - component: {fileID: 480190996}
   - component: {fileID: 480190995}
+  - component: {fileID: 480190998}
   m_Layer: 0
   m_Name: SkillSystem
   m_TagString: Untagged
@@ -3134,6 +3135,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &480190998
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 480190993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e780c3299b44b02951686604f9b61f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _useHotkeys: 0
 --- !u!4 &483647456 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1030985295, guid: abc00000000000749606687153068759, type: 3}
@@ -6071,7 +6085,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _spawner: {fileID: 946902809}
   _combatManager: {fileID: 1504787707}
-  _companionCount: 4
+  _slotCompanions:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
 --- !u!114 &946902809
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31416,6 +31434,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 96708c96b1444d645957999471b64171, type: 2}
   _defaultFloorIndex: 1
   _autoStartOnStart: 1
+  _isAutoAdvance: 1
+  _autoAdvanceDelaySeconds: 5
   _player: {fileID: 1117210002}
   _playerStat: {fileID: 1117210001}
   _playerShooter: {fileID: 1117209999}
@@ -31426,6 +31446,7 @@ MonoBehaviour:
   _projectilePrefab: {fileID: 6641662145583843498, guid: c6ac2db42d0521742bab5ce6384e7d30, type: 3}
   _projectilePoolCapacity: 40
   _poolRoot: {fileID: 1271113670}
+  _flowEvents: {fileID: 0}
 --- !u!4 &1504787708
 Transform:
   m_ObjectHideFlags: 0
@@ -31457,6 +31478,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _playerStat: {fileID: 1117210001}
   _playerShooter: {fileID: 1117209999}
+  _lockEquipmentDuringCombat: 1
 --- !u!1001 &1505120628
 PrefabInstance:
   m_ObjectHideFlags: 0

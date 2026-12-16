@@ -14,6 +14,7 @@ using UnityEngine;
 ///  - 스테이지 클리어 / 실패 시 자동으로 사격 중지
 ///  - 전투 중 동료 강화 / 총기 교체 시 RefreshStats() 호출
 ///  - [CP-05] 동료가 장착한 총기(CEquipmentManager.EquipToCompanion)가 있으면 그 총기의 스탯 / 발사 방식 / 연사 배율로 사격
+///  - 동료별 대상 우선순위(가까운 / 먼 / 강한 / 약한 적)로 대상을 고름 (CCompanionTargetSelector)
 /// </summary>
 public class CCompanionCombatSpawner : MonoBehaviour
 {
@@ -131,6 +132,7 @@ public class CCompanionCombatSpawner : MonoBehaviour
 
             spawned.Shooter.Initalize(_combatManager, _combatManager.ProjectilePool, CalculateWeaponStat(spawned.CompanionId));
             ApplyFirePattern(spawned);
+            ApplyTargetSelector(spawned);
         }
 
         // 동료 스킬도 전투 매니저의 공용 파이프라인으로 데미지를 넣도록 연결 (스킬 버프가 탄환 데미지에도 적용됨)
@@ -274,6 +276,21 @@ public class CCompanionCombatSpawner : MonoBehaviour
         {
             Despawn(i);
         }
+    }
+
+    /// <summary>
+    /// 동료의 대상 우선순위(CPartyManager.GetTargetPriority)로 적을 고르게 한다.
+    /// 쏠 때마다 우선순위를 다시 읽으므로 전투 중에 바꿔도 바로 반영된다.
+    /// </summary>
+    private void ApplyTargetSelector(SpawnedCompanion spawned)
+    {
+        string companionId = spawned.CompanionId;
+
+        spawned.Shooter.SetTargetSelector((origin, maxRange) =>
+        {
+            ETargetPriority priority = CPartyManager.Instance != null ? CPartyManager.Instance.GetTargetPriority(companionId) : ETargetPriority.Close;
+            return CCompanionTargetSelector.Select(_combatManager, origin, maxRange, priority);
+        });
     }
 
     /// <summary>

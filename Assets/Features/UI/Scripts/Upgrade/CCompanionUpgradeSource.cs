@@ -7,9 +7,8 @@ using UnityEngine;
 - 보유 목록·정렬: CPartyManager.Inventory.GetList (레벨·등급 정렬은 팀원 정렬을 그대로 씀)
   획득순: 팀원 보유 목록(Inventory.owned)은 새로 얻을 때마다 맨 뒤에 붙으므로, 그 순서를 거꾸로 읽으면 최근 것이 앞이다.
   속성 정렬은 팀원 정렬에 없다. 고를 수는 있게 두고 지금은 레벨 순으로 받는다. (팀원 정렬이 생기면 한 곳만 바꾸면 됨)
-TODO: [요청 · 동료 담당 · CCompanionInventory.cs] 속성 정렬
-      예: CompanionSortType에 Type 추가 (같은 속성이면 레벨 높은 순)
-      연결: ToTeamSort에서 EUpgradeSort.Kind → CompanionSortType.Type
+- 정렬: 기본 / 레벨 / 등급 / 획득순 / 속성. 기본·레벨·등급은 팀원 CCompanionInventory.GetList의 정렬 그대로
+- 속성: 오른쪽 필터(전체 / 힐러 / 딜러 / 에스퍼 / 오퍼레이터)로 그 속성 동료만 보인다. (팀원 GetList의 filterType, 정렬은 레벨 순)
 - 표시 값(레벨 상한, 비용, 보유 조각·복제 물질)과 강화 미리보기(현재·강화 후 스탯, 스킬 수치 변화): CCompanionDetailInfo.Build
 - 판정·실행: CCompanionUpgradeService.CheckLevelUp / TryLevelUp / CheckStarUp / TryStarUp
 - 바뀜 알림: CCompanionUpgradeService.OnUpgraded, Inventory.OnChanged
@@ -40,6 +39,23 @@ public class CCompanionUpgradeSource : CUpgradeSource
     public override string ListTitle => "보유 동료";
     public override string KindSortLabel => "속성";
     public override string PieceName => "동료 조각";
+    #endregion
+
+    #region 프로퍼티 - 정렬 항목 / 속성 필터
+    private static readonly EUpgradeSort[] CompanionSortOptions =
+    {
+        EUpgradeSort.Default, EUpgradeSort.Level, EUpgradeSort.Grade, EUpgradeSort.Acquired, EUpgradeSort.Kind
+    };
+
+    // 필터 칸 순서 (0 = 전체, 1~ = 팀원 CompanionType)
+    private static readonly string[] KindFilterTexts = { "전체", "힐러", "딜러", "에스퍼", "오퍼레이터" };
+    private static readonly CompanionType[] KindFilterTypes =
+    {
+        CompanionType.Healer, CompanionType.Dealer, CompanionType.Esper, CompanionType.Operator
+    };
+
+    public override EUpgradeSort[] SortOptions => CompanionSortOptions;
+    public override IList<string> KindFilterNames => KindFilterTexts;
     #endregion
 
     /// <summary>
@@ -93,7 +109,7 @@ public class CCompanionUpgradeSource : CUpgradeSource
         }
         else
         {
-            List<OwnedCompanion> sorted = party.Inventory.GetList(ToTeamSort(sort));
+            List<OwnedCompanion> sorted = party.Inventory.GetList(ToTeamSort(sort), GetFilterType(sort), party.Party.GetPartyIds());   // 기본 정렬은 편성된 동료가 앞
 
             for (int i = 0; i < sorted.Count; i++)
             {
@@ -124,13 +140,29 @@ public class CCompanionUpgradeSource : CUpgradeSource
             case EUpgradeSort.Grade:
                 return CompanionSortType.Grade;
 
+            case EUpgradeSort.Default:
+                return CompanionSortType.Default;
+
             case EUpgradeSort.Kind:
-                // TODO: [CCompanionInventory.cs] 속성 정렬이 생기면 변경 예정
+                // 속성은 필터로 고르고(GetFilterType), 그 안에서는 레벨 순
                 return CompanionSortType.Level;
 
             default:
                 return CompanionSortType.Level;
         }
+    }
+
+    // 속성 정렬일 때 고른 필터 (전체면 null = 모두)
+    private CompanionType? GetFilterType(EUpgradeSort sort)
+    {
+        int index = KindFilter - 1;
+
+        if (sort != EUpgradeSort.Kind || index < 0 || index >= KindFilterTypes.Length)
+        {
+            return null;
+        }
+
+        return KindFilterTypes[index];
     }
 
     public override CUpgradeEntry Get(string id)
@@ -161,6 +193,12 @@ public class CCompanionUpgradeSource : CUpgradeSource
             : CCompanionUpgradeService.TryStarUp(id);
 
         return ToText(result);
+    }
+
+    // 여러 레벨: 팀원 CCompanionUpgradeService.TryLevelUp(id, count)로 한 번에 (성급별 레벨 상한 유지, 재화 차감·저장 한 번)
+    public override string TryLevelUp(string id, int count)
+    {
+        return ToText(CCompanionUpgradeService.TryLevelUp(id, count));
     }
 
     /*

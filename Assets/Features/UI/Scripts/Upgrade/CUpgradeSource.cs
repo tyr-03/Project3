@@ -50,6 +50,28 @@ public abstract class CUpgradeSource : MonoBehaviour
     public abstract string PieceName { get; }       // 예: 동료 조각 (앞에 등급이 붙음)
     #endregion
 
+    #region 프로퍼티 - 정렬 항목 / 종류 필터
+    private static readonly EUpgradeSort[] DefaultSortOptions =
+    {
+        EUpgradeSort.Acquired, EUpgradeSort.Level, EUpgradeSort.Grade, EUpgradeSort.Kind
+    };
+
+    /// <summary>
+    /// 정렬 펼침 목록에 보일 항목 순서. 제공자마다 바꿀 수 있다. (기본: 획득순 / 레벨 / 등급 / 종류)
+    /// </summary>
+    public virtual EUpgradeSort[] SortOptions => DefaultSortOptions;
+
+    /// <summary>
+    /// 종류 정렬을 고르면 오른쪽에 펼칠 필터 이름 (첫 칸 = 전체). null이면 필터 없이 종류 정렬만 한다.
+    /// </summary>
+    public virtual IList<string> KindFilterNames => null;
+
+    /// <summary>
+    /// 고른 종류 필터 번호 (KindFilterNames의 칸, 0 = 전체). 종류 정렬일 때만 GetList에 적용된다.
+    /// </summary>
+    public int KindFilter { get; set; }
+    #endregion
+
     /// <summary>
     /// 바뀜 알림(OnChanged)을 보내기 시작한다. 강화 화면이 이 제공자를 보여 줄 때 부른다.
     /// (매니저가 씬에 늦게 생길 수 있어 켜질 때가 아니라 화면을 열 때 구독)
@@ -84,7 +106,26 @@ public abstract class CUpgradeSource : MonoBehaviour
     public abstract string TryUpgrade(string id, EUpgradeMode mode);
 
     /// <summary>
-    /// 강화 미리보기 표의 줄들을 채운다. (레벨·상한, 성급, 공격력 등. 동료는 강화 후 값까지, 총기는 현재 값만)
+    /// 레벨을 count만큼 올린다. 성공하면 빈 문자열, 실패하면 사유.
+    /// 기본은 TryUpgrade(레벨업)를 count번 반복하고 중간에 실패하면 멈춘다. 한 번에 올리는 함수가 있는 제공자(동료)는 덮어쓴다.
+    /// </summary>
+    public virtual string TryLevelUp(string id, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            string reason = TryUpgrade(id, EUpgradeMode.LevelUp);
+
+            if (!string.IsNullOrEmpty(reason))
+            {
+                return reason;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// 강화 미리보기 표의 줄들을 채운다. (레벨·상한, 성급, 공격력 등. 동료·총기 모두 강화 후 값까지. 최대일 때는 현재 값만)
     /// </summary>
     /// <param name="id">대상 id</param>
     /// <param name="mode">레벨업 / 성급 강화</param>
@@ -96,9 +137,7 @@ public abstract class CUpgradeSource : MonoBehaviour
     /// 스탯 계산은 팀원 CStatCalculator.GetStat을 그대로 쓴다. (UI는 숫자를 글자로만 바꿈)
     /// "강화 후" 칸은 비워 둔다. 강화하면 레벨·성급이 어떻게 되는지는 팀원 강화 규칙이라 UI가 따라 짜지 않는다.
     /// (동료는 팀원 CCompanionDetailInfo가 강화 후 값을 주므로 CCompanionUpgradeSource가 따로 채운다)
-    /// TODO: [요청 · 강화 담당 · CEquipmentUpgradeService.cs] 총기 강화 결과 미리보기
-    ///       예: public static bool TryPreviewLevelUp(string id, out int nextLevel, out int nextStar); (성급 강화도 같은 모양)
-    ///       연결: CGunUpgradeSource.GetPreviewRows에서 받은 레벨·성급으로 CStatCalculator.GetStat을 한 번 더 불러 "강화 후" 칸을 채움
+    /// (총기는 CEquipmentUpgradeService.TryPreviewLevelUp / TryPreviewStarUp로 CGunUpgradeSource가 따로 채운다. 이 함수는 강화 후가 없을 때만 씀)
     /// </summary>
     /// <param name="isGun">총기면 공격 속도를 "연사 배율 1.35배", 동료면 "공격 속도 보너스 8%"로 표시</param>
     protected static void AddCurrentRows(List<CStatRow> rows, StatBlock baseStat, CUpgradeTableData table, int level, int star, bool isGun)
