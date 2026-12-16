@@ -2,7 +2,7 @@
 using UnityEngine;
 
 /// <summary>
-/// [CP-02, CP-03] 동료 레벨업 / 성급 강화 테스트 화면 (OnGUI, 프리팹 불필요)
+/// [CP-02, CP-03] 동료 레벨업 / 성급 강화 / 캠프 스킬 선택 테스트 화면 (OnGUI, 프리팹 불필요)
 /// 씬에 CGameDatabase, CPartyManager, CCurrencyManager가 있으면 빈 오브젝트에 붙이고 플레이.
 /// 실제 보유 데이터와 재화를 사용하므로 CCompanionUpgradeService를 그대로 검증한다.
 /// 화면 오른쪽 위에 표시. F2로 숨기기/보이기
@@ -10,7 +10,7 @@ using UnityEngine;
 public class CCompanionUpgradeTestUI : MonoBehaviour
 {
     #region 인스펙터
-    [SerializeField] private Vector2 _size = new Vector2(420, 330);
+    [SerializeField] private Vector2 _size = new Vector2(460, 470);
     [SerializeField] private KeyCode _toggleKey = KeyCode.F2;
     [SerializeField] private int _goldStep = 1000;
     [SerializeField] private int _pieceStep = 10;
@@ -116,11 +116,16 @@ public class CCompanionUpgradeTestUI : MonoBehaviour
         }
         GUILayout.EndHorizontal();
 
+        DrawSkillSelect(party, data, owned, info);
+
         var skillSystem = CSkillSystem.Instance;
         if (skillSystem != null)
         {
             var buffs = skillSystem.Buffs;
-            GUILayout.Label($"버프 배율 - 골드 x{buffs.GetMultiplier(SkillEffectType.GoldGainUp):0.##}  드롭 x{buffs.GetMultiplier(SkillEffectType.DropRateUp):0.##}  공격력 x{buffs.GetMultiplier(SkillEffectType.AttackUp):0.##}");
+            GUILayout.Label($"버프 배율 - 골드 x{buffs.GetMultiplier(SkillEffectType.GoldGainUp):0.##}  드롭 x{buffs.GetMultiplier(SkillEffectType.DropRateUp):0.##}  공격력 x{buffs.GetMultiplier(SkillEffectType.AttackUp):0.##}  스킬 위력 x{buffs.GetMultiplier(SkillEffectType.SkillPowerUp):0.##}");
+
+            CSkillStatusReceiver status = skillSystem.PlayerStatus;
+            GUILayout.Label(status != null ? $"부활 가능 횟수 {status.ReviveCharges}" : "부활 - 주인공 없음");
         }
 
         GUILayout.Label(_lastResult);
@@ -129,6 +134,56 @@ public class CCompanionUpgradeTestUI : MonoBehaviour
     #endregion
 
     #region 커스텀 (private)
+    /// <summary>
+    /// [캠프] ★1~★5 중 시전할 스킬 하나 선택. 패시브(딜러/힐러 ★5, 오퍼레이터)는 버튼 없이 표시만
+    /// </summary>
+    private void DrawSkillSelect(CPartyManager party, CCompanionData data, OwnedCompanion owned, CCompanionDetailInfo info)
+    {
+        if (data.skill == null || info == null)
+        {
+            return;
+        }
+
+        if (data.skill.isPassive)
+        {
+            GUILayout.Label("스킬 선택 - 상시 효과 동료 (선택 없이 전부 적용)");
+            return;
+        }
+
+        string mode = owned.selectedSkillStar == 0 ? "자동(최고 성급)" : $"★{owned.selectedSkillStar}";
+        GUILayout.Label($"스킬 선택 ({mode}) - 시전: ★{info.selectedSkillStar}");
+
+        GUILayout.BeginHorizontal();
+        foreach (StarUnlockInfo u in info.starUnlocks)
+        {
+            if (u.isPassive)
+            {
+                GUI.enabled = false;
+                GUILayout.Button(u.unlocked ? $"★{u.star} 패시브" : $"★{u.star} (잠김)");
+                GUI.enabled = true;
+                continue;
+            }
+
+            GUI.enabled = u.selectable;
+            string label = u.selected ? $"[★{u.star}]" : $"★{u.star}";
+
+            if (GUILayout.Button(label))
+            {
+                _lastResult = $"★{u.star} 선택: {party.SelectSkill(data.Id, u.star)}";
+            }
+        }
+
+        GUI.enabled = true;
+
+        if (GUILayout.Button("자동", GUILayout.Width(50)))
+        {
+            _lastResult = $"자동 선택: {party.SelectSkill(data.Id, 0)}";
+        }
+        GUILayout.EndHorizontal();
+
+        GUILayout.Label(CCompanionDetailText.StarUnlocks(info, false));
+    }
+
     private void Select(int i)
     {
         _index = (i % _companions.Count + _companions.Count) % _companions.Count;

@@ -7,6 +7,7 @@ using UnityEngine;
 ///   1) float dmg = receiver.AbsorbDamage(context.FinalDamage, context.Tags);
 ///   2) 체력이 0이 되면 if (receiver.TryConsumeRevive()) hp = MaxHp * receiver.ReviveHpRatio;
 /// 부활은 스테이지당 최대 _maxRevivesPerStage회 (명세 SK-03: 스테이지당 1회). 스테이지 시작 시 ResetForStage 호출
+/// 힐러 ★5 부활은 패시브(SetPassiveRevive)로 들어오므로 스킬 시전 없이도 스테이지마다 적용된다.
 /// </summary>
 public class CSkillStatusReceiver : MonoBehaviour
 {
@@ -20,6 +21,7 @@ public class CSkillStatusReceiver : MonoBehaviour
     private float _shieldEndTime;
     private float _invincibleEndTime;
     private int _reviveCharges;
+    private int _passiveReviveCharges;  // 힐러 ★5 패시브 부활. 스테이지마다 자동으로 다시 채워짐 (CSkillSystem.RefreshPassives가 설정)
     private int _revivesUsedThisStage;
     #endregion
 
@@ -31,7 +33,10 @@ public class CSkillStatusReceiver : MonoBehaviour
     #region 프로퍼티
     public float Shield => Time.time < _shieldEndTime ? _shield : 0f;
     public bool IsInvincible => Time.time < _invincibleEndTime;
-    public int ReviveCharges => _reviveCharges;
+    /// <summary>
+    /// 지금 쓸 수 있는 부활 횟수 = max(스킬로 받은 횟수, 패시브 횟수), 스테이지당 남은 횟수로 제한
+    /// </summary>
+    public int ReviveCharges => Mathf.Clamp(Mathf.Max(_reviveCharges, _passiveReviveCharges), 0, Mathf.Max(0, _maxRevivesPerStage - _revivesUsedThisStage));
     public float ReviveHpRatio => _reviveHpRatio;
     #endregion
 
@@ -67,6 +72,15 @@ public class CSkillStatusReceiver : MonoBehaviour
         // 이번 스테이지에 이미 쓴 횟수만큼은 다시 부여하지 않음 (쿨타임마다 재부여되는 것 방지)
         int remaining = _maxRevivesPerStage - _revivesUsedThisStage;
         _reviveCharges = Mathf.Clamp(Mathf.Max(_reviveCharges, charges), 0, Mathf.Max(0, remaining));
+    }
+
+    /// <summary>
+    /// 패시브 부활 횟수 설정 (힐러 ★5). 편성에서 빠지면 0으로 다시 설정된다.
+    /// 스테이지당 제한은 그대로 적용되므로 스테이지 시작(ResetForStage)마다 다시 사용 가능
+    /// </summary>
+    public void SetPassiveRevive(int charges)
+    {
+        _passiveReviveCharges = Mathf.Max(0, charges);
     }
 
     /// <summary>
@@ -106,12 +120,12 @@ public class CSkillStatusReceiver : MonoBehaviour
     /// </summary>
     public bool TryConsumeRevive()
     {
-        if (_reviveCharges <= 0)
+        if (ReviveCharges <= 0)
         {
             return false;
         }
 
-        _reviveCharges--;
+        _reviveCharges = Mathf.Max(0, _reviveCharges - 1);
         _revivesUsedThisStage++;
         OnRevived?.Invoke();
         return true;

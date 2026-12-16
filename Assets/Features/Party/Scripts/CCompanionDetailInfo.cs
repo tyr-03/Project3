@@ -65,6 +65,11 @@ public class CCompanionDetailInfo
     public List<StarUnlockInfo> starUnlocks = new List<StarUnlockInfo>();
 
     /// <summary>
+    /// [캠프] 전투에서 시전할 스킬 성급 (선택값이 없으면 가장 높은 해금 성급). 고를 것이 없으면 0 (오퍼레이터)
+    /// </summary>
+    public int selectedSkillStar;
+
+    /// <summary>
     /// 레벨 +1 시 스킬 수치 변화. 레벨 상한이면 비어 있음
     /// </summary>
     public List<SkillValueChange> nextLevelChanges = new List<SkillValueChange>();
@@ -103,13 +108,21 @@ public class CCompanionDetailInfo
             return null;
         }
 
-        return Build(CGameDatabase.Instance.GetCompanion(owned.companionId), owned.upgrade);
+        return Build(CGameDatabase.Instance.GetCompanion(owned.companionId), owned.upgrade, owned.selectedSkillStar);
     }
 
     /// <summary>
     /// 정적 데이터 + 강화 상태로 상세 정보 생성. state가 null이면 시작 상태(시작 성급, 레벨 1)
     /// </summary>
     public static CCompanionDetailInfo Build(CCompanionData data, UpgradeState state)
+    {
+        return Build(data, state, 0);
+    }
+
+    /// <summary>
+    /// 정적 데이터 + 강화 상태 + 캠프에서 고른 스킬 성급(0 = 선택 안 함)으로 상세 정보 생성
+    /// </summary>
+    public static CCompanionDetailInfo Build(CCompanionData data, UpgradeState state, int selectedSkillStar)
     {
         if (data == null)
         {
@@ -151,7 +164,7 @@ public class CCompanionDetailInfo
             info.starUpPieceCost = info.isMaxStar ? -1 : 0;
         }
 
-        BuildSkill(info, data);
+        BuildSkill(info, data, selectedSkillStar);
 
         // 외부 파트 연동 값
         if (PieceCountProvider != null)
@@ -174,7 +187,7 @@ public class CCompanionDetailInfo
     #endregion
 
     #region 커스텀 (private)
-    private static void BuildSkill(CCompanionDetailInfo info, CCompanionData data)
+    private static void BuildSkill(CCompanionDetailInfo info, CCompanionData data, int selectedSkillStar)
     {
         var skill = data.skill;
 
@@ -186,15 +199,22 @@ public class CCompanionDetailInfo
         info.cooldown = skill.cooldown;
         info.duration = skill.duration;
         info.effects = CSkillValuePreview.GetEffects(skill, info.star, info.level, data.skillGrowthRate, data.upgradeTable);
+        info.selectedSkillStar = skill.ResolveSelectedStar(info.star, selectedSkillStar);
 
-        foreach (var u in skill.starUnlocks)
+        foreach (StarUnlock u in skill.starUnlocks)
         {
+            bool unlocked = u.star <= info.star;
+            bool passive = skill.isPassive || u.isPassive;
+
             info.starUnlocks.Add(new StarUnlockInfo
             {
                 star = u.star,
                 effect = u.effect,
                 description = string.IsNullOrEmpty(u.description) ? CSkillValuePreview.GetEffectName(u.effect) : u.description,
-                unlocked = u.star <= info.star
+                unlocked = unlocked,
+                isPassive = passive,
+                selectable = unlocked && !passive,
+                selected = unlocked && !passive && u.star == info.selectedSkillStar
             });
         }
 
@@ -224,4 +244,7 @@ public struct StarUnlockInfo
     public SkillEffectType effect;
     public string description;
     public bool unlocked;
+    public bool isPassive;      // 선택 없이 항상 적용 (딜러/힐러 ★5, 오퍼레이터 전체)
+    public bool selectable;     // 캠프에서 고를 수 있음 (해금 + 액티브)
+    public bool selected;       // 현재 전투에서 시전할 효과
 }
