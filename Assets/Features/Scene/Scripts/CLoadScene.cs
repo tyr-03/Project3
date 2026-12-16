@@ -6,14 +6,15 @@ public class CLoadScene : MonoBehaviour
 { 
     public void LoadStage()
     {
-        CSceneManager.Instance.LoadScene(ESceneName.Stage);
+        CSceneManager.Instance.LoadScene(ESceneName.Title);
     }
     public void LoadCamp()
     {
-        CSceneManager.Instance.LoadScene(ESceneName.Camp);
+        CSceneManager.Instance.LoadScene(ESceneName.Stage);
     }
     public void LoadMain()
     {
-        CSceneManager.Instance.LoadScene(ESceneName.Main);
+        CSceneManager.Instance.LoadScene(ESceneName.Camp);
     }
+ 
 }

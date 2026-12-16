@@ -3,11 +3,9 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 public enum ESceneName
 {
-    Main,
+    Title,
     Stage,
-    Camp,
-    testScene,
-    testScene2
+    Camp 
 }
 /// <summary>
 /// CLoadScene 컴포넌트로 버튼 입력하여 사용
