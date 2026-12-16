@@ -51,9 +51,9 @@ using UnityEngine.UI;
 - 들어가기: 동료 편성에서 NextFloor 입력 또는 "액티브 스킬" 줄. 돌아오기: NextFloor 입력 또는 뒤로가기
 - 자동 편성·비우기 없음(버튼 숨김). 스킬 변경은 바로 확정한다.
 - 아래 버튼: "확인"이 동료 편성으로 돌아가기가 된다. (마우스로도 돌아가는 길이 보이게)
-TODO: [요청 · 스킬·동료 담당] 동료가 고를 수 있는 스킬 목록과 스킬 바꾸기
-      예: public List<CSkillData> GetSelectableSkills(string companionId); public bool TryChangeSkill(string companionId, string skillId);
-      연결: DrawSkillList에서 카드를 채우고(장착 중 스킬은 isMarked), 카드를 누르면 TryChangeSkill(고른 슬롯의 동료, 스킬)
+- 오른쪽 카드 = 고른 슬롯 동료의 스킬 중 지금 성급까지 해금된 액티브 효과 (CSkillData.GetSelectableUnlocks, 패시브 제외)
+  카드를 누르면(확인 입력 · 더블클릭 · 슬롯에 끌어다 놓기) CPartyManager.SelectSkill(동료, 성급)로 바꾼다. 사용 중인 효과는 isMarked + "사용 중"
+  상시 효과 동료(오퍼레이터)는 고를 것이 없어 안내 문구만 보인다.
 
 [슬롯 옆 자동 편성·전체 비우기 (단축키 없음)] → 실제 작업은 CFormationBulkEdit
 - 여러 칸을 한 번에 바꾸므로 확인 창(기준 안내 + 적용하시겠습니까?)을 거친다.
@@ -109,6 +109,14 @@ public class CFormationPart : CCampManagePart
     private const string SkillTitle = "스킬 편성";
     private const string SkillListTitle = "스킬";
     private const string NotReadySkillListText = "고를 수 있는 스킬 목록이 아직 없습니다.";
+    private const string PassiveSkillListText = "상시 효과 동료라 고를 스킬이 없습니다. (편성하면 항상 적용)";
+    private const string SkillCardPrefix = "skillstar_";        // 스킬 카드 id = 접두사 + 성급
+    private const string SkillCardNameFormat = "★{0} {1}";
+    private const string SkillSlotTextFormat = "★{0} {1}";
+    private const string UsingSkillBadge = "사용 중";
+    private const string SkillChangedFormat = "★{0} {1}(으)로 바꿨습니다.";
+    private const string SkillLockedText = "전투 중에는 스킬을 바꿀 수 없습니다.";
+    private const string SkillInvalidText = "고를 수 없는 스킬입니다.";
     private const string SwapHintText = "슬롯을 한 번 더 누르면 자리를 바꿀 수 있습니다.";
     private const string PickedText = "바꿀 슬롯을 고르세요. (같은 슬롯 · 뒤로가기: 취소)";
     private const int NoSlot = -1;          // 집은 슬롯이 없음
@@ -147,6 +155,7 @@ public class CFormationPart : CCampManagePart
     private int _pickedSlot = NoSlot;  // 자리 바꾸기로 집은 슬롯 (없으면 NoSlot)
     private bool _isSkillMode;         // 스킬 편성 중인지 (동료 편성 안의 세 번째 모드)
     private readonly List<CStatRow> _statRows = new List<CStatRow>();       // 스탯 비교 창에 넘길 줄 (다시 씀)
+    private readonly List<CUpgradeEntry> _skillEntries = new List<CUpgradeEntry>();  // 스킬 편성 카드 (다시 씀)
 
     // 구독해 둔 매니저 (해제할 때 같은 대상에서 빼기 위해)
     private CPartyManager _subscribedParty;
@@ -323,10 +332,152 @@ public class CFormationPart : CCampManagePart
         DrawSlots();
     }
 
-    // TODO: [요청 · 스킬·동료 담당] 고를 수 있는 스킬 목록이 생기면 카드로 채움 (상세 설명의 TODO)
+    // 고른 슬롯 동료의 고를 수 있는 액티브 효과를 카드로 (사용 중인 효과는 테두리 + "사용 중")
     private void DrawSkillList()
     {
-        Screen.ListPanel.ShowMessage(SkillListTitle, NotReadySkillListText);
+        string companionId = CFormationData.GetSlotCompanion(_selectedSlot);
+
+        if (string.IsNullOrEmpty(companionId))
+        {
+            Screen.ListPanel.ShowMessage(SkillListTitle, NeedCompanionText);
+            return;
+        }
+
+        OwnedCompanion owned;
+        CCompanionData data;
+
+        if (!TryGetSkillOwner(companionId, out owned, out data))
+        {
+            Screen.ListPanel.ShowMessage(SkillListTitle, NotReadySkillListText);
+            return;
+        }
+
+        List<StarUnlock> unlocks = data.skill.GetSelectableUnlocks(owned.Star);
+
+        if (unlocks.Count == 0)
+        {
+            Screen.ListPanel.ShowMessage(SkillListTitle, PassiveSkillListText);
+            return;
+        }
+
+        int usingStar = owned.GetSkillStar(data.skill);
+        _skillEntries.Clear();
+
+        for (int i = 0; i < unlocks.Count; i++)
+        {
+            StarUnlock unlock = unlocks[i];
+            bool isUsing = unlock.star == usingStar;
+
+            _skillEntries.Add(new CUpgradeEntry
+            {
+                id = SkillCardPrefix + unlock.star,
+                displayName = string.Format(SkillCardNameFormat, unlock.star, GetUnlockName(unlock)),
+                kindName = data.skill.displayName,
+                grade = data.grade,
+                icon = data.icon,
+                level = owned.Level,
+                star = unlock.star,
+                badge = isUsing ? UsingSkillBadge : string.Empty,
+                isMarked = isUsing
+            });
+        }
+
+        // 제목을 "스킬"로 바꾼 뒤 카드를 그림 (카드가 있으면 안내 문구는 Draw가 숨김)
+        Screen.ListPanel.ShowMessage(SkillListTitle, string.Empty);
+        Screen.ListPanel.Draw(_skillEntries, SkillCardPrefix + usingStar, Screen.ListPanel.SetSelected, OnSkillCardClicked);
+    }
+
+    // 스킬 카드를 눌렀을 때(확인 입력 · 더블클릭): 고른 슬롯 동료의 스킬을 그 성급 효과로 바꿈
+    private void OnSkillCardClicked(string cardId)
+    {
+        string companionId = CFormationData.GetSlotCompanion(_selectedSlot);
+        int star;
+        CPartyManager party = CPartyManager.Instance;
+
+        if (party == null || string.IsNullOrEmpty(companionId) || !TryParseSkillCard(cardId, out star))
+        {
+            ShowResult(NeedCompanionText);
+            return;
+        }
+
+        SkillSelectResult result = party.SelectSkill(companionId, star);
+        ShowResult(SkillResultText(result, companionId, star));
+        Screen.ListPanel.SetSelected(cardId);
+    }
+
+    private static bool TryParseSkillCard(string cardId, out int star)
+    {
+        star = 0;
+        return !string.IsNullOrEmpty(cardId) && cardId.StartsWith(SkillCardPrefix)
+            && int.TryParse(cardId.Substring(SkillCardPrefix.Length), out star);
+    }
+
+    // 보유 동료와 스킬 데이터 (없으면 false)
+    private static bool TryGetSkillOwner(string companionId, out OwnedCompanion owned, out CCompanionData data)
+    {
+        CPartyManager party = CPartyManager.Instance;
+        CGameDatabase db = CGameDatabase.Instance;
+
+        owned = party != null ? party.Inventory.Get(companionId) : null;
+        data = db != null ? db.GetCompanion(companionId) : null;
+
+        return owned != null && data != null && data.skill != null;
+    }
+
+    private static string GetUnlockName(StarUnlock unlock)
+    {
+        return CSkillValuePreview.GetEffectName(unlock.effect);
+    }
+
+    // 슬롯 아래 줄: 지금 사용 중인 효과 (★3 스턴). 고를 것이 없으면 스킬 이름
+    private static string GetUsingSkillText(string companionId)
+    {
+        OwnedCompanion owned;
+        CCompanionData data;
+
+        if (!TryGetSkillOwner(companionId, out owned, out data))
+        {
+            return CFormationData.GetSkillName(companionId);
+        }
+
+        StarUnlock unlock;
+
+        if (!data.skill.TryGetSelectedUnlock(owned.Star, owned.selectedSkillStar, out unlock))
+        {
+            return CFormationData.GetSkillName(companionId);
+        }
+
+        return string.Format(SkillSlotTextFormat, unlock.star, GetUnlockName(unlock));
+    }
+
+    private static string SkillResultText(SkillSelectResult result, string companionId, int star)
+    {
+        switch (result)
+        {
+            case SkillSelectResult.Success:
+                OwnedCompanion owned;
+                CCompanionData data;
+                StarUnlock unlock;
+
+                if (TryGetSkillOwner(companionId, out owned, out data) && data.skill.TryGetSelectedUnlock(owned.Star, star, out unlock))
+                {
+                    return string.Format(SkillChangedFormat, unlock.star, GetUnlockName(unlock));
+                }
+
+                return string.Empty;
+
+            case SkillSelectResult.Locked:
+                return SkillLockedText;
+
+            case SkillSelectResult.NotOwned:
+                return CFormationData.PartyResultText(PartyEditResult.NotOwned);
+
+            case SkillSelectResult.NoSelectableSkill:
+                return PassiveSkillListText;
+
+            default:
+                return SkillInvalidText;
+        }
     }
 
     // 동료 편성에서 NextFloor 입력, "액티브 스킬" 줄: 상세 동료가 편성돼 있으면 그 슬롯을 골라 스킬 편성으로
@@ -557,10 +708,17 @@ public class CFormationPart : CCampManagePart
         DrawDetail();
     }
 
-    // 카드를 슬롯에 끌어다 놓음: 그 슬롯을 고르고 넣음
+    // 카드를 슬롯에 끌어다 놓음: 그 슬롯을 고르고 넣음 (스킬 편성이면 그 슬롯 동료의 스킬을 바꿈)
     private void OnCardDropped(int slot, string id)
     {
         _selectedSlot = slot;
+
+        if (_isSkillMode)
+        {
+            OnSkillCardClicked(id);
+            return;
+        }
+
         AssignToSlot(id);
     }
 
@@ -666,7 +824,7 @@ public class CFormationPart : CCampManagePart
 
             if (hasMember && _isSkillMode)
             {
-                subText = CFormationData.GetSkillName(companionId);
+                subText = GetUsingSkillText(companionId);
             }
             else if (hasMember && IsGunMode)
             {

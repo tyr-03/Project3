@@ -8,7 +8,8 @@ public enum EUpgradeSort
     Level,      // 레벨
     Grade,      // 등급
     Kind,       // 동료는 속성(힐러·딜러 등), 총기는 총기 종류
-    Acquired    // 획득순 (보유 목록에 들어온 순서. 내림차순이면 최근 것이 앞)
+    Acquired,   // 획득순 (보유 목록에 들어온 순서. 내림차순이면 최근 것이 앞)
+    Default     // 기본 (동료: 편성 > 등급 > 레벨, 팀원 CompanionSortType.Default)
 }
 
 /// <summary>

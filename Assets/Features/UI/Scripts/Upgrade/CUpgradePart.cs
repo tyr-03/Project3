@@ -244,22 +244,10 @@ public class CUpgradePart : CCampManagePart
         ShowFailReason(Source.TryUpgrade(Screen.SelectedId, _mode));
     }
 
-    // 레벨업 창에서 고른 만큼 팀원의 "1레벨 올리기"를 반복. 중간에 실패하면 멈추고 사유 표시
-    // (여러 레벨 함수가 팀원 쪽에 생기면 한 번으로 바꿈. CLevelUpPopup의 TODO)
+    // 레벨업 창에서 고른 만큼 한 번에 올림 (동료 = 팀원 CCompanionUpgradeService.TryLevelUp(id, count), 총기 = 1레벨씩 반복). 실패하면 사유 표시
     private void LevelUp(int count)
     {
-        string id = Screen.SelectedId;
-
-        for (int i = 0; i < count; i++)
-        {
-            string reason = Source.TryUpgrade(id, EUpgradeMode.LevelUp);
-
-            if (!string.IsNullOrEmpty(reason))
-            {
-                ShowFailReason(reason);
-                return;
-            }
-        }
+        ShowFailReason(Source.TryLevelUp(Screen.SelectedId, count));
     }
 
     // 성공하면 서비스 알림으로 이미 다시 그려짐. 실패 사유만 표시

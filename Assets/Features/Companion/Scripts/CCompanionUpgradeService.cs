@@ -113,6 +113,94 @@ public static class CCompanionUpgradeService
 
         return CompanionUpgradeResult.Success;
     }
+
+    /// <summary>
+    /// 지금 성급의 레벨 상한(성급당 10레벨: ★1 = 10, ★2 = 20 …)까지 남은 레벨 수. 알 수 없으면 0
+    /// </summary>
+    public static int GetRemainingLevels(string companionId)
+    {
+        CCompanionData data;
+        OwnedCompanion owned;
+
+        if (Resolve(companionId, out data, out owned) != CompanionUpgradeResult.Success)
+        {
+            return 0;
+        }
+
+        return Mathf.Max(0, owned.upgrade.LevelCap(data.upgradeTable) - owned.Level);
+    }
+
+    /// <summary>
+    /// count 레벨을 올리는 데 드는 복제물질 합계 (레벨마다 비용이 다름). 상한을 넘는 만큼은 세지 않는다.
+    /// </summary>
+    public static int GetLevelUpCost(string companionId, int count)
+    {
+        CCompanionData data;
+        OwnedCompanion owned;
+
+        if (Resolve(companionId, out data, out owned) != CompanionUpgradeResult.Success)
+        {
+            return 0;
+        }
+
+        int levels = Mathf.Min(count, GetRemainingLevels(companionId));
+        int total = 0;
+
+        for (int i = 0; i < levels; i++)
+        {
+            total += data.upgradeTable.GetLevelUpCost(owned.Level + i);
+        }
+
+        return total;
+    }
+
+    /// <summary>
+    /// count 레벨을 한 번에 올린다. 성급별 레벨 상한을 넘으면 올리지 않고 AtLevelCap,
+    /// 복제물질이 모자라면 NotEnoughGold (중간까지만 올리지 않음). 재화 차감 / 저장 요청 / 알림은 한 번만 한다.
+    /// </summary>
+    public static CompanionUpgradeResult TryLevelUp(string companionId, int count)
+    {
+        if (count <= 1)
+        {
+            return TryLevelUp(companionId);
+        }
+
+        CompanionUpgradeResult result = CheckLevelUp(companionId);
+
+        if (result != CompanionUpgradeResult.Success)
+        {
+            return result;
+        }
+
+        if (count > GetRemainingLevels(companionId))
+        {
+            return CompanionUpgradeResult.AtLevelCap;
+        }
+
+        int cost = GetLevelUpCost(companionId, count);
+
+        if (GetGold() < cost)
+        {
+            return CompanionUpgradeResult.NotEnoughGold;
+        }
+
+        CCompanionData data;
+        OwnedCompanion owned;
+        Resolve(companionId, out data, out owned);
+
+        if (!CCurrencyManager.Instance.SpendMaterial(cost))
+        {
+            return CompanionUpgradeResult.NotEnoughGold;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            owned.upgrade.ApplyLevelUp(data.upgradeTable);
+        }
+
+        NotifyUpgraded(companionId);
+        return CompanionUpgradeResult.Success;
+    }
     #endregion
 
     #region 커스텀 (public) - 성급 강화

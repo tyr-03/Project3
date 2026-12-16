@@ -10,7 +10,10 @@ using UnityEngine.UI;
 두 화면의 오른쪽 목록(제목, 정렬, 오름·내림차순, 카드)은 모양과 동작이 같아서 이 부품 하나로 모았다.
 화면은 "무엇을 보여 줄지(제공자)"와 "카드를 고르거나 눌렀을 때 할 일"만 정한다.
 
-- 정렬은 펼침 목록(CDropdownList)으로 고른다: 획득순 / 레벨 / 등급 / 종류(동료 속성, 총기 종류). 기본은 레벨.
+- 정렬은 펼침 목록(CDropdownList)으로 고른다: 항목은 제공자(CUpgradeSource.SortOptions)가 정한다. 기본은 레벨.
+  동료 = 기본 / 레벨 / 등급 / 획득순 / 속성, 총기 = 획득순 / 레벨 / 등급 / 종류
+- 종류(속성)를 고르면 오른쪽에 종류 필터 펼침 목록(_kindFilterDropdown)이 열린다. (제공자의 KindFilterNames가 있을 때만, 동료 = 전체 / 힐러 / 딜러 / 에스퍼 / 오퍼레이터)
+  필터 버튼은 종류 정렬인 동안만 보이고, 다른 정렬을 고르면 필터는 전체로 돌아간다.
   정렬 상태는 이 부품이 기억한다. 화면을 닫았다 열어도 유지되고 게임을 끄면 처음으로 돌아간다. (팀원 인벤토리 UI와 같은 방식)
 - Gameplay/Target 입력: 정렬 목록을 펼치고 접는다. 이 부품이 들어 있는 화면이 맨 위 창일 때만 반응한다.
   (스탯 표·확인 창 등이 위에 떠 있으면 무시. 펼친 동안에는 목록이 맨 위라 Target 입력으로 다시 접힌다)
@@ -29,14 +32,15 @@ public class CUpgradeListPanel : MonoBehaviour
 {
     #region 상수
     private const string AcquiredText = "획득순";
+    private const string DefaultText = "기본";
     private const string LevelText = "레벨";
     private const string GradeText = "등급";
     private const string DescendingText = "↓ 내림차순";
     private const string AscendingText = "↑ 오름차순";
     private const string EmptyListText = "보유한 대상이 없습니다.";
 
-    // 펼침 목록의 항목 순서 (번호 = 이 배열의 칸)
-    private static readonly EUpgradeSort[] SortOrder =
+    // 제공자가 없을 때 펼침 목록의 항목 순서 (번호 = 이 배열의 칸). 있으면 제공자의 SortOptions
+    private static readonly EUpgradeSort[] FallbackSortOrder =
     {
         EUpgradeSort.Acquired, EUpgradeSort.Level, EUpgradeSort.Grade, EUpgradeSort.Kind
     };
@@ -45,6 +49,8 @@ public class CUpgradeListPanel : MonoBehaviour
     #region 인스펙터
     [SerializeField] private TMP_Text _titleLabel;
     [SerializeField] private CDropdownList _sortDropdown;
+    [Tooltip("종류(속성) 정렬을 고르면 오른쪽에 여는 필터 목록. 비워 두면 필터 없이 종류 정렬만")]
+    [SerializeField] private CDropdownList _kindFilterDropdown;
     [SerializeField] private Button _orderButton;
     [SerializeField] private TMP_Text _orderLabel;
     [SerializeField] private Transform _cardParent;
@@ -84,6 +90,11 @@ public class CUpgradeListPanel : MonoBehaviour
 
         _orderButton.onClick.AddListener(ToggleOrder);
         _sortDropdown.OnValueChanged += OnSortSelected;
+
+        if (_kindFilterDropdown != null)
+        {
+            _kindFilterDropdown.OnValueChanged += OnKindFilterSelected;
+        }
     }
 
     // 화면이 열릴 때 켜지므로, 열려 있는 동안만 단축키를 받음
@@ -110,6 +121,7 @@ public class CUpgradeListPanel : MonoBehaviour
 
     #region 프로퍼티
     public EUpgradeSort Sort => _sort;
+    private EUpgradeSort[] SortOrder => _source != null ? _source.SortOptions : FallbackSortOrder;
     public bool IsAscending => _isAscending;
     // 카드를 마우스로 끌어다 놓을 수 있는지 (편성 파트만 켬. 다음 Draw부터 적용)
     public bool AllowDrag { get; set; }
@@ -130,8 +142,15 @@ public class CUpgradeListPanel : MonoBehaviour
             _sortNames.Add(GetSortName(SortOrder[i]));
         }
 
+        // 이 제공자에 없는 정렬이었으면 레벨로
+        if (Array.IndexOf(SortOrder, _sort) < 0)
+        {
+            _sort = EUpgradeSort.Level;
+        }
+
         _sortDropdown.SetOptions(_sortNames);
         _sortDropdown.SetValue(Array.IndexOf(SortOrder, _sort));
+        RefreshKindFilter();
         _orderLabel.text = _isAscending ? AscendingText : DescendingText;
     }
 
@@ -208,6 +227,11 @@ public class CUpgradeListPanel : MonoBehaviour
         {
             _sortDropdown.Close();
         }
+
+        if (_kindFilterDropdown != null && _kindFilterDropdown.IsOpen)
+        {
+            _kindFilterDropdown.Close();
+        }
     }
 
     /// <summary>
@@ -248,6 +272,9 @@ public class CUpgradeListPanel : MonoBehaviour
             case EUpgradeSort.Grade:
                 return GradeText;
 
+            case EUpgradeSort.Default:
+                return DefaultText;
+
             case EUpgradeSort.Kind:
                 return _source != null ? _source.KindSortLabel : string.Empty;
 
@@ -259,7 +286,51 @@ public class CUpgradeListPanel : MonoBehaviour
     private void OnSortSelected(int index)
     {
         _sort = SortOrder[index];
+
+        // 다른 정렬을 고르면 필터는 전체로
+        if (_sort != EUpgradeSort.Kind && _source != null)
+        {
+            _source.KindFilter = 0;
+        }
+
+        RefreshKindFilter();
         OnSortChanged?.Invoke();
+
+        // 종류(속성)를 고르면 오른쪽 필터 목록을 바로 펼침
+        if (HasKindFilter && _sort == EUpgradeSort.Kind)
+        {
+            _kindFilterDropdown.Open();
+        }
+    }
+
+    private void OnKindFilterSelected(int index)
+    {
+        if (_source != null)
+        {
+            _source.KindFilter = index;
+        }
+
+        OnSortChanged?.Invoke();
+    }
+
+    private bool HasKindFilter => _kindFilterDropdown != null && _source != null && _source.KindFilterNames != null;
+
+    // 필터 버튼은 종류 정렬이고 제공자에 필터가 있을 때만 보임
+    private void RefreshKindFilter()
+    {
+        if (_kindFilterDropdown == null)
+        {
+            return;
+        }
+
+        bool isVisible = HasKindFilter && _sort == EUpgradeSort.Kind;
+        _kindFilterDropdown.gameObject.SetActive(isVisible);
+
+        if (isVisible)
+        {
+            _kindFilterDropdown.SetOptions(_source.KindFilterNames);
+            _kindFilterDropdown.SetValue(_source.KindFilter);
+        }
     }
 
     private void ToggleOrder()
@@ -272,7 +343,11 @@ public class CUpgradeListPanel : MonoBehaviour
     // Target 입력: 펼쳐져 있으면 접고, 화면이 맨 위 창이면 펼침
     private void HandleSortKey()
     {
-        if (_sortDropdown.IsOpen)
+        if (_kindFilterDropdown != null && _kindFilterDropdown.IsOpen)
+        {
+            _kindFilterDropdown.Close();
+        }
+        else if (_sortDropdown.IsOpen)
         {
             _sortDropdown.Close();
         }

@@ -39,12 +39,21 @@ public class CPartyManager : MonoBehaviour
     public bool IsLocked { get; private set; }
     #endregion
 
+    #region 내부 변수
+    private readonly Dictionary<string, ETargetPriority> _targetPriorities = new Dictionary<string, ETargetPriority>();
+    #endregion
+
     #region 이벤트
     /// <summary>
     /// 보유 목록이나 편성이 바뀌어 저장이 필요할 때 호출 (PT-04)
     /// 저장 파트에서 구독해 CreateSaveData()로 받은 값을 저장하면 된다.
     /// </summary>
     public event Action OnSaveRequested;
+
+    /// <summary>
+    /// 동료의 대상 우선순위가 바뀔 때 (동료 ID, 새 값). 캠프 대상 설정 팝업 / 전투 동료 사격에서 사용
+    /// </summary>
+    public event Action<string, ETargetPriority> OnTargetPriorityChanged;
     #endregion
 
     #region 이벤트 함수
@@ -193,6 +202,44 @@ public class CPartyManager : MonoBehaviour
     }
     #endregion
 
+    #region 커스텀 (public) - 대상 우선순위
+    /// <summary>
+    /// 동료가 먼저 노릴 적 (동료 ID 기준이라 슬롯을 옮겨도 따라간다). 정하지 않았으면 가까운 적
+    /// 저장: CreateSaveData / ApplyData의 targetPriorities에 포함된다.
+    /// </summary>
+    public ETargetPriority GetTargetPriority(string companionId)
+    {
+        if (string.IsNullOrEmpty(companionId))
+        {
+            return ETargetPriority.Close;
+        }
+
+        ETargetPriority priority;
+        return _targetPriorities.TryGetValue(companionId, out priority) ? priority : ETargetPriority.Close;
+    }
+
+    /// <summary>
+    /// 동료의 대상 우선순위를 바꾼다. 전투 중에도 바꿀 수 있다. (편성 잠금과 무관)
+    /// </summary>
+    public bool SetTargetPriority(string companionId, ETargetPriority priority)
+    {
+        if (!Inventory.Has(companionId))
+        {
+            return false;
+        }
+
+        if (GetTargetPriority(companionId) == priority)
+        {
+            return true;
+        }
+
+        _targetPriorities[companionId] = priority;
+        OnTargetPriorityChanged?.Invoke(companionId, priority);
+        RequestSave();
+        return true;
+    }
+    #endregion
+
     #region 커스텀 (public) - 저장/불러오기 (PT-04)
     /// <summary>
     /// 현재 보유 목록과 편성을 저장용 데이터로 복사해서 반환
@@ -202,7 +249,8 @@ public class CPartyManager : MonoBehaviour
         return new CPartySaveData
         {
             owned = new List<OwnedCompanion>(Inventory.owned),
-            slotIds = (string[])Party.slotIds.Clone()
+            slotIds = (string[])Party.slotIds.Clone(),
+            targetPriorities = CreateTargetPrioritySaveData()
         };
     }
 
@@ -231,6 +279,7 @@ public class CPartyManager : MonoBehaviour
 
         Party.slotIds = data.slotIds != null ? (string[])data.slotIds.Clone() : new string[CPartyData.SlotCount];
         Party.Sanitize(Inventory);
+        ApplyTargetPrioritySaveData(data.targetPriorities);
 
         // 불러오기 중에는 저장 요청을 보내지 않는다
         Party.OnChanged -= RequestSave;
@@ -248,6 +297,53 @@ public class CPartyManager : MonoBehaviour
     private void RequestSave()
     {
         OnSaveRequested?.Invoke();
+    }
+
+    /// <summary>
+    /// 대상 우선순위를 저장용 목록으로 복사한다. (기본값인 가까운 적은 저장하지 않음)
+    /// </summary>
+    private List<TargetPrioritySaveData> CreateTargetPrioritySaveData()
+    {
+        List<TargetPrioritySaveData> list = new List<TargetPrioritySaveData>();
+
+        foreach (KeyValuePair<string, ETargetPriority> pair in _targetPriorities)
+        {
+            if (pair.Value == ETargetPriority.Close)
+            {
+                continue;
+            }
+
+            list.Add(new TargetPrioritySaveData { companionId = pair.Key, priority = pair.Value });
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// 불러온 대상 우선순위를 반영한다. 보유하지 않은 동료 항목은 버린다.
+    /// </summary>
+    private void ApplyTargetPrioritySaveData(List<TargetPrioritySaveData> list)
+    {
+        _targetPriorities.Clear();
+
+        if (list != null)
+        {
+            foreach (TargetPrioritySaveData item in list)
+            {
+                if (item != null && Inventory.Has(item.companionId))
+                {
+                    _targetPriorities[item.companionId] = item.priority;
+                }
+            }
+        }
+
+        // 이벤트 안에서 값을 바꿔도 안전하도록 복사본으로 알림
+        List<KeyValuePair<string, ETargetPriority>> loaded = new List<KeyValuePair<string, ETargetPriority>>(_targetPriorities);
+
+        foreach (KeyValuePair<string, ETargetPriority> pair in loaded)
+        {
+            OnTargetPriorityChanged?.Invoke(pair.Key, pair.Value);
+        }
     }
 
     [ContextMenu("Test/Add All Companions")]
