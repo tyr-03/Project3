@@ -68,8 +68,8 @@ public class CGachaManager : MonoBehaviour
     #region 퍼블릭 함수
     /// <summary>
     /// 무기 가챠할 때 쓴다
-    /// 버튼쪽에서 수량과 횟수를 정한다
-    /// OnWeaponGacha에서 저장된다
+    /// / 버튼쪽에서 수량과 횟수를 정한다
+    /// / OnWeaponGacha에서 저장된다
     /// </summary>
     /// <param name="core">사용되는 재화 숫자</param>
     /// <param name="num">가챠 횟수 / 기본 1</param> 
@@ -87,8 +87,8 @@ public class CGachaManager : MonoBehaviour
     }
     /// <summary>
     /// 동료 가챠할 때 쓴다
-    /// 버튼쪽에서 수량과 횟수를 정한다 
-    /// OnCompanionGacha에서 저장된다
+    /// / 버튼쪽에서 수량과 횟수를 정한다 
+    /// / OnCompanionGacha에서 저장된다
     /// </summary>
     /// <param name="core">사용되는 재화 숫자</param>
     /// <param name="num">가챠 횟수 / 기본 1</param>
@@ -209,6 +209,7 @@ public class CGachaManager : MonoBehaviour
     [Serializable]
     public class PieceReward
     {
+        [Header("중복시 얻는 조각")]
         [SerializeField] private int _c = 1; 
         [SerializeField] private int _r = 2; 
         [SerializeField] private int _sr = 3;
@@ -223,15 +224,17 @@ public class CGachaManager : MonoBehaviour
     [Serializable]
     public class Probability
     {
-        private List<int> _gachaPool = new List<int>(); 
+        private List<int> _gachaPool = new List<int>();
 
+        [Header("확률조정")]
         [Range(0, 100)] public int _pC = 1;
         [Range(0, 100)] public int _pR = 1;
         [Range(0, 100)] public int _pSR = 1;
         [Range(0, 100)] public int _pSSR = 1;
 
         public List<int> GachaPool => _gachaPool;
-         
+
+        [Header("실제 확률")]
         public float _probabilityC;
         public float _probabilityR;
         public float _probabilitySR;
