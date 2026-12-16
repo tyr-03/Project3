@@ -4,13 +4,13 @@ using UnityEngine.UI;
 
 #region 상세 설명
 /*
-- 열기·닫기: "대상 설정" 버튼, Combat/Target 입력(Q · Select), 뒤로(Esc · B)
+- 열기·닫기: "대상 설정" 버튼, Gameplay/Target 입력, 뒤로가기
 - 줄 구성: 전체(모든 줄을 한 번에 변경) / ALPHA / 동료 슬롯별 줄. 파티원이 없는 슬롯 줄은 비활성.
 - 창이 열려 있어도 전투는 멈추지 않는다.
 TODO: [요청 · 전투 담당] 고른 우선순위를 받을 함수 (줄 번호 -1 = ALPHA, 0~3 = 동료 슬롯)
       예: public void SetTargetPriority(int slotIndex, ETargetPriority priority);
       연결: _targetPriorityPanel.OnPriorityChanged += _combatManager.SetTargetPriority;
-TODO: [확인 · 파티/저장 담당] 선택값 저장 위치
+TODO: [확인 · 파티/저장 담당] 선택값 저장 위치 (UI 담당 몫이 아님. 지금은 화면에만 남음)
 */
 #endregion
 /// <summary>
@@ -19,10 +19,14 @@ TODO: [확인 · 파티/저장 담당] 선택값 저장 위치
 ///  - CombatHUD 프리팹에 있다. 열기·닫기는 Open() / Close() / Toggle().
 ///  - 값이 바뀌면 OnPriorityChanged(줄 번호, 우선순위)로 알린다. 줄 번호 PlayerIndex(-1) = ALPHA, 0~3 = 동료 슬롯.
 /// </summary>
-public class CTargetPriorityPanel : MonoBehaviour
+public class CTargetPriorityPanel : CUIWindow
 {
     #region 상수
     public const int PlayerIndex = -1;   // OnPriorityChanged에서 플레이어(ALPHA)를 뜻하는 번호
+
+    // 줄 이름
+    private const string AllRowName = "전체";
+    private const string PlayerRowName = "ALPHA";
     private const string EmptySlotName = "빈 슬롯";
     #endregion
 
@@ -38,11 +42,6 @@ public class CTargetPriorityPanel : MonoBehaviour
 
     #region 내부 변수
     private bool _isStarted;    // Start가 불렸는지 (입력 구독 시점 판단용)
-    #endregion
-
-    #region 프로퍼티
-    // 창이 펼쳐져 있으면 true
-    public bool IsOpen => _window.activeSelf;
     #endregion
 
     #region 이벤트
@@ -75,8 +74,8 @@ public class CTargetPriorityPanel : MonoBehaviour
         }
 
         // 처음 값: 모든 줄 가까운 적
-        _allRow.SetName("전체");
-        _playerRow.SetName("ALPHA");
+        _allRow.SetName(AllRowName);
+        _playerRow.SetName(PlayerRowName);
         _allRow.SetValue(ETargetPriority.Close);
         _playerRow.SetValue(ETargetPriority.Close);
 
@@ -121,17 +120,33 @@ public class CTargetPriorityPanel : MonoBehaviour
         }
 
         RefreshCompanionRows();
-        // 창의 CSelectOnEnable이 첫 줄을 선택
+        // 창의 CSelectOnEnable이 첫 줄을 선택하고, 닫힐 때 이전 선택으로 되돌림 (그래서 여기서는 고르지 않음)
         _window.SetActive(true);
+        OpenWindow(null);
     }
 
     public void Close()
     {
         _window.SetActive(false);
+        CloseWindow(false);
     }
 
     /// <summary>
-    /// 열려 있으면 닫고, 닫혀 있으면 연다. (대상 설정 버튼, Q · Select)
+    /// 뒤로가기는 창 닫기. 일시정지 메뉴가 열려 있으면 메뉴가 위에 있어 먼저 받는다.
+    /// </summary>
+    public override bool HandleBack()
+    {
+        if (!IsOpen)
+        {
+            return false;
+        }
+
+        Close();
+        return true;
+    }
+
+    /// <summary>
+    /// 열려 있으면 닫고, 닫혀 있으면 연다. (대상 설정 버튼, Target 입력)
     /// </summary>
     public void Toggle()
     {
@@ -208,19 +223,8 @@ public class CTargetPriorityPanel : MonoBehaviour
         Debug.Log($"[TargetPriorityPanel] 동료 {index + 1} 대상 우선순위: {value}");
     }
 
-    // 창이 열려 있고 일시정지 메뉴가 닫혀 있을 때만 뒤로가기로 닫음
-    private void OnBackInput()
-    {
-        if (!IsOpen || (CPauseMenu.Instance != null && CPauseMenu.Instance.IsPaused))
-        {
-            return;
-        }
-
-        Close();
-    }
-
     /// <summary>
-    /// 대상 설정 키와 뒤로가기 키를 구독한다. (중복 방지 -= 후 +=)
+    /// 대상 설정 키를 구독한다. (중복 방지 -= 후 +=)
     /// </summary>
     private void SubscribeInput()
     {
@@ -231,14 +235,6 @@ public class CTargetPriorityPanel : MonoBehaviour
             combatInput.OnTarget -= Toggle;
             combatInput.OnTarget += Toggle;
         }
-
-        var menuInput = CMenuInputHandler.Instance;
-
-        if (menuInput != null)
-        {
-            menuInput.OnBack -= OnBackInput;
-            menuInput.OnBack += OnBackInput;
-        }
     }
 
     private void UnsubscribeInput()
@@ -248,13 +244,6 @@ public class CTargetPriorityPanel : MonoBehaviour
         if (combatInput != null)
         {
             combatInput.OnTarget -= Toggle;
-        }
-
-        var menuInput = CMenuInputHandler.Instance;
-
-        if (menuInput != null)
-        {
-            menuInput.OnBack -= OnBackInput;
         }
     }
 }

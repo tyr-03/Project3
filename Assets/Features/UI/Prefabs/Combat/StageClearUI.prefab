@@ -1359,6 +1359,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2595408511793804814, guid: 7c11576c18532bb429ebbd41e6e47786, type: 3}
+      propertyPath: _cancelOnDisable
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4846650568504103843, guid: 7c11576c18532bb429ebbd41e6e47786, type: 3}
       propertyPath: m_SizeDelta.y
       value: 400
@@ -1491,6 +1495,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2524702720472590417, guid: 7c11576c18532bb429ebbd41e6e47786, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2595408511793804814, guid: 7c11576c18532bb429ebbd41e6e47786, type: 3}
+      propertyPath: _cancelOnDisable
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []

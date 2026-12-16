@@ -1,28 +1,31 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 #region 상세 설명
 /*
-- 맞으면 잠깐 진하게 나타났다가 사라진다.
-- 체력이 _lowHpRatio 아래면 옅게 깜빡이며 계속 남아 있다.
-- 붉은 가장자리 이미지와 색은 프리팹에서 정하고, 이 스크립트는 CanvasGroup의 alpha만 바꾼다.
-피격 피드백 에셋이 있기 때문에 교체 될 가능성 높음
+- 이미지는 Screen Damage 에셋(Assets/Solid File/Effect/ScreenDamage)의 Bloody Frame, Radial Blur를 쓴다.
+- 맞으면 테두리가 진하게 나타났다가 사라지고, 블러가 짧게 번쩍인다.
+- 체력이 _lowHpRatio 아래면 테두리가 옅게 깜빡이며 계속 남아 있다.
+- 에셋의 ScreenDamage.cs는 자기 체력과 자동 회복을 따로 가져서 쓰지 않고, 이미지만 가져와 플레이어 체력에 맞춘다.
 */
 #endregion
 /// <summary>
 /// 맞았거나 체력이 낮을 때 화면 가장자리를 붉게 보여 준다.
 /// 사용 방법
-///  - CombatHUD 프리팹에 있다. 전투 씬에서 Player(CPlayerController)를 연결하면 체력 변경을 구독해 스스로 그린다. 부를 것은 없다.
+///  - CombatHUD 프리팹에 있다. CCombatUIBinder가 Bind(플레이어)로 넘겨 주면 체력 변경을 구독해 스스로 그린다.
 ///  - 세기·시간은 인스펙터 값으로 조절한다.
 /// </summary>
 public class CHitVignette : MonoBehaviour
 {
     #region 인스펙터
-    [SerializeField] private CPlayerController _player;
-    [SerializeField] private CanvasGroup _canvasGroup;  // alpha(투명도) 0 = 안 보임, 1 = 완전히 보임
+    [SerializeField] private Image _frameImage;  // 피 묻은 테두리 (Bloody Frame)
+    [SerializeField] private Image _blurImage;   // 맞는 순간 번쩍이는 블러 (Radial Blur)
 
     [Header("맞았을 때")]
     [SerializeField] private float _hitAlpha = 0.6f;
     [SerializeField] private float _hitFadeSpeed = 2.0f;   // 초당 줄어드는 alpha
+    [SerializeField] private float _blurAlpha = 0.5f;
+    [SerializeField] private float _blurFadeSpeed = 5.0f;
 
     [Header("체력이 낮을 때")]
     [SerializeField] [Range(0.0f, 1.0f)] private float _lowHpRatio = 0.3f;
@@ -31,16 +34,18 @@ public class CHitVignette : MonoBehaviour
     #endregion
 
     #region 내부 변수
-    private float _lastHp = -1.0f;  // 지난번 체력. -1은 "아직 받은 적 없음" 표시
-    private float _hitValue;        // 맞았을 때 효과의 현재 세기 (시간이 지나며 0으로 줄어든다)
-    private bool _isLowHp;          // 체력이 낮은 상태인지
+    private CPlayerController _player;  // Binder가 넘겨 줌 (씬 참조는 Binder 한 곳에서 연결)
+    private float _lastHp;         // 지난번 체력 (켜질 때 현재 체력으로 채움)
+    private float _hitValue;        // 맞은 테두리 세기 (시간이 지나며 0으로 줄어든다)
+    private float _blurValue;       // 블러 세기
+    private bool _isLowHp;
     #endregion
 
     #region 이벤트 함수
     private void Awake()
     {
         #region NullCheck
-        if (_player == null || _canvasGroup == null)
+        if (_frameImage == null || _blurImage == null)
         {
             Debug.LogError("[HitVignette] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -48,28 +53,33 @@ public class CHitVignette : MonoBehaviour
         }
         #endregion
 
-        _canvasGroup.alpha = 0.0f;
         // 화면 전체를 덮어도 클릭을 막지 않게
-        _canvasGroup.blocksRaycasts = false;
+        _frameImage.raycastTarget = false;
+        _blurImage.raycastTarget = false;
+        SetAlpha(_frameImage, 0.0f);
+        SetAlpha(_blurImage, 0.0f);
     }
 
     private void OnEnable()
     {
-        _player.OnHpChanged += HandleHpChanged;
+        // Binder가 Bind로 넘겨 준 참조를 구독 (참조가 없으면 아무것도 안 함)
+        Subscribe();
     }
 
     private void OnDisable()
     {
-        _player.OnHpChanged -= HandleHpChanged;
+        Unsubscribe();
         // 꺼질 때 붉은 화면이 남지 않게
         _hitValue = 0.0f;
-        _canvasGroup.alpha = 0.0f;
+        _blurValue = 0.0f;
+        SetAlpha(_frameImage, 0.0f);
+        SetAlpha(_blurImage, 0.0f);
     }
 
     private void Update()
     {
-        // 맞은 효과를 서서히 없앰
         _hitValue = Mathf.MoveTowards(_hitValue, 0.0f, _hitFadeSpeed * Time.deltaTime);
+        _blurValue = Mathf.MoveTowards(_blurValue, 0.0f, _blurFadeSpeed * Time.deltaTime);
 
         float lowValue = 0.0f;
 
@@ -82,9 +92,44 @@ public class CHitVignette : MonoBehaviour
         }
 
         // 두 효과 중 진한 쪽 (더하면 너무 진해짐)
-        _canvasGroup.alpha = Mathf.Max(_hitValue, lowValue);
+        SetAlpha(_frameImage, Mathf.Max(_hitValue, lowValue));
+        SetAlpha(_blurImage, _blurValue);
     }
     #endregion
+
+    /// <summary>
+    /// 체력을 볼 플레이어를 정한다. (CCombatUIBinder가 이 부품의 OnEnable보다 먼저 부름)
+    /// </summary>
+    /// <param name="player">씬의 플레이어</param>
+    public void Bind(CPlayerController player)
+    {
+        // 참조만 저장, 구독은 OnEnable에서
+        _player = player;
+    }
+
+    // 체력 변경 구독 (중복 방지 -= 후 +=)
+    private void Subscribe()
+    {
+        if (_player == null)
+        {
+            return;
+        }
+
+        _player.OnHpChanged -= HandleHpChanged;
+        _player.OnHpChanged += HandleHpChanged;
+        // 켜진 뒤 첫 피격도 알아보도록 지금 체력을 기준으로 둠
+        _lastHp = _player.CurrentHp;
+    }
+
+    private void Unsubscribe()
+    {
+        if (_player == null)
+        {
+            return;
+        }
+
+        _player.OnHpChanged -= HandleHpChanged;
+    }
 
     /// <summary>
     /// 플레이어 체력이 바뀌면 호출. 줄었으면 맞은 효과를 켜고 낮은 체력인지 다시 판단한다.
@@ -93,14 +138,25 @@ public class CHitVignette : MonoBehaviour
     /// <param name="max">최대 체력</param>
     private void HandleHpChanged(float current, float max)
     {
-        // 처음 값을 받거나 회복했을 때는 맞은 것으로 보지 않음
-        if (_lastHp >= 0.0f && current < _lastHp)
+        // 회복했을 때는 맞은 것으로 보지 않음
+        if (current < _lastHp)
         {
             _hitValue = _hitAlpha;
+            _blurValue = _blurAlpha;
         }
 
         _lastHp = current;
         // 0으로 나누기 방지, 죽었을 때는 깜빡이지 않음
         _isLowHp = max > 0.0f && current > 0.0f && current / max <= _lowHpRatio;
+    }
+
+    /// <summary>
+    /// 색은 프리팹 값을 두고 alpha만 바꾼다.
+    /// </summary>
+    private void SetAlpha(Image image, float alpha)
+    {
+        Color color = image.color;
+        color.a = alpha;
+        image.color = color;
     }
 }
