@@ -11,15 +11,16 @@ public class CSaveLoadControllerEquipment : CSaveLoadController<CEquipmentManage
 
     private void Start()
     {
+        if (CSaveLoadDatas.Instance == null || _gacha == null)
+        {
+            Debug.Log("인스펙터 확인");
+            return;
+        }
+
         _saveData = CSaveLoadDatas.Instance.EquimentSaveStorage;
 
         InitData(_saveData, default, _saveData);
-
-        if (_gacha == null)
-        {
-            Debug.Log("인스펙터 확인");
-        }
-
+  
         // OnEnable 시점에 CEquipmentManager가 아직 Awake 전이었으면 여기서 다시 구독
         SubscribeEquipment();
     }
@@ -74,17 +75,5 @@ public class CSaveLoadControllerEquipment : CSaveLoadController<CEquipmentManage
 
         _subscribedEquipment.OnSaveRequested -= SaveData;
         _subscribedEquipment = null;
-    }
-
-    private void SaveData()
-    {
-        // 불러오기(Start) 전에 저장 요청이 오면 건너뛴다
-        if (_saveData == null || CSaveLoadManager.Instance == null)
-        {
-            return;
-        }
-
-        _saveData.RefreshData(); 
-        CSaveLoadManager.Instance.SaveData(_saveData);
-    }
+    } 
 }

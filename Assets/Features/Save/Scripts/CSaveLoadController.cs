@@ -19,15 +19,13 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
     {  
         if(pause)
         {
-            _saveData.RefreshData();
-            CSaveLoadManager.Instance.SaveData(_saveData);
+            SaveData();
         } 
     }
 
     protected virtual void OnApplicationQuit()
-    {
-        _saveData.RefreshData();
-        CSaveLoadManager.Instance.SaveData(_saveData);
+    { 
+        SaveData();
     }
 
     /// <summary>
@@ -42,5 +40,17 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
         CSaveLoadManager.Instance.LoadData(data);
         data.InjectReference(gamedata); 
         data.InjectData(saveData);
-    } 
+    }
+    
+    protected void SaveData()
+    {
+        // 불러오기(Start) 전에 저장 요청이 오면 빈 데이터로 덮어쓰지 않도록 건너뛴다
+        if (_saveData == null || CSaveLoadManager.Instance == null)
+        {
+            return;
+        }
+
+        _saveData.RefreshData();
+        CSaveLoadManager.Instance.SaveData(_saveData);
+    }
 }
