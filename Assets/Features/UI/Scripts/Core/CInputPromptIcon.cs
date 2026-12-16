@@ -17,7 +17,7 @@ Draw()     : 바인딩 번호로 장치 이름·컨트롤 이름을 얻어 아�
 /// <summary>
 /// 키 하나를 아이콘으로 보여 주는 부품. (프리팹 UIInputPrompt) 장치나 키 설정이 바뀌면 스스로 다시 그린다.
 /// 사용 방법
-///  1) 인스펙터에서 액션 이름을 정한다. (예: Combat/Auto) 지금 쓰는 장치의 키를 스스로 찾아 보여 준다.
+///  1) 인스펙터에서 액션 이름을 정한다. (예: Gameplay/Auto) 지금 쓰는 장치의 키를 스스로 찾아 보여 준다.
 ///  2) 코드에서 Setup(...)으로 액션을 정하거나, ShowBinding(action, bindingIndex)으로 바인딩 하나를 직접 정한다. (키 설정 화면)
 ///  - 장치 그룹을 고정하려면 SetGroup("Keyboard&Mouse" / "Gamepad")을 부른다.
 /// </summary>
@@ -38,7 +38,7 @@ public class CInputPromptIcon : MonoBehaviour
 
     [Header("보여 줄 입력 (코드에서 정할 때는 비워 둔다)")]
     [SerializeField] private InputActionAsset _inputActions;
-    [SerializeField] private string _actionName;    // 예: Combat/Auto, Menu/Back
+    [SerializeField] private string _actionName;    // 예: Gameplay/Auto, Menu/Back
     [SerializeField] private string _partName;      // 방향 입력의 up/down/left/right, 일반 버튼은 비워 둔다
     [SerializeField] private bool _isSubKey;        // 체크하면 보조 조작키를 보여 준다
     #endregion

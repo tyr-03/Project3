@@ -15,13 +15,12 @@ Image의 Image Type을 Filled로 두면 fillAmount(0 ~ 1)만큼만 그려진다.
 /// <summary>
 /// 전투 HUD 왼쪽 아래 플레이어 체력 바(체력, 잔상, 쉴드, 숫자).
 /// 사용 방법
-///  - CombatHUD 프리팹에 있다. 전투 씬에서 Player(CPlayerController)를 연결하면 체력·쉴드 변경을 구독해 스스로 그린다.
+///  - CombatHUD 프리팹에 있다. CCombatUIBinder가 Bind(플레이어)로 넘겨 주면 체력·쉴드 변경을 구독해 스스로 그린다.
 ///  - 쉴드 바는 현재 구현되어 있지 않기 때문에 현재 코드에서 필수가 아님
 /// </summary>
 public class CHpBar : MonoBehaviour
 {
     #region 인스펙터
-    [SerializeField] private CPlayerController _player;
     [SerializeField] private Image _hpFill;         // Image Type: Filled
     [SerializeField] private Image _trailFill;      // 잔상, Image Type: Filled
     [SerializeField] private Image _shieldFill;     // 임시 항목
@@ -33,7 +32,8 @@ public class CHpBar : MonoBehaviour
     #endregion
 
     #region 내부 변수
-    private float _maxHp;       // 쉴드 비율 계산에 쓰는 최대 체력
+    private CPlayerController _player;  // Binder가 넘겨 줌 (씬 참조는 Binder 한 곳에서 연결)
+    private float _maxHp;      // 쉴드 비율 계산에 쓰는 최대 체력
     private float _trailWait;   // 잔상이 줄기 시작할 때까지 남은 시간
     #endregion
 
@@ -42,7 +42,7 @@ public class CHpBar : MonoBehaviour
     {
         #region NullCheck
         // _shieldFill은 구현 시 추가
-        if (_player == null || _hpFill == null || _trailFill == null || _valueLabel == null)
+        if (_hpFill == null || _trailFill == null || _valueLabel == null)
         {
             Debug.LogError("[HpBar] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -53,19 +53,13 @@ public class CHpBar : MonoBehaviour
 
     private void OnEnable()
     {
-        _player.OnHpChanged += HandleHpChanged;
-        _player.OnShieldChanged += HandleShieldChanged;
-
-        // 전투 중에 켜졌을 때
-        _maxHp = _player.MaxHp;
-        SetHpImmediate(_player.CurrentHp, _maxHp);
-        HandleShieldChanged(_player.CurrentShield);
+        // Binder가 Bind로 넘겨 준 참조를 구독 (참조가 없으면 아무것도 안 함)
+        Subscribe();
     }
 
     private void OnDisable()
     {
-        _player.OnHpChanged -= HandleHpChanged;
-        _player.OnShieldChanged -= HandleShieldChanged;
+        Unsubscribe();
     }
 
     private void Update()
@@ -87,6 +81,45 @@ public class CHpBar : MonoBehaviour
         _trailFill.fillAmount = Mathf.MoveTowards(_trailFill.fillAmount, _hpFill.fillAmount, _trailSpeed * Time.deltaTime);
     }
     #endregion
+
+    /// <summary>
+    /// 그릴 플레이어를 정한다. (CCombatUIBinder가 이 부품의 OnEnable보다 먼저 부름)
+    /// </summary>
+    /// <param name="player">씬의 플레이어</param>
+    public void Bind(CPlayerController player)
+    {
+        // 참조만 저장, 구독은 OnEnable에서
+        _player = player;
+    }
+
+    // 체력·쉴드 변경 구독 (중복 방지 -= 후 +=), 켜지는 순간 값으로 한 번 그림
+    private void Subscribe()
+    {
+        if (_player == null)
+        {
+            return;
+        }
+
+        _player.OnHpChanged -= HandleHpChanged;
+        _player.OnHpChanged += HandleHpChanged;
+        _player.OnShieldChanged -= HandleShieldChanged;
+        _player.OnShieldChanged += HandleShieldChanged;
+
+        _maxHp = _player.MaxHp;
+        SetHpImmediate(_player.CurrentHp, _maxHp);
+        HandleShieldChanged(_player.CurrentShield);
+    }
+
+    private void Unsubscribe()
+    {
+        if (_player == null)
+        {
+            return;
+        }
+
+        _player.OnHpChanged -= HandleHpChanged;
+        _player.OnShieldChanged -= HandleShieldChanged;
+    }
 
     /// <summary>
     /// 체력이 바뀌면 호출. 체력 바와 숫자를 고치고, 줄었으면 잔상 대기를 시작한다.

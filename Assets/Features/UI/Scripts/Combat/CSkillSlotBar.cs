@@ -3,10 +3,10 @@ using UnityEngine;
 #region 상세 설명
 /*
 - 편성이 바뀌면(OnSlotsChanged) 칸을 다시 그리고, 쿨타임은 매 프레임 GetCooldownRatio로 그린다.
-- 칸 클릭과 Combat 맵의 Skill1~4 입력은 모두 RequestCast(번호)로 보낸다.
+- 칸 클릭과 Gameplay 맵의 Slot1~4 입력은 모두 RequestCast(번호)로 보낸다.
 - 동료는 1~4명이라 빈 칸이 생길 수 있다. 빈 칸은 흐리게 그리고(CSkillSlotView), 클릭·키 입력은 무시한다.
   파티 편성은 캠프에서 하므로 전투 중 빈 칸을 눌러 편성 화면을 열지는 않는다.
-- CSkillSlotController가 숫자키 1~4를 레거시 Input으로 따로 처리하고 있어 Skill1~4와 겹친다.
+- CSkillSlotController에 레거시 Input 단축키 처리(_useHotkeys)가 따로 있어 Slot1~4 입력과 겹친다.
   _disableLegacyHotkeys를 켜 두면 UseHotkeys를 꺼서 입력을 이 스크립트 한 곳에서만 처리한다.
   정한 방식: 스킬 키 입력은 UI(이 스크립트)가 받고 UseHotkeys는 끈다.
 */
@@ -15,6 +15,7 @@ using UnityEngine;
 /// 전투 HUD 왼쪽 아래 스킬 칸 4개를 팀원의 CSkillSlotController와 이어 준다. (표시, 클릭·키 입력 → 스킬 사용)
 /// 사용 방법
 ///  - CombatHUD 프리팹에 있고 칸 4개(CSkillSlotView)를 연결한다. 스킬 쪽은 CSkillSlotController.Instance를 스스로 찾는다.
+///    TODO: [요청 · 스킬 담당 · CSkillSlotController.cs] 전투 씬(SkillSystem 오브젝트 등)에 CSkillSlotController 붙이기. 없으면 스킬 칸이 빈 칸으로 보인다.
 ///  - 다른 코드에서 부를 것은 없다. 스킬 사용은 CSkillSlotController.RequestCast로 보낸다.
 /// </summary>
 public class CSkillSlotBar : MonoBehaviour
@@ -48,6 +49,7 @@ public class CSkillSlotBar : MonoBehaviour
         // 자식 버튼이라 한 번만 등록
         for (int i = 0; i < _slotViews.Length; i++)
         {
+            // i를 그대로 쓰면 모든 버튼이 반복이 끝난 뒤의 값을 쓰므로 칸마다 복사
             int index = i;
             _slotViews[i].Button.onClick.AddListener(() => RequestCast(index));
         }
@@ -129,7 +131,7 @@ public class CSkillSlotBar : MonoBehaviour
             return;
         }
 
-        // 숫자키가 두 곳에서 처리되지 않게 컨트롤러 쪽 단축키 끔
+        // 슬롯 단축키가 두 곳에서 처리되지 않게 컨트롤러 쪽 단축키 끔
         if (_disableLegacyHotkeys)
         {
             _controller.UseHotkeys = false;
@@ -176,7 +178,7 @@ public class CSkillSlotBar : MonoBehaviour
     }
 
     /// <summary>
-    /// 스킬 시전을 요청한다. 칸 클릭과 Skill1~4 키가 모두 여기로 온다.
+    /// 스킬 시전을 요청한다. 칸 클릭과 Slot1~4 키가 모두 여기로 온다.
     /// </summary>
     /// <param name="index">슬롯 번호 (0 ~ 3)</param>
     private void RequestCast(int index)

@@ -1,5 +1,6 @@
 #region 상세 설명
 /*
+- 고르는 곳: 전투의 대상 설정 창(CTargetPriorityPanel), 캠프 편성 화면의 대상 설정 팝업(CTargetPriorityPopup, 목업)
 TODO: 전투 쪽에서도 쓰게 되면 위치(Shared 등)를 전투 담당과 정해 옮긴다.
 */
 #endregion

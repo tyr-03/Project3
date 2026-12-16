@@ -6,134 +6,152 @@ using UnityEngine;
 [Binder(연결자)를 따로 둔 이유]
 승리 창(CStageClearPanel)이나 다음 층 패널(CNextFloorPanel)이 전투 코드를 직접 알면,
 전투 코드가 바뀔 때 UI 여러 곳을 고쳐야 한다.
-그래서 전투 쪽과 UI 쪽을 아는 것은 이 Binder 하나로 모으고, 나머지 UI는 자기 일만 하게 했다.
+그래서 전투 쪽과 UI 쪽을 아는 것은 이 Binder 하나로 모으고, 나머지 UI는 자기 일만 한다.
 
-- 승리(OnStageCleared) → 승리 창 CStageClearPanel.ShowVictory(), 패배(OnStageFailed) → 패배 창 CStageFailPanel.ShowDefeat()
-- 스테이지를 실제로 시작하는 일은 UI가 하지 않는다. 지금은 임시 CTestStageFlow(Shared/Test)가 요청을 받아 시작한다.
-TODO: [요청 · 스테이지 진행 담당] 자동 진행 판단(CCombatSettings 읽기), 반복 모드, 층 이동을 진행 쪽에서 맡는다. (정해짐)
-      예: event OnClearConfirmRequested(대기 초) / OnFailConfirmRequested(층, 물질, 카운트다운) / OnRepeatChanged(bool), 함수 ChooseNext·ChooseRepeat·ChooseRetry·ChoosePrevious·RequestNextFloor
-      연결: OnStageCleared·OnStageFailed 대신 확인 요청 이벤트를 구독해 창을 열고, 결과를 Choose~로 넘긴다. (CTestStageFlow 삭제)
+- 씬 참조(전투 매니저, 플레이어, 자동 시전)는 여기에만 연결한다. Awake에서 HUD 부품들에 Bind(...)로 넘겨 준다.
+  그래서 다른 전투 씬에 CombatUI를 놓아도 이 컴포넌트의 세 칸만 연결하면 된다.
+- [DefaultExecutionOrder(-100)]: 숫자가 작을수록 먼저 실행된다. 이 Binder의 Awake가 HUD 부품들의 Awake·OnEnable보다
+  먼저 불려야, 부품이 OnEnable에서 받은 참조를 구독할 수 있다. (부품의 Bind는 참조만 저장)
+[승리·패배 후 흐름] (전투 쪽 API 연결)
+승리·패배 후 무엇을 할지(자동 진행, 반복 모드, 층 이동)는 전투 쪽 CCombatManager가 정한다. UI는 창만 보여 준다.
+- 확인 창이 필요할 때만 전투 쪽이 요청한다.
+  OnVictoryConfirmRequested(대기 초) → 승리 창 ShowVictory, OnDefeatConfirmRequested(층, 물질, 코어, 대기 초) → 패배 창 ShowDefeat
+- 창에서 고른 결과는 SelectNextStage / SelectRepeatStage / SelectRetryStage / SelectPreviousStage로 넘긴다.
+- "다음 층 도전"(반복 모드에서만 보임)은 ChallengeNextFloor로 넘긴다.
+- 전투 설정(자동 진행, 대기 시간)은 켜질 때 한 번, 바뀔 때마다(CCombatSettings.OnChanged) SetAutoAdvance·SetAutoAdvanceDelay로 넘긴다.
+- 패배 창의 코어 수는 전투 쪽이 넘기는 값을 그대로 쓴다. (지금은 코어를 주는 로직이 없어 항상 0)
 */
 #endregion
 /// <summary>
-/// 전투 결과(승리·패배)를 받아 결과 창을 열고, 창에서 고른 다음 행동을 스테이지 요청 이벤트로 알린다.
+/// 전투 쪽의 승리·패배 확인 요청을 받아 결과 창을 열고, 창에서 고른 다음 행동을 전투 매니저에 넘긴다.
 /// 사용 방법
-///  - CombatUI 프리팹 루트에 있다. 전투 씬에서 Combat Manager만 연결하면 된다.
-///  - 스테이지를 시작하는 쪽은 OnNextStageRequested / OnRepeatStageRequested / OnRetryStageRequested / OnPreviousStageRequested를
-///    구독한다. 모두 방금 끝난 스테이지를 넘기며, 몇 층을 시작할지는 받는 쪽이 정한다.
+///  - CombatUI 프리팹 루트에 있다. 전투 씬에서 Combat Manager, Player, Auto Caster 세 칸만 연결하면 된다.
 /// </summary>
+[DefaultExecutionOrder(-100)]
 public class CCombatUIBinder : MonoBehaviour
 {
     #region 인스펙터
     [Header("씬 참조 (전투 씬에서 연결)")]
     [SerializeField] private CCombatManager _combatManager;
+    [SerializeField] private CPlayerController _player;
+    [SerializeField] private CCompanionAutoCaster _autoCaster;
 
     [Header("묶음 프리팹 안의 UI")]
     [SerializeField] private CStageClearPanel _stageClearPanel;
     [SerializeField] private CStageFailPanel _stageFailPanel;
     [SerializeField] private CNextFloorPanel _nextFloorPanel;
-    #endregion
 
-    #region 내부 변수
-    private CStageDataSO _currentStage;     // 마지막으로 끝난(승리·패배) 스테이지. 요청 이벤트에 함께 넘긴다.
-    #endregion
-
-    #region 이벤트
-    // 모두 끝난 스테이지를 넘기며, 몇 층을 시작할지는 받는 쪽이 정함
-    public event Action<CStageDataSO> OnNextStageRequested;
-    public event Action<CStageDataSO> OnRepeatStageRequested;
-    public event Action<CStageDataSO> OnRetryStageRequested;
-    public event Action<CStageDataSO> OnPreviousStageRequested;
+    [Header("씬 참조를 넘겨 줄 HUD")]
+    [SerializeField] private CHpBar _hpBar;
+    [SerializeField] private CHitVignette _hitVignette;
+    [SerializeField] private CStageProgressBar _stageProgressBar;
+    [SerializeField] private CWaveBanner _waveBanner;
+    [SerializeField] private CCombatControlBar _controlBar;
     #endregion
 
     #region 이벤트 함수
     private void Awake()
     {
         #region NullCheck
-        if (_combatManager == null || _stageClearPanel == null || _stageFailPanel == null || _nextFloorPanel == null)
+        if (_combatManager == null || _player == null || _autoCaster == null
+            || _stageClearPanel == null || _stageFailPanel == null || _nextFloorPanel == null
+            || _hpBar == null || _hitVignette == null || _stageProgressBar == null || _waveBanner == null || _controlBar == null)
         {
             Debug.LogError("[CombatUIBinder] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
             return;
         }
         #endregion
+
+        // HUD 부품에 씬 참조 넘기기 (DefaultExecutionOrder 덕분에 부품의 OnEnable보다 먼저 실행됨)
+        _hpBar.Bind(_player);
+        _hitVignette.Bind(_player);
+        _stageProgressBar.Bind(_combatManager);
+        _waveBanner.Bind(_combatManager);
+        _nextFloorPanel.Bind(_combatManager);
+        _controlBar.Bind(_autoCaster);
     }
 
     private void OnEnable()
     {
-        _combatManager.OnStageCleared += HandleStageCleared;
-        _combatManager.OnStageFailed += HandleStageFailed;
+        _combatManager.OnVictoryConfirmRequested += HandleVictoryConfirmRequested;
+        _combatManager.OnDefeatConfirmRequested += HandleDefeatConfirmRequested;
         _stageClearPanel.OnNextRequested += HandleNextRequested;
         _stageClearPanel.OnRepeatRequested += HandleRepeatRequested;
         _stageFailPanel.OnRetryRequested += HandleRetryRequested;
         _stageFailPanel.OnPreviousRequested += HandlePreviousRequested;
-        _nextFloorPanel.OnNextFloorRequested += HandleNextRequested;
+        _nextFloorPanel.OnNextFloorRequested += HandleNextFloorRequested;
+
+        // 전투 설정: 지금 값을 한 번 넘기고, 바뀔 때마다 다시 넘김
+        CCombatSettings.OnChanged += ApplyCombatSettings;
+        ApplyCombatSettings();
     }
 
     private void OnDisable()
     {
-        _combatManager.OnStageCleared -= HandleStageCleared;
-        _combatManager.OnStageFailed -= HandleStageFailed;
+        _combatManager.OnVictoryConfirmRequested -= HandleVictoryConfirmRequested;
+        _combatManager.OnDefeatConfirmRequested -= HandleDefeatConfirmRequested;
         _stageClearPanel.OnNextRequested -= HandleNextRequested;
         _stageClearPanel.OnRepeatRequested -= HandleRepeatRequested;
         _stageFailPanel.OnRetryRequested -= HandleRetryRequested;
         _stageFailPanel.OnPreviousRequested -= HandlePreviousRequested;
-        _nextFloorPanel.OnNextFloorRequested -= HandleNextRequested;
+        _nextFloorPanel.OnNextFloorRequested -= HandleNextFloorRequested;
+
+        // static 이벤트라 꼭 해제 (씬이 바뀌어도 남아 있음)
+        CCombatSettings.OnChanged -= ApplyCombatSettings;
     }
     #endregion
 
     /// <summary>
-    /// 승리 알림을 받으면 승리 창을 연다.
+    /// 전투 설정 값을 전투 매니저에 넘긴다.
     /// </summary>
-    private void HandleStageCleared(CStageDataSO stage, int earnedGold)
+    private void ApplyCombatSettings()
     {
-        _currentStage = stage;
-        Debug.Log($"[CombatUIBinder] 승리 - 승리 처리 창을 연다. (B{stage.FloorIndex}F, 획득 {earnedGold})");
-        _stageClearPanel.ShowVictory();
+        _combatManager.SetAutoAdvance(CCombatSettings.AutoAdvance);
+        _combatManager.SetAutoAdvanceDelay(CCombatSettings.AutoAdvanceDelay);
     }
 
     /// <summary>
-    /// 패배 알림을 받으면 패배 창을 연다. earnedGold는 그때까지 얻은 복제 물질
+    /// 전투 쪽이 승리 확인을 요청하면 승리 창을 연다.
     /// </summary>
-    private void HandleStageFailed(CStageDataSO stage, int earnedGold)
+    private void HandleVictoryConfirmRequested(int delaySeconds)
     {
-        _currentStage = stage;
-
-        // TODO: [요청 · 재화 담당 · CCurrencyControllerMain.cs] 패배했을 때 지급하는 복제 코어 수
-        //       예: 패배 이벤트에 코어 수를 함께 넘기거나, public int LastFailCoreReward { get; }  → 연결: 아래 core 값
-        //       지금은 패배 시 코어를 주는 로직이 없어 0으로 보여 준다.
-        int core = 0;
-
-        Debug.Log($"[CombatUIBinder] 패배 - 패배 창을 연다. (B{stage.FloorIndex}F, 복제 물질 {earnedGold})");
-        _stageFailPanel.ShowDefeat(stage.FloorIndex, earnedGold, core);
+        Debug.Log("[CombatUIBinder] 승리 확인 창 (대기 " + delaySeconds + "초)");
+        _stageClearPanel.ShowVictory(delaySeconds);
     }
 
-    // 창에서 고른 결과를 요청 이벤트로 전달
+    /// <summary>
+    /// 전투 쪽이 패배 확인을 요청하면 패배 창을 연다.
+    /// </summary>
+    private void HandleDefeatConfirmRequested(int floorIndex, int earnedGold, int earnedCore, int delaySeconds)
+    {
+        Debug.Log("[CombatUIBinder] 패배 확인 창 (B" + floorIndex + "F, 복제 물질 " + earnedGold + ", 대기 " + delaySeconds + "초)");
+        _stageFailPanel.ShowDefeat(floorIndex, earnedGold, earnedCore, delaySeconds);
+    }
+
+    // 창에서 고른 결과를 전투 매니저에 넘김 (층 이동·반복 모드는 전투 쪽이 처리)
     private void HandleNextRequested()
     {
-        Debug.Log("[CombatUIBinder] 다음 스테이지 요청");
-        OnNextStageRequested?.Invoke(_currentStage);
+        _combatManager.SelectNextStage();
     }
 
     private void HandleRepeatRequested()
     {
-        Debug.Log("[CombatUIBinder] 현재 스테이지 반복 요청");
-        OnRepeatStageRequested?.Invoke(_currentStage);
+        _combatManager.SelectRepeatStage();
     }
 
     private void HandleRetryRequested()
     {
-        // 다시 도전하면 반복 모드 끔 (더 높은 층으로 진행)
-        _stageClearPanel.StopRepeat();
-        Debug.Log("[CombatUIBinder] 다시 도전 요청");
-        OnRetryStageRequested?.Invoke(_currentStage);
+        _combatManager.SelectRetryStage();
     }
 
     private void HandlePreviousRequested()
     {
-        // 이전 스테이지로 내려가면 반복 모드 켬 (그 층을 계속 반복, 올라가려면 HUD의 다음 층 도전)
-        _stageClearPanel.StartRepeat();
-        Debug.Log("[CombatUIBinder] 이전 스테이지 요청");
-        OnPreviousStageRequested?.Invoke(_currentStage);
+        _combatManager.SelectPreviousStage();
+    }
+
+    private void HandleNextFloorRequested()
+    {
+        _combatManager.ChallengeNextFloor();
     }
 }

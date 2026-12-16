@@ -12,7 +12,8 @@ using UnityEngine.InputSystem;
 이렇게 나누면 키를 바꾸거나 패드를 추가해도 HUD 코드는 고칠 필요가 없다.
 따라서 CCombatInputHandler는 키 입력이라는 상태 변화를 감지하고, 등록된 구독자들에게 알림(Invoke)을 보낸다.
 
-- Auto(Tab, Y) / Speed(Shift, X) / Target(Q, Select) / NextFloor(E, 오른쪽 스틱 누르기, Hold 1.2초) / Skill1~4(1~4, LB/RB/LT/RT)
+- Auto / Speed / Target / NextFloor(Hold 1.2초) / Slot1~4
+  Gameplay 맵은 전투 전용이 아니라 게임 단축키 모음이다. 같은 동작을 다른 장면(캠프 등)의 핸들러가 자기 뜻으로 읽는다. 전투에서 Slot1~4는 스킬 시전이다.
   길게 누르기(Hold)는 액션의 Interactions에서 정한다.
 - 막고 있는 곳이 하나라도 있으면 꺼져 있고, 모두 풀어야 다시 켜진다. (지금 막는 곳: CPauseMenu, 승리·패배 창)
 - CombatUI 프리팹의 자식(CombatInputHandler)에 두어 전투 씬에서만 살아 있다. 씬을 나가면 Combat 입력도 함께 꺼진다.
@@ -26,7 +27,7 @@ using UnityEngine.InputSystem;
 */
 #endregion
 /// <summary>
-/// 전투 키 입력(Combat 맵)을 C# 이벤트로 알리는 용도
+/// 전투 씬에서 게임 단축키(Gameplay 맵)를 C# 이벤트로 알리는 용도
 /// 사용 방법
 ///  - 어디서든 CCombatInputHandler.Instance로 접근해 OnAuto / OnSpeed / OnTarget / OnNextFloor / OnSkill(번호)를 구독한다.
 ///  - 창이 떠 있는 동안 입력을 막으려면 AddInputBlock(this), 닫을 때 RemoveInputBlock(this)를 부른다.

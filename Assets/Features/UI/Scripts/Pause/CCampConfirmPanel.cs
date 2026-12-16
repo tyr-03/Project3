@@ -8,7 +8,7 @@ using UnityEngine.UI;
 - × 버튼: 메뉴로 돌아가기 (OnCancelRequested)
 - 계속 전투: 일시정지를 닫고 전투로 (OnContinueRequested)
 - 캠프로 돌아가기: 길게 눌러야 복귀 요청 (OnReturnRequested). 실수로 한 번 눌러 전투를 끝내지 않게 하려고
-  길게 누르는 버튼 부품(CHoldButton 확정 모드 + CHoldGauge)을 쓴다. 마우스·터치, 선택 후 Enter · A를 누르고 있기 모두 된다.
+  길게 누르는 버튼 부품(CHoldButton 확정 모드 + CHoldGauge)을 쓴다. 마우스·터치, 선택 후 확인 입력을 누르고 있기 모두 된다.
 - 캠프 복귀 실제 처리는 CPauseMenu.OnCampReturnRequested 구독자가 맡는다. (CPauseMenu의 TODO 참고)
 */
 #endregion

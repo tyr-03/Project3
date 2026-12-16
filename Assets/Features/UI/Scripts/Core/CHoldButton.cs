@@ -6,14 +6,13 @@ using UnityEngine.UI;
 
 #region 상세 설명
 /*
-[왜 Button.onClick을 쓰지 않나]
 onClick은 "눌렀다 뗀 순간" 한 번만 알려 줘서 누르고 있는 시간을 알 수 없다.
 그래서 EventSystem 인터페이스로 누름(Down) / 뗌(Up) / 벗어남(Exit) / 확인 키(Submit)를 직접 받고,
 누르고 있는 시간은 Update에서 잰다. (인터페이스 함수는 반드시 public이어야 한다)
 같은 오브젝트의 Button은 선택 표시·색 변화·패드 이동용으로 그대로 쓴다. onClick에는 연결하지 않는다.
 
 - 마우스·터치: 버튼을 누르고 있는 동안. 떼거나 버튼 밖으로 나가면 멈춘다.
-- 키보드·패드: 버튼이 선택된 상태에서 확인 키(Enter · A)를 누르고 있는 동안.
+- 키보드·패드: 버튼이 선택된 상태에서 확인 입력(Submit)을 누르고 있는 동안.
 - Repeat(반복) 모드: 누르자마자 OnRepeat 한 번, _repeatDelay 뒤부터 반복하며 점점 빨라진다.
 - 게이지 그리기는 CHoldGauge가 맡는다. 이 클래스는 시간만 잰다.
 - 일시정지 중(timeScale 0)에도 동작하도록 unscaledDeltaTime을 쓴다.
