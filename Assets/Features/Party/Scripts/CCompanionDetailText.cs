@@ -84,6 +84,15 @@ public static class CCompanionDetailText
         {
             string line = $"★{u.star}  {u.description}";
 
+            if (u.isPassive)
+            {
+                line += " [패시브]";
+            }
+            else if (u.selected)
+            {
+                line += " [선택]";
+            }
+
             if (u.unlocked || !richText)
             {
                 sb.AppendLine(u.unlocked ? line : $"{line} (잠김)");
