@@ -161,6 +161,7 @@ public class CGachaManager : MonoBehaviour
     #region 내부 함수
     /// <summary>
     /// 가챠를 실행하면 동료 매니저의 인벤토리로 들어간다 
+    /// Multi 가챠를 하면 랜덤순서로 SR이 한번 나온다 
     /// </summary>
     /// <param name="num">실행 횟수</param>
     private void SummonCompanion(int num)
@@ -174,13 +175,14 @@ public class CGachaManager : MonoBehaviour
         int pityNum = 0;
         bool isPity = false;
 
-        if (num > _companionPity)
+        if (num == _companionPity)
         {
             if (_cProbability.GradeSR.GradePool.Count == 0)
             {
                 Debug.Log("천장 확률이 0");
                 return;
             }
+             
             pityNum = UnityEngine.Random.Range(0, num);
             isPity = true;
         }
@@ -189,11 +191,11 @@ public class CGachaManager : MonoBehaviour
         {
             int ranIndex = 0;
             int ranNum = 0;
-
-            if (isPity && pityNum == num)
+              
+            if (isPity && pityNum == i)
             {
                 ranIndex = UnityEngine.Random.Range(0, _cProbability.GradeSR.GradePool.Count);
-                ranNum = _cProbability.GradeSR.GradePool[ranIndex];
+                ranNum = _cProbability.GradeSR.GradePool[ranIndex]; 
             }
             else
             {
@@ -213,9 +215,10 @@ public class CGachaManager : MonoBehaviour
             OnCompanionResult?.Invoke(_companionDatas[ranNum], Result, grade, GetPieces(grade)); 
         } 
     }
-     
+
     /// <summary>
     /// 가챠를 실행하면 무기 매니저의 인벤토리로 들어간다
+    /// Multi 가챠를 하면 랜덤순서로 SR이 한번 나온다 
     /// </summary>
     /// <param name="num">실행 횟수</param>
     private void SummonEquipment(int num)
@@ -229,13 +232,14 @@ public class CGachaManager : MonoBehaviour
         int pityNum = 0;
         bool isPity = false;
 
-        if (num > _weaponPity)
+        if (num == _weaponPity)
         {
             if(_eqProbability.GradeSR.GradePool.Count == 0)
             {
                 Debug.Log("천장 확률이 0");
                 return;
             }
+
             pityNum = UnityEngine.Random.Range(0, num);
             isPity = true;
         } 
@@ -245,10 +249,10 @@ public class CGachaManager : MonoBehaviour
             int ranIndex = 0;
             int ranNum = 0;
 
-            if (isPity && pityNum == num)
+            if (isPity && pityNum == i)
             {
                 ranIndex = UnityEngine.Random.Range(0, _eqProbability.GradeSR.GradePool.Count);
-                ranNum = _eqProbability.GradeSR.GradePool[ranIndex];
+                ranNum = _eqProbability.GradeSR.GradePool[ranIndex]; 
             }
             else
             {
