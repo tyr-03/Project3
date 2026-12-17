@@ -19,6 +19,9 @@ public class CGachaManager : MonoBehaviour
     [Header("비용과 횟수")]
     [SerializeField] private GachaCost _companionCost = new();
     [SerializeField] private GachaCost _weaponCost = new();
+
+    [Header("비용과 횟수")]
+    [SerializeField] private int _pity;
     #endregion
 
     #region 내부 변수 
@@ -163,12 +166,37 @@ public class CGachaManager : MonoBehaviour
             Debug.Log("모든 확률이 0");
             return;
         }
+         
+        int pityNum = 0;
+        bool isPity = false;
+
+        if (num > _pity)
+        {
+            if (_cProbability.GradeSR.GradePool.Count == 0)
+            {
+                Debug.Log("천장 확률이 0");
+                return;
+            }
+            pityNum = UnityEngine.Random.Range(0, num);
+            isPity = true;
+        }
 
         for (int i = 0; i < num; i++)
-        { 
-            int ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count); 
-            int ranNum = _cProbability.GachaPool[ranIndex];
+        {
+            int ranIndex = 0;
+            int ranNum = 0;
 
+            if (isPity && pityNum == num)
+            {
+                ranIndex = UnityEngine.Random.Range(0, _cProbability.GradeSR.GradePool.Count);
+                ranNum = _cProbability.GradeSR.GradePool[ranIndex];
+            }
+            else
+            {
+                ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count);
+                ranNum = _cProbability.GachaPool[ranIndex];
+            }
+             
             Grade grade = _companionDatas[ranNum].grade;
 
             CompanionAddResult Result = CPartyManager.Instance.Inventory.Add(_companionDatas[ranNum]);
@@ -194,11 +222,36 @@ public class CGachaManager : MonoBehaviour
             return;
         }
 
-        for (int i = 0; i < num; i++)
-        { 
-            int ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count); 
-            int ranNum = _eqProbability.GachaPool[ranIndex];
+        int pityNum = 0;
+        bool isPity = false;
 
+        if (num > _pity)
+        {
+            if(_eqProbability.GradeSR.GradePool.Count == 0)
+            {
+                Debug.Log("천장 확률이 0");
+                return;
+            }
+            pityNum = UnityEngine.Random.Range(0, num);
+            isPity = true;
+        } 
+
+        for (int i = 0; i < num; i++)
+        {
+            int ranIndex = 0;
+            int ranNum = 0;
+
+            if (isPity && pityNum == num)
+            {
+                ranIndex = UnityEngine.Random.Range(0, _eqProbability.GradeSR.GradePool.Count);
+                ranNum = _eqProbability.GradeSR.GradePool[ranIndex];
+            }
+            else
+            {
+                ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count);
+                ranNum = _eqProbability.GachaPool[ranIndex];
+            }
+             
             Grade grade = _equipmentDatas[ranNum].grade;
 
             EquipmentAddResult Result = CEquipmentManager.Instance.Inventory.Add(_equipmentDatas[ranNum]);
@@ -266,10 +319,36 @@ public class CGachaManager : MonoBehaviour
         public int GradeSSR => _ssr;
     }
 
+    public class ProbGrade
+    {
+        private List<int> _gradePool = new();
+
+        public List<int> GradePool => _gradePool;
+        public void AddProbability(int index, int amount)
+        {
+
+            if (amount < 0)
+            {
+                return;
+            }
+
+            for (int j = 0; j < amount; j++)
+            {
+                _gradePool.Add(index);
+            }
+
+        }
+    }
     [Serializable]
     public class Probability
     {
-        private List<int> _gachaPool = new List<int>();
+        private List<int> _gachaPool = new();
+
+        private ProbGrade _gradeC = new(); 
+        private ProbGrade _gradeR = new(); 
+        private ProbGrade _gradeSR = new(); 
+        private ProbGrade _gradeSSR = new(); 
+         
 
         [Header("확률조정")]
         [Range(0, 100)] public int _pC = 1;
@@ -278,6 +357,10 @@ public class CGachaManager : MonoBehaviour
         [Range(0, 100)] public int _pSSR = 1;
 
         public List<int> GachaPool => _gachaPool;
+        public ProbGrade GradeC => _gradeC;
+        public ProbGrade GradeR => _gradeR;
+        public ProbGrade GradeSR => _gradeSR;
+        public ProbGrade GradeSSR => _gradeSSR;
 
         [Header("실제 확률")]
         public float _probabilityC;
@@ -299,17 +382,17 @@ public class CGachaManager : MonoBehaviour
             {
                 switch (data[i].grade)
                 {
-                    case Grade.C: 
-                        AddProbability(i, _pC);
+                    case Grade.C:
+                        _gradeC.AddProbability(i,_pC); 
                         break;
                     case Grade.R:
-                        AddProbability(i, _pR);
+                        _gradeR.AddProbability(i, _pC); 
                         break;
                     case Grade.SR:
-                        AddProbability(i, _pSR);
+                        _gradeSR.AddProbability(i, _pC); 
                         break;
                     case Grade.SSR:
-                        AddProbability(i, _pSSR);
+                        _gradeSSR.AddProbability(i, _pC); 
                         break;
                     default:
                         break;
@@ -317,26 +400,30 @@ public class CGachaManager : MonoBehaviour
 
             }
 
+            MergeProbability(_gradeC); 
+            MergeProbability(_gradeR); 
+            MergeProbability(_gradeSR); 
+            MergeProbability(_gradeSSR);  
         }
         public void CreateProbability(List<CEquipmentData> data)
         {
             _gachaPool.Clear();
-            
+
             for (int i = 0; i < data.Count; i++)
-            { 
+            {
                 switch (data[i].grade)
                 {
-                    case Grade.C: 
-                        AddProbability(i, _pC);
+                    case Grade.C:
+                        _gradeC.AddProbability(i, _pC);
                         break;
                     case Grade.R:
-                        AddProbability(i, _pR);
+                        _gradeR.AddProbability(i, _pC);
                         break;
                     case Grade.SR:
-                        AddProbability(i, _pSR);
+                        _gradeSR.AddProbability(i, _pC);
                         break;
                     case Grade.SSR:
-                        AddProbability(i, _pSSR);
+                        _gradeSSR.AddProbability(i, _pC);
                         break;
                     default:
                         break;
@@ -344,21 +431,21 @@ public class CGachaManager : MonoBehaviour
 
             }
 
+            MergeProbability(_gradeC);
+            MergeProbability(_gradeR);
+            MergeProbability(_gradeSR);
+            MergeProbability(_gradeSSR);
         }
-        void AddProbability(int index, int amount)
-        {
-            
-            if (amount < 0)
+          
+        void MergeProbability(ProbGrade pool)
+        { 
+            for (int i = 0; i < pool.GradePool.Count; i++)
             {
-                return;
-            }
-            
-            for (int j = 0; j < amount; j++)
-            {
-                _gachaPool.Add(index);
+                _gachaPool.Add(pool.GradePool[i]);
             }
              
         }
+        
     }
 
     [Serializable]
