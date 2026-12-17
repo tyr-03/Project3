@@ -15,7 +15,8 @@ public class CSaveLoadControllerParty : CSaveLoadController<CPartyManager, CPart
 
     private void Start()
     {
-        if(CSaveLoadDatas.Instance == null || _gacha == null)
+        // 뽑기 매니저는 캠프에만 있으므로 없어도 진행 (전투 씬에서는 편성 / 대상 우선순위 변경 저장만 한다)
+        if(CSaveLoadDatas.Instance == null)
         {
             Debug.Log("인스펙터 확인");
             return;

@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8046891452450116446}
   - component: {fileID: 7287214216527244027}
   - component: {fileID: 8611108967238422582}
+  - component: {fileID: 8146363907715892332}
   m_Layer: 0
   m_Name: SaveLoadControllerStage
   m_TagString: Untagged
@@ -58,4 +59,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 218d91f32b4da9642ae6ee24550803a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _currency: {fileID: 0}
+--- !u!114 &8146363907715892332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6996834416197028357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35a7e756541593a489d947511f492105, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _gacha: {fileID: 0}
