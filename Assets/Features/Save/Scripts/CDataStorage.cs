@@ -179,7 +179,7 @@ public class CCurrencySaveData : CDataStorage<CCurrencyManager, CCurrencySaveDat
      
     public override void InjectData(CCurrencySaveData data)
     { 
-        if(_container == null)
+        if(_container == null || CCurrencyManager.Instance == null)
         {
             return;
         }
