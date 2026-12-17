@@ -14,6 +14,14 @@ public class CCurrencyManager : MonoBehaviour
     private CCurrencyContainer _container = new(); 
     public CCurrencyContainer Container => _container;
 
+    #region 이벤트
+    /// <summary>
+    /// 재화(물질 / 코어 / 조각 / 가챠권)가 실제로 바뀌었을 때 호출. 저장 파트에서 구독해 자동 저장한다.
+    /// 동료 / 총기 / 플레이어 강화 등 재화를 쓰는 곳이 늘어나도 따로 저장을 부를 필요가 없다. (ApplyData로 불러올 때는 호출하지 않음)
+    /// </summary>
+    public event Action OnSaveRequested;
+    #endregion
+
     #region 이벤트 함수 
     protected virtual void Awake()
     {
@@ -89,6 +97,8 @@ public class CCurrencyManager : MonoBehaviour
             _container.RepliMaterial = int.MaxValue;
         }
 
+        RequestSave();
+
         return true; 
     }
 
@@ -111,6 +121,8 @@ public class CCurrencyManager : MonoBehaviour
             _container.RepliCore = int.MaxValue;
         }
 
+        RequestSave();
+
         return true;
     }
     /// <summary>
@@ -127,6 +139,8 @@ public class CCurrencyManager : MonoBehaviour
 
         _container.RepliMaterial -= Material;
 
+        RequestSave();
+
         return true;
     }
     /// <summary>
@@ -142,6 +156,8 @@ public class CCurrencyManager : MonoBehaviour
         }
 
         _container.RepliCore -= Core;
+
+        RequestSave();
 
         return true;
     }
@@ -165,6 +181,8 @@ public class CCurrencyManager : MonoBehaviour
          
         _container.WeaponPieceData[grade] -= amount;
 
+        RequestSave();
+
         return true;
     }
     /// <summary>
@@ -182,6 +200,8 @@ public class CCurrencyManager : MonoBehaviour
         }
 
         _container.CompanionPieceData[grade] -= amount;
+
+        RequestSave();
 
         return true;
     }
@@ -206,6 +226,8 @@ public class CCurrencyManager : MonoBehaviour
             _container.WeaponPieceData[grade] = int.MaxValue;
         }
           
+        RequestSave();
+
         return true;
     }
     /// <summary>
@@ -227,6 +249,8 @@ public class CCurrencyManager : MonoBehaviour
         {
             _container.CompanionPieceData[grade] = int.MaxValue;
         }
+
+        RequestSave();
 
         return true;
     }
@@ -267,6 +291,8 @@ public class CCurrencyManager : MonoBehaviour
 
         _container.Ticket -= amount;
 
+        RequestSave();
+
         return true;
     }
     /// <summary>
@@ -288,6 +314,8 @@ public class CCurrencyManager : MonoBehaviour
             _container.Ticket = int.MaxValue;
         }
 
+        RequestSave();
+
         return true;
     }
     /// <summary>
@@ -297,6 +325,13 @@ public class CCurrencyManager : MonoBehaviour
     public int TryGetTicket()
     {
         return _container.Ticket;
+    }
+    #endregion
+
+    #region 저장 요청
+    private void RequestSave()
+    {
+        OnSaveRequested?.Invoke();
     }
     #endregion
 
