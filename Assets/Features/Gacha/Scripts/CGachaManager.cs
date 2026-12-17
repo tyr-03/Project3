@@ -149,15 +149,15 @@ public class CGachaManager : MonoBehaviour
     /// </summary>
     /// <param name="num">실행 횟수</param>
     private void SummonCompanion(int num)
-    { 
-        for(int i = 0; i < num; i++)
+    {
+        if (_cProbability.GachaPool.Count == 0)
         {
-            if(_cProbability.GachaPool.Count == 0)
-            {
-                Debug.Log("모든 확률이 0");
-                return;
-            }
+            Debug.Log("모든 확률이 0");
+            return;
+        }
 
+        for (int i = 0; i < num; i++)
+        { 
             int ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count); 
             int ranNum = _cProbability.GachaPool[ranIndex];
 
@@ -180,14 +180,14 @@ public class CGachaManager : MonoBehaviour
     /// <param name="num">실행 횟수</param>
     private void SummonEquipment(int num)
     {
-        for (int i = 0; i < num; i++)
+        if (_eqProbability.GachaPool.Count == 0)
         {
-            if (_eqProbability.GachaPool.Count == 0)
-            {
-                Debug.Log("모든 확률이 0");
-                return;
-            }
+            Debug.Log("모든 확률이 0");
+            return;
+        }
 
+        for (int i = 0; i < num; i++)
+        { 
             int ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count); 
             int ranNum = _eqProbability.GachaPool[ranIndex];
 
@@ -281,7 +281,7 @@ public class CGachaManager : MonoBehaviour
         {
             float pro = (float)pgrade / (_pC + _pR + _pSR + _pSSR);
             
-            return (float)pgrade / (_pC + _pR + _pSR + _pSSR);
+            return pro;
         }
         public void CreateProbability(List<CCompanionData> data)
         {
