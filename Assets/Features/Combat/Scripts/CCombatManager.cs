@@ -153,7 +153,10 @@ public class CCombatManager : MonoBehaviour
 
     private void OnEnable()
     {
-        _player.OnDeath += HandlePlayerDeath;
+        if (_player != null)
+        {
+            _player.OnDeath += HandlePlayerDeath;
+        }
         SubscribeFlowEvents();
     }
 
@@ -374,6 +377,21 @@ public class CCombatManager : MonoBehaviour
             OnStageRetreated?.Invoke(_currentStage, _earnedGoldInSession);
             PublishStageResult(EStageResultType.Retreat);
         }
+    }
+
+    /// <summary>
+    /// 저장된 최고 클리어 층 전달받아 자동 시작 층 정하기
+    /// 캠프에서 지정한 층(_pendingFloorIndex)이 있으면 그쪽 우선도↑
+    /// </summary>
+    public void ApplySavedProgress(int highestClearedFloor)
+    {
+        if (_pendingFloorIndex.HasValue || highestClearedFloor < 0)
+        {
+            return;
+        }
+
+        int nextFloor = highestClearedFloor + 1;
+        _defaultFloorIndex = GetStageByFloor(nextFloor) != null ? nextFloor : highestClearedFloor;
     }
     #endregion
 
