@@ -79,7 +79,7 @@ public class CGachaManager : MonoBehaviour
     public void WeaponGachaMultiPull()
     {
         int cost = _weaponCost.Cost;
-        int num = _weaponCost.Num;
+        int num = _weaponCost.MultiNum;
         WeaponGacha(cost, num);
     }
     public void CompanionGachaSingle()
@@ -91,7 +91,7 @@ public class CGachaManager : MonoBehaviour
     public void CompanionGachaMultiPull()
     {
         int cost = _companionCost.Cost;
-        int num = _companionCost.Num;
+        int num = _companionCost.MultiNum;
         CompanionGacha(cost, num);
     }
 
@@ -356,11 +356,12 @@ public class CGachaManager : MonoBehaviour
     [Serializable]
     public class GachaCost
     {
-        [SerializeField] private int _cost = 100; 
-        [SerializeField] private int _num = 10;
+        [SerializeField] private int _cost = 100;
+        [Tooltip("단차는 기본적으로 1이 들어간다")]
+        [SerializeField] private int _multiNum = 10;
 
         public int Cost => _cost; 
-        public int Num => _num;
+        public int MultiNum => _multiNum;
     }
     #endregion
 
