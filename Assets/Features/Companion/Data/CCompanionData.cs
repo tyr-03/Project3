@@ -8,6 +8,8 @@ public class CCompanionData : CUpgradableData
 	public CompanionType type;
 	public CSkillData skill;
 	public Sprite illust;
+	public Sprite hudIcon;
+	public Sprite fullIllust;
 
 	[Header("수치")]
 	[Tooltip("동료 사격 보너스 (기본 총기 스탯에 더해짐). attack / penetration / critChance: 더함, attackSpeed: % 보너스(0.2 = +20%), critDamage: 추가 배율(0.3 = +0.3배). hp / hpRegen은 사용 안 함")]
