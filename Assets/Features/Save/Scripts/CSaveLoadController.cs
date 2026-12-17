@@ -1,8 +1,4 @@
-using System.Collections;
-using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.Playables;
 
 /// <summary>
 /// 세이브가 필요한 클래스마다 개별적으로 상속하여 사용한다
@@ -17,15 +13,23 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
      
     protected virtual void OnApplicationPause(bool pause)
     {  
-        if(pause)
+        if(!pause || _saveData == null || CSaveLoadManager.Instance == null)
         {
-            SaveData();
-        } 
+            return;
+        }
+        _saveData.RefreshData();
+        CSaveLoadManager.Instance.SaveData(_saveData);
     }
 
     protected virtual void OnApplicationQuit()
-    { 
-        SaveData();
+    {
+        if (_saveData == null || CSaveLoadManager.Instance == null)
+        {
+            return;
+        }
+
+        _saveData.RefreshData();
+        CSaveLoadManager.Instance.SaveData(_saveData);
     }
 
     /// <summary>
@@ -37,20 +41,13 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
     /// <param name="saveData">덮어씌울 데이터</param>
     protected void InitData(CDataStorage<TGameData, TSaveData> data, TGameData gamedata = default, TSaveData saveData = default)
     {
-        CSaveLoadManager.Instance.LoadData(data);
-        data.InjectReference(gamedata); 
-        data.InjectData(saveData);
-    }
-    
-    protected void SaveData()
-    {
-        // 불러오기(Start) 전에 저장 요청이 오면 빈 데이터로 덮어쓰지 않도록 건너뛴다
-        if (_saveData == null || CSaveLoadManager.Instance == null)
+        if (data == null || CSaveLoadManager.Instance == null)
         {
             return;
         }
 
-        _saveData.RefreshData();
-        CSaveLoadManager.Instance.SaveData(_saveData);
-    }
+        CSaveLoadManager.Instance.LoadData(data);
+        data.InjectReference(gamedata); 
+        data.InjectData(saveData);
+    } 
 }
