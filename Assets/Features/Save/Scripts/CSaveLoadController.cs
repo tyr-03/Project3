@@ -17,8 +17,7 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
         {
             return;
         }
-        _saveData.RefreshData();
-        CSaveLoadManager.Instance.SaveData(_saveData);
+        SaveData();
     }
 
     protected virtual void OnApplicationQuit()
@@ -28,8 +27,7 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
             return;
         }
 
-        _saveData.RefreshData();
-        CSaveLoadManager.Instance.SaveData(_saveData);
+        SaveData();
     }
 
     /// <summary>
@@ -50,4 +48,15 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
         data.InjectReference(gamedata); 
         data.InjectData(saveData);
     } 
+
+    protected void SaveData()
+    {
+        if(_saveData == null || CSaveLoadManager.Instance == null)
+        {
+            return;
+        }
+
+        _saveData.RefreshData();
+        CSaveLoadManager.Instance.SaveData(_saveData);
+    }
 }
