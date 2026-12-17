@@ -8,13 +8,17 @@ using UnityEngine;
 /// </summary>
 public class CGachaManager : MonoBehaviour
 {
-    #region 인스펙터 
-    //중복시 보상
+    #region 인스펙터  
+    [Header("중복시 보상")]
     [SerializeField] private PieceReward _dupliReward = new();
-
-    //확률
+     
+    [Header("확률")]
     [SerializeField] private Probability _cProbability = new();
     [SerializeField] private Probability _eqProbability = new();
+     
+    [Header("비용과 횟수")]
+    [SerializeField] private GachaCost _companionCost = new();
+    [SerializeField] private GachaCost _weaponCost = new();
     #endregion
 
     #region 내부 변수 
@@ -62,14 +66,47 @@ public class CGachaManager : MonoBehaviour
 
         _cProbability.CreateProbability(_companionDatas);
         _eqProbability.CreateProbability(_equipmentDatas);
-    } 
+    }
     #endregion
 
-    #region 퍼블릭 함수
+    #region 퍼블릭 함수 
+    public void WeaponGachaSingle()
+    {
+        int cost = _weaponCost.Cost; 
+        WeaponGacha(cost);
+    }
+
+    public void WeaponGachaMultiPull()
+    {
+        int cost = _weaponCost.Cost;
+        int num = _weaponCost.MultiNum;
+        WeaponGacha(cost, num);
+    }
+    public void CompanionGachaSingle()
+    {
+        int cost = _companionCost.Cost;
+        CompanionGacha(cost);
+    }
+
+    public void CompanionGachaMultiPull()
+    {
+        int cost = _companionCost.Cost;
+        int num = _companionCost.MultiNum;
+        CompanionGacha(cost, num);
+    }
+
+    public int GetCompanionCost(int num)
+    {
+        return _companionCost.Cost * num;
+    }
+    public int GetWeaponCost(int num)
+    {
+        return _weaponCost.Cost * num;
+    }
     /// <summary>
     /// 무기 가챠할 때 쓴다
-    /// 버튼쪽에서 수량과 횟수를 정한다
-    /// OnWeaponGacha에서 저장된다
+    /// / 버튼쪽에서 수량과 횟수를 정한다
+    /// / OnWeaponGacha에서 저장된다
     /// </summary>
     /// <param name="core">사용되는 재화 숫자</param>
     /// <param name="num">가챠 횟수 / 기본 1</param> 
@@ -87,8 +124,8 @@ public class CGachaManager : MonoBehaviour
     }
     /// <summary>
     /// 동료 가챠할 때 쓴다
-    /// 버튼쪽에서 수량과 횟수를 정한다 
-    /// OnCompanionGacha에서 저장된다
+    /// / 버튼쪽에서 수량과 횟수를 정한다 
+    /// / OnCompanionGacha에서 저장된다
     /// </summary>
     /// <param name="core">사용되는 재화 숫자</param>
     /// <param name="num">가챠 횟수 / 기본 1</param>
@@ -209,6 +246,7 @@ public class CGachaManager : MonoBehaviour
     [Serializable]
     public class PieceReward
     {
+        [Header("중복시 얻는 조각")]
         [SerializeField] private int _c = 1; 
         [SerializeField] private int _r = 2; 
         [SerializeField] private int _sr = 3;
@@ -223,15 +261,17 @@ public class CGachaManager : MonoBehaviour
     [Serializable]
     public class Probability
     {
-        private List<int> _gachaPool = new List<int>(); 
+        private List<int> _gachaPool = new List<int>();
 
+        [Header("확률조정")]
         [Range(0, 100)] public int _pC = 1;
         [Range(0, 100)] public int _pR = 1;
         [Range(0, 100)] public int _pSR = 1;
         [Range(0, 100)] public int _pSSR = 1;
 
         public List<int> GachaPool => _gachaPool;
-         
+
+        [Header("실제 확률")]
         public float _probabilityC;
         public float _probabilityR;
         public float _probabilitySR;
@@ -311,6 +351,17 @@ public class CGachaManager : MonoBehaviour
             }
              
         }
+    }
+
+    [Serializable]
+    public class GachaCost
+    {
+        [SerializeField] private int _cost = 100;
+        [Tooltip("단차는 기본적으로 1이 들어간다")]
+        [SerializeField] private int _multiNum = 10;
+
+        public int Cost => _cost; 
+        public int MultiNum => _multiNum;
     }
     #endregion
 

@@ -8,6 +8,12 @@ public class CSaveLoadControllerPlayer : CSaveLoadController<CPlayerStat, CPlaye
     [SerializeField] CPlayerStat _player;
     private void Start()
     {
+        if (CSaveLoadDatas.Instance == null || _player == null)
+        {
+            Debug.Log("인스펙터 확인");
+            return;
+        }
+
         _saveData = CSaveLoadDatas.Instance.playerSaveData;
 
         InitData(_saveData, _player, _saveData); 

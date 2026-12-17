@@ -34,6 +34,8 @@ public class CInventoryUIParty : CInventoryUI
         _partyList = CPartyManager.Instance.Inventory.owned;
 
         CreatePartySlotPool(_slotCount);
+
+        GetAllParty();
     }
 
     private void OnEnable()
@@ -57,22 +59,7 @@ public class CInventoryUIParty : CInventoryUI
 
     public void Acending()
     {
-        IsAscend();
-         
-        if (_isSortedStar)
-        {
-            SortPartyStar();
-        }
-
-        if (_isSortedLevel)
-        {
-            SortPartyLevel();
-        }
-
-        if (_isTypeDefault)
-        {
-            SortPartyType();
-        }
+        IsAscend(); 
     }
 
 
@@ -120,7 +107,7 @@ public class CInventoryUIParty : CInventoryUI
     {
         _isSortedStar = !_isSortedStar;
 
-        if (_isSortedStar)
+        //if (_isSortedStar)
         {
             List<OwnedCompanion> sortList =
                         _isAscend ? _partyList.OrderBy(x => x.Star).ToList() : _partyList.OrderByDescending(x => x.Star).ToList();
@@ -133,7 +120,7 @@ public class CInventoryUIParty : CInventoryUI
     {
         _isSortedLevel = !_isSortedLevel;
 
-        if (_isSortedLevel)
+        //if (_isSortedLevel)
         {
             List<OwnedCompanion> sortList =
             _isAscend ? _partyList.OrderBy(x => x.Level).ToList() : _partyList.OrderByDescending(x => x.Level).ToList();
