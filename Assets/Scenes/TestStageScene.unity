@@ -3067,6 +3067,7 @@ GameObject:
   - component: {fileID: 480190997}
   - component: {fileID: 480190996}
   - component: {fileID: 480190995}
+  - component: {fileID: 480190998}
   m_Layer: 0
   m_Name: SkillSystem
   m_TagString: Untagged
@@ -3134,6 +3135,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &480190998
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 480190993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e780c3299b44b02951686604f9b61f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _useHotkeys: 0
 --- !u!4 &483647456 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1030985295, guid: abc00000000000749606687153068759, type: 3}

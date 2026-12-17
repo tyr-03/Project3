@@ -23,7 +23,8 @@ public enum EquipmentUpgradeResult
 /// 성공하면 CEquipmentManager.NotifyUpgradeChanged로 주인공 / 동료 스탯, 목록 UI, 저장 요청이 갱신
 /// 연동 방법 (장비창 UI)
 ///  - 버튼 활성화: CheckLevelUp / CheckStarUp → Success일 때만 활성화, 실패 사유는 ResultText로 표시
-///  - 버튼 클릭: TryLevelUp / TryStarUp
+///  - 버튼 클릭: TryLevelUp / TryStarUp, 여러 레벨 한 번에: TryLevelUp(id, count)
+///  - 강화 미리보기: TryPreviewLevelUp / TryPreviewStarUp → 강화 후 레벨·성급
 ///  - 비용 표시: GetLevelUpCost / GetStarUpCost / GetPieces / GetGold
 /// </summary>
 public static class CEquipmentUpgradeService
@@ -123,6 +124,43 @@ public static class CEquipmentUpgradeService
     }
 
     /// <summary>
+    /// 지금 성급의 레벨 상한(성급당 10레벨: ★1 = 10, ★2 = 20 …)까지 남은 레벨 수. 알 수 없으면 0
+    /// </summary>
+    public static int GetRemainingLevels(string equipmentId)
+    {
+        OwnedEquipment owned = GetOwned(equipmentId);
+        int cap = GetLevelCap(equipmentId);
+
+        if (owned == null || cap <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Max(0, cap - owned.Level);
+    }
+
+    /// <summary>
+    /// count 레벨을 올리는 데 드는 골드 합계 (레벨마다 비용이 다름). 상한을 넘는 만큼은 세지 않는다.
+    /// </summary>
+    public static int GetLevelUpCost(string equipmentId, int count)
+    {
+        if (Resolve(equipmentId, out CEquipmentData data, out OwnedEquipment owned) != EquipmentUpgradeResult.Success)
+        {
+            return 0;
+        }
+
+        int levels = Math.Min(count, GetRemainingLevels(equipmentId));
+        int total = 0;
+
+        for (int i = 0; i < levels; i++)
+        {
+            total += data.upgradeTable.GetLevelUpCost(owned.Level + i);
+        }
+
+        return total;
+    }
+
+    /// <summary>
     /// 실패 사유 안내 문구 (성공이면 빈 문자열)
     /// </summary>
     public static string ResultText(EquipmentUpgradeResult result)
@@ -181,6 +219,94 @@ public static class CEquipmentUpgradeService
         NotifyUpgraded(equipmentId);
 
         return EquipmentUpgradeResult.Success;
+    }
+
+    /// <summary>
+    /// count 레벨을 한 번에 올린다. 성급별 레벨 상한을 넘으면 올리지 않고 AtLevelCap,
+    /// 골드가 모자라면 NotEnoughGold (중간까지만 올리지 않음). 재화 차감 / 저장 요청 / 알림은 한 번만 한다.
+    /// </summary>
+    public static EquipmentUpgradeResult TryLevelUp(string equipmentId, int count)
+    {
+        if (count <= 1)
+        {
+            return TryLevelUp(equipmentId);
+        }
+
+        EquipmentUpgradeResult result = CheckLevelUp(equipmentId);
+
+        if (result != EquipmentUpgradeResult.Success)
+        {
+            return result;
+        }
+
+        if (count > GetRemainingLevels(equipmentId))
+        {
+            return EquipmentUpgradeResult.AtLevelCap;
+        }
+
+        int cost = GetLevelUpCost(equipmentId, count);
+
+        if (GetGold() < cost)
+        {
+            return EquipmentUpgradeResult.NotEnoughGold;
+        }
+
+        Resolve(equipmentId, out CEquipmentData data, out OwnedEquipment owned);
+
+        if (!CCurrencyManager.Instance.SpendMaterial(cost))
+        {
+            return EquipmentUpgradeResult.NotEnoughGold;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            owned.upgrade.ApplyLevelUp(data.upgradeTable);
+        }
+
+        NotifyUpgraded(equipmentId);
+        return EquipmentUpgradeResult.Success;
+    }
+    #endregion
+
+    #region 커스텀 (public) - 강화 미리보기
+    /// <summary>
+    /// 레벨업 1번 후의 레벨·성급 (레벨 +1, 성급 그대로). 레벨 상한이거나 알 수 없으면 false
+    /// 재화 부족은 보지 않는다. (결과 미리보기용)
+    /// </summary>
+    public static bool TryPreviewLevelUp(string equipmentId, out int nextLevel, out int nextStar)
+    {
+        nextLevel = 0;
+        nextStar = 0;
+
+        if (Resolve(equipmentId, out CEquipmentData data, out OwnedEquipment owned) != EquipmentUpgradeResult.Success
+            || owned.upgrade.IsAtLevelCap(data.upgradeTable))
+        {
+            return false;
+        }
+
+        nextLevel = owned.Level + 1;
+        nextStar = owned.Star;
+        return true;
+    }
+
+    /// <summary>
+    /// 성급 강화 1번 후의 레벨·성급 (성급 +1, 레벨 그대로). 최대 성급이거나 알 수 없으면 false
+    /// 조각 부족은 보지 않는다. (결과 미리보기용)
+    /// </summary>
+    public static bool TryPreviewStarUp(string equipmentId, out int nextLevel, out int nextStar)
+    {
+        nextLevel = 0;
+        nextStar = 0;
+
+        if (Resolve(equipmentId, out CEquipmentData data, out OwnedEquipment owned) != EquipmentUpgradeResult.Success
+            || owned.Star >= CUpgradeTableData.MaxStar)
+        {
+            return false;
+        }
+
+        nextLevel = owned.Level;
+        nextStar = owned.Star + 1;
+        return true;
     }
     #endregion
 

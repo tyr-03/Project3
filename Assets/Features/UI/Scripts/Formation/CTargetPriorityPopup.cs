@@ -9,9 +9,9 @@ using UnityEngine.UI;
 편성 화면의 "대상 설정" 버튼으로 화면 가운데에 띄운다. 슬롯 1~4 동료가 어떤 적을 먼저 노릴지 고른다.
 - 맨 위 "전체" 카드: 편성된 동료 모두를 같은 값으로. 값이 서로 다르면 "섞임"
 - 슬롯 카드 1~4: 동료 이름과 값. 빈 슬롯은 흐리게, 누를 수 없음
-- 목업: 값 저장은 UI 담당 몫이 아니라 저장하지 않는다. 팝업 안에서 슬롯 번호별로만 기억하고
-  게임을 다시 켜면 모두 가까운 적. 전투에도 전해지지 않는다.
-  TODO: [확인 · 파티/저장 담당] 동료별 대상 우선순위 저장 위치. 정해지면 _values 대신 그 값을 읽고 쓴다.
+- 값은 파티 매니저에 동료별로 읽고 쓴다. (CPartyManager.GetTargetPriority / SetTargetPriority)
+  동료를 따라가므로 슬롯을 바꿔도 값이 유지되고, 전투의 동료 사격(CCompanionCombatSpawner)이 이 값으로 대상을 고른다.
+  저장: 대상 우선순위는 CPartyManager가 파티 저장 데이터(CPartySaveData.targetPriorities)에 함께 저장한다.
 - 조작
   · 마우스: 카드를 누르면 다음 값, 카드 안 < > 는 앞뒤 값
   · 패드·키보드: Slot1~4 입력 = 그 슬롯 카드 고르기 (편성 화면과 같은 뜻), Target 입력 = 다음 값 (전투의 대상 바꾸기 입력),
@@ -46,7 +46,6 @@ public class CTargetPriorityPopup : CUIWindow
 
     #region 내부 변수
     private readonly string[] _companionIds = new string[CPartyData.SlotCount];  // 카드마다 동료 ID (빈 슬롯은 null)
-    private readonly ETargetPriority[] _values = new ETargetPriority[CPartyData.SlotCount];  // 목업: 슬롯마다 고른 값 (저장 안 함)
     #endregion
 
     #region 이벤트 함수
@@ -139,7 +138,7 @@ public class CTargetPriorityPopup : CUIWindow
                 continue;
             }
 
-            ETargetPriority value = _values[i];
+            ETargetPriority value = GetValue(i);
             _slotCards[i].Draw(CFormationData.GetCompanionName(companionId), CTargetPriorityRow.GetText(value), true);
 
             // 전체 카드에 보일 값: 모두 같으면 그 값, 다르면 "섞임"
@@ -174,7 +173,7 @@ public class CTargetPriorityPopup : CUIWindow
     }
 
     /// <summary>
-    /// 카드에서 값을 바꿔 달라는 요청. 값을 바꾸고 다시 그린다. (목업: 저장하지 않음)
+    /// 카드에서 값을 바꿔 달라는 요청. 파티 매니저의 값을 바꾸고 다시 그린다.
     /// </summary>
     /// <param name="card">요청한 카드</param>
     /// <param name="direction">-1 = 앞 값, 1 = 다음 값</param>
@@ -185,18 +184,18 @@ public class CTargetPriorityPopup : CUIWindow
             // 전체: 첫 동료 값을 기준으로 한 칸 옮겨 모두에게 (섞여 있어도 같은 규칙)
             ETargetPriority next = Step(GetFirstMemberValue(), direction);
 
-            for (int i = 0; i < _values.Length; i++)
+            for (int i = 0; i < _companionIds.Length; i++)
             {
                 if (_companionIds[i] != null)
                 {
-                    _values[i] = next;
+                    SetValue(i, next);
                 }
             }
         }
         else
         {
             int index = Array.IndexOf(_slotCards, card);
-            _values[index] = Step(_values[index], direction);
+            SetValue(index, Step(GetValue(index), direction));
         }
 
         Draw();
@@ -208,11 +207,28 @@ public class CTargetPriorityPopup : CUIWindow
         {
             if (_companionIds[i] != null)
             {
-                return _values[i];
+                return GetValue(i);
             }
         }
 
         return ETargetPriority.Close;
+    }
+
+    // 슬롯 카드의 동료 값 (파티 매니저가 없거나 빈 슬롯이면 가까운 적)
+    private ETargetPriority GetValue(int index)
+    {
+        CPartyManager party = CPartyManager.Instance;
+        return party != null ? party.GetTargetPriority(_companionIds[index]) : ETargetPriority.Close;
+    }
+
+    private void SetValue(int index, ETargetPriority value)
+    {
+        CPartyManager party = CPartyManager.Instance;
+
+        if (party != null && _companionIds[index] != null)
+        {
+            party.SetTargetPriority(_companionIds[index], value);
+        }
     }
 
     // 한 칸 앞뒤 값 (끝에서는 반대쪽 끝으로 돈다)

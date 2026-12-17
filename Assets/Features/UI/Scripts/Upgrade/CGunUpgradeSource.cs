@@ -8,6 +8,8 @@ using UnityEngine;
   획득순: 팀원 보유 목록(Inventory.owned)은 새로 얻을 때마다 맨 뒤에 붙으므로, 들어온 순서의 반대로 정렬한다.
 - 표시 값: GunListItem(레벨·성급·장착 여부) + CEquipmentUpgradeService.GetLevelCap / GetLevelUpCost / GetStarUpCost / GetPieces / GetGold
 - 판정·실행: CEquipmentUpgradeService.CheckLevelUp / TryLevelUp / CheckStarUp / TryStarUp
+  여러 레벨: CEquipmentUpgradeService.TryLevelUp(id, count) (재화 차감·알림 한 번)
+- 강화 미리보기: CEquipmentUpgradeService.TryPreviewLevelUp / TryPreviewStarUp로 받은 레벨·성급을 CStatCalculator.GetStat에 넣어 "강화 후" 칸을 채움
 - 바뀜 알림: CEquipmentUpgradeService.OnUpgraded, Inventory.OnChanged
 - 3D 모델: 총기 데이터에 미리보기 모델 칸이 없어 지금은 그림(icon)으로 보여 준다.
 TODO: [요청 · 장비 데이터 담당 · CEquipmentData.cs] 총기별 미리보기 전용 모델 프리팹
@@ -146,6 +148,11 @@ public class CGunUpgradeSource : CUpgradeSource
         return ToText(result);
     }
 
+    public override string TryLevelUp(string id, int count)
+    {
+        return ToText(CEquipmentUpgradeService.TryLevelUp(id, count));
+    }
+
     public override void GetPreviewRows(string id, EUpgradeMode mode, List<CStatRow> rows)
     {
         rows.Clear();
@@ -163,7 +170,25 @@ public class CGunUpgradeSource : CUpgradeSource
             return;
         }
 
-        AddCurrentRows(rows, item.Data.baseStat, item.Data.upgradeTable, item.Level, item.Star, true);
+        CUpgradeTableData table = item.Data.upgradeTable;
+        bool hasAfter = mode == EUpgradeMode.LevelUp
+            ? CEquipmentUpgradeService.TryPreviewLevelUp(id, out int nextLevel, out int nextStar)
+            : CEquipmentUpgradeService.TryPreviewStarUp(id, out nextLevel, out nextStar);
+
+        if (!hasAfter || table == null)
+        {
+            AddCurrentRows(rows, item.Data.baseStat, table, item.Level, item.Star, true);
+            return;
+        }
+
+        int cap = table.GetLevelCap(item.Star);
+        int nextCap = table.GetLevelCap(nextStar);
+        rows.Add(new CStatRow(LevelRowLabel, item.Level + " / " + cap, nextLevel + " / " + nextCap));
+        rows.Add(new CStatRow(StarRowLabel, item.Star + StarSuffix, nextStar + StarSuffix));
+
+        StatBlock now = CStatCalculator.GetStat(item.Data.baseStat, table, item.Level, item.Star);
+        StatBlock after = CStatCalculator.GetStat(item.Data.baseStat, table, nextLevel, nextStar);
+        AddStatRows(rows, now, after, true, true);
     }
 
     /// <summary>
