@@ -1,6 +1,6 @@
 using Cysharp.Threading.Tasks; 
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.SceneManagement; 
 public enum ESceneName
 {
     Title,
@@ -54,37 +54,36 @@ public class CSceneManager : MonoBehaviour
         } 
     }
     #endregion
-
+    
     #region 내부 함수 
     private async UniTask Loading(ESceneName name)
     {
         _isLoading = true;
-         
+        
         _panel.gameObject.SetActive(true);
-
+         
         _panel.blocksRaycasts = true;
-          
+           
+        await FadeOut();
+
         AsyncOperation async = SceneManager.LoadSceneAsync(name.ToString());
          
         async.allowSceneActivation = false;
-
-        await FadeOut();
-         
+        
         while (async.progress < 0.9f)
-        { 
-            //애니메이션? 
-
+        {
+            //애니메이션?  
             await UniTask.Yield();
-        }
+        } 
 
         async.allowSceneActivation = true;
 
         await async.ToUniTask();
-         
-        Debug.Log("로딩끝");
-
+          
         await FadeIn();
 
+        Debug.Log("로딩끝");
+         
         _panel.blocksRaycasts = false;
 
         _panel.gameObject.SetActive(false);
@@ -95,15 +94,15 @@ public class CSceneManager : MonoBehaviour
     private async UniTask FadeOut()
     { 
         _time = 0;
-
+         
         while (_time < _fadeInterval)
         {
             _time += Time.deltaTime;
-            _panel.alpha = _time / _fadeInterval;
+            _panel.alpha = _time / _fadeInterval; 
 
             await UniTask.Yield();
-        }
-         
+        } 
+
         _time = 0;
         _panel.alpha = 1f;  
     }
