@@ -24,8 +24,8 @@ using UnityEngine.UI;
 
 [데이터]
 UI는 매니저가 주는 값만 보여 준다.
+- 층 목록: CStageProgressManager.Stages
 - 최고 클리어 층: CStageProgressManager.HighestClearedFloor
-- 층 목록: 캠프에서 읽을 곳이 아직 없다 (GetStages의 TODO). 그동안 목록은 비어 보인다.
 */
 #endregion
 /// <summary>
@@ -443,8 +443,14 @@ public class CElevatorScreen : CCampScreen
     /// </summary>
     private IReadOnlyList<CStageDataSO> GetStages()
     {
-        // TODO: [팀원 요청] 캠프에서 읽을 수 있는 층 목록 (CStageDataSO). 생기면 여기서 받아 온다.
-        return EmptyStages;
+        CStageProgressManager progress = CStageProgressManager.Instance;
+
+        if (progress == null)
+        {
+            return EmptyStages;
+        }
+
+        return progress.Stages;
     }
 
     /// <summary>
@@ -452,7 +458,6 @@ public class CElevatorScreen : CCampScreen
     /// </summary>
     private int GetHighestClearedFloor()
     {
-        // TODO: [팀원 요청] 게임을 켤 때 저장된 최고 층을 CStageProgressManager에 넣어 주기
         CStageProgressManager progress = CStageProgressManager.Instance;
 
         if (progress == null)

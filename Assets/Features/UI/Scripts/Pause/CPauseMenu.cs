@@ -16,7 +16,8 @@ using UnityEngine.UI;
 - 열려 있는 동안 CBackKeyStack에 올라가 뒤로가기를 받는다. 설정 화면(CSettingsMenu)과 확인 창은 그 위에 올라가 먼저 받는다.
 - 게임 설정 · 키 설정 흐름은 캠프 일시정지와 같이 쓰도록 공용 CSettingsMenu가 맡는다. 이 메뉴는 Open()만 부른다.
 - 열려 있는 동안 전투 키를 막는다. (CCombatInputHandler.AddInputBlock)
-- 캠프 복귀는 일시정지를 푼 뒤 CSceneManager로 Camp 씬을 불러온다. CSceneManager가 없으면 복귀 버튼이 막힌다.
+- 캠프 복귀는 일시정지를 풀고, 전투 이탈을 알린 뒤(이번 전투에서 번 재화 정산) CSceneManager로 Camp 씬을 불러온다.
+  CSceneManager가 없으면 복귀 버튼이 막힌다.
 */
 #endregion
 /// <summary>
@@ -59,6 +60,10 @@ public class CPauseMenu : CUIWindow
     [SerializeField] private Button _openGameSettingsButton;
     [SerializeField] private Button _openCombatSettingsButton;
     [SerializeField] private Button _openCampConfirmButton;
+
+    [Header("전투 흐름")]
+    [Tooltip("캠프 복귀 때 전투 이탈을 알리는 이벤트 채널 (EventChannel_StageFlow)")]
+    [SerializeField] private CStageFlowEventChannelSO _flowEvents;
     #endregion
 
     #region 내부 변수
@@ -94,7 +99,8 @@ public class CPauseMenu : CUIWindow
         // _pauseOpenButton은 없어도 되는 버튼이라 제외
         if (_pauseOverlay == null || _menuPanel == null || _settingsMenu == null
             || _combatSettingsPanel == null || _campConfirmPanel == null || _pauseCloseButton == null || _resumeButton == null
-            || _openGameSettingsButton == null || _openCombatSettingsButton == null || _openCampConfirmButton == null)
+            || _openGameSettingsButton == null || _openCombatSettingsButton == null || _openCampConfirmButton == null
+            || _flowEvents == null)
         {
             Debug.LogError("[PauseMenu] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -298,6 +304,9 @@ public class CPauseMenu : CUIWindow
             Debug.LogWarning("[PauseMenu] CSceneManager가 없어 캠프로 돌아가지 않습니다.", this);
             return;
         }
+
+        // 전투를 멈추고 이번 전투에서 번 재화를 정산하게 한다
+        _flowEvents.RaiseRetreatToCampRequested();
 
         CSceneManager.Instance.LoadScene(ESceneName.Camp);
     }
