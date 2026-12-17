@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,7 +9,7 @@ using UnityEngine.UI;
 - 계속 전투: 일시정지를 닫고 전투로 (OnContinueRequested)
 - 캠프로 돌아가기: 길게 눌러야 복귀 요청 (OnReturnRequested). 실수로 한 번 눌러 전투를 끝내지 않게 하려고
   길게 누르는 버튼 부품(CHoldButton 확정 모드 + CHoldGauge)을 쓴다. 마우스·터치, 선택 후 확인 입력을 누르고 있기 모두 된다.
-- 캠프 복귀 실제 처리는 CPauseMenu.OnCampReturnRequested 구독자가 맡는다. (CPauseMenu의 TODO 참고)
+- 캠프 복귀 실제 처리(씬 전환)는 현재 CPauseMenu에서 맡는다.
 */
 #endregion
 /// <summary>
@@ -21,7 +21,6 @@ using UnityEngine.UI;
 public class CCampConfirmPanel : MonoBehaviour
 {
     #region 상수
-    // TODO: 게임 진행 시스템과 연결되면 제거하고 코드 수정, CampConfirmPanel.prefab 적용
     private const string UnavailableMessage = "캠프 복귀는 아직 사용할 수 없습니다.";
     #endregion
 
@@ -63,10 +62,9 @@ public class CCampConfirmPanel : MonoBehaviour
     #endregion
 
     /// <summary>
-    /// TODO: 게임 진행 시스템 진행시 수정
     /// 창을 연다. canReturn이 false면 복귀 버튼을 누를 수 없게 하고 안내 문구를 보여 준다.
     /// </summary>
-    /// <param name="canReturn">캠프 복귀를 처리할 곳이 있는지</param>
+    /// <param name="canReturn">캠프로 돌아갈 수 있는지 (씬 전환 매니저가 있는지)</param>
     public void Open(bool canReturn)
     {
         // 복귀할 수 없으면 버튼을 막고 안내 문구 표시
