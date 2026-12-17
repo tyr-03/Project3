@@ -832,7 +832,7 @@ public class CFormationPart : CCampManagePart
             }
 
             string memberName = hasMember ? CFormationData.GetCompanionName(companionId) : null;
-            _slots[i].Draw(memberName, subText, i == _selectedSlot, i == _pickedSlot);
+            _slots[i].Draw(memberName, CFormationData.GetCompanionFace(companionId), subText, i == _selectedSlot, i == _pickedSlot);
 
             // 동료가 있는 슬롯만 마우스로 끌 수 있음
             _slots[i].CanDrag = hasMember;

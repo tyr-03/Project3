@@ -325,7 +325,7 @@ public class CCampManageScreen : CCampScreen
 
         if (canShowModel)
         {
-            _modelPreview.Show(entry.previewModel);
+            _modelPreview.Show(entry.previewModel, _isGunMode);
             _portrait.enabled = false;
             return;
         }
