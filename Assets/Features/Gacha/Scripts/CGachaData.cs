@@ -52,11 +52,18 @@ public class ProDatas
         _grade = _data.grade;
     }
 }
+[Serializable]
 public class ProbGrade
 {
     private List<int> _gradePool = new();
 
     public List<int> GradePool => _gradePool;
+     
+    /// <summary>
+    /// 등급별 확률
+    /// </summary>
+    public float GradeProb;
+     
     public void AddProbability(int index, int amount)
     {
 
@@ -70,7 +77,8 @@ public class ProbGrade
             _gradePool.Add(index);
         }
 
-    }
+    } 
+     
 }
 [Serializable]
 public class Probability
@@ -80,11 +88,11 @@ public class Probability
     /// </summary>
     private List<int> _gachaPool = new();
      
-    //등급별 확률이 들어갈 리스트 
-    private ProbGrade _gradeC = new();
-    private ProbGrade _gradeR = new();
-    private ProbGrade _gradeSR = new();
-    private ProbGrade _gradeSSR = new();
+    [Header("등급 확률")]
+    [SerializeField] private ProbGrade _gradeC = new();
+    [SerializeField] private ProbGrade _gradeR = new();
+    [SerializeField] private ProbGrade _gradeSR = new();
+    [SerializeField] private ProbGrade _gradeSSR = new();
 
     [Header("개별 확률")]
     [SerializeField] private List<ProDatas> _proDatas = new();
@@ -101,7 +109,7 @@ public class Probability
     /// </summary>
     public List<ProDatas> ProDatas => _proDatas;
     #endregion
-     
+      
     public void ViewProbability()
     {
         int weight = 0;
@@ -120,8 +128,10 @@ public class Probability
             }
             _proDatas[i].Probability = (float)_proDatas[i].Weight / weight;
         }
-    }
-     
+
+        
+    } 
+
     public void CreateProbability()
     {
         _gachaPool.Clear(); 
@@ -136,7 +146,7 @@ public class Probability
         for (int i = 0; i < _proDatas.Count; i++) 
         {
             if(_proDatas[i].Data == null)
-            {
+            { 
                 continue;
             }
 
@@ -158,11 +168,21 @@ public class Probability
                     break;
             }
         }
-
+         
         MergeProbability(_gradeC);
         MergeProbability(_gradeR);
         MergeProbability(_gradeSR);
         MergeProbability(_gradeSSR);
+
+        SetGradeProb(_gradeC);
+        SetGradeProb(_gradeR);
+        SetGradeProb(_gradeSR);
+        SetGradeProb(_gradeSSR);
+    }
+
+    private void SetGradeProb(ProbGrade grade)
+    {
+        grade.GradeProb = (float)grade.GradePool.Count / GachaPool.Count; 
     }
 
     public void InputData()

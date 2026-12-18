@@ -50,6 +50,14 @@ MonoBehaviour:
     _sr: 3
     _ssr: 4
   _cProbability:
+    _gradeC:
+      GradeProb: 0.6
+    _gradeR:
+      GradeProb: 0.25
+    _gradeSR:
+      GradeProb: 0.1
+    _gradeSSR:
+      GradeProb: 0.05
     _proDatas:
     - _data: {fileID: 11400000, guid: 4c42f4c3aa96cb1468c501bce4a3823a, type: 2}
       _id: comp_dealer_c
@@ -132,6 +140,14 @@ MonoBehaviour:
       _weight: 1
       Probability: 0.0125
   _eqProbability:
+    _gradeC:
+      GradeProb: 0.6
+    _gradeR:
+      GradeProb: 0.25
+    _gradeSR:
+      GradeProb: 0.1
+    _gradeSSR:
+      GradeProb: 0.05
     _proDatas:
     - _data: {fileID: 11400000, guid: cede80a78fe6d2c4ab29a5c4db56ebfe, type: 2}
       _id: eq_gun_ar_c
