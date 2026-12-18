@@ -4,9 +4,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 대상 우선순위 창의 한 줄. "이름  ‹ 값 ›" 형태로, 좌우 버튼으로 값을 바꾼다.
+/// 대상 우선순위 창의 한 줄. "얼굴 이름  ‹ 값 ›" 형태로, 좌우 버튼으로 값을 바꾼다.
 /// 사용 방법
-///  - CTargetPriorityPanel이 SetName / SetValue / SetInteractable로 채우고, OnValueChanged(줄, 새 값)를 구독한다.
+///  - CTargetPriorityPanel이 SetName / SetFace / SetValue / SetInteractable로 채우고, OnValueChanged(줄, 새 값)를 구독한다.
 /// </summary>
 public class CTargetPriorityRow : MonoBehaviour
 {
@@ -16,6 +16,7 @@ public class CTargetPriorityRow : MonoBehaviour
     #endregion
 
     #region 인스펙터
+    [SerializeField] private Image _faceImage;           // 동료 얼굴
     [SerializeField] private TMP_Text _nameLabel;
     [SerializeField] private TMP_Text _valueLabel;
     [SerializeField] private Button _prevButton;
@@ -40,7 +41,8 @@ public class CTargetPriorityRow : MonoBehaviour
     private void Awake()
     {
         #region NullCheck
-        if (_nameLabel == null || _valueLabel == null || _prevButton == null || _nextButton == null || _canvasGroup == null)
+        if (_faceImage == null || _nameLabel == null || _valueLabel == null || _prevButton == null || _nextButton == null
+            || _canvasGroup == null)
         {
             Debug.LogError("[TargetPriorityRow] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -68,6 +70,15 @@ public class CTargetPriorityRow : MonoBehaviour
     public void SetName(string rowName)
     {
         _nameLabel.text = rowName;
+    }
+
+    /// <summary>
+    /// 이름 왼쪽의 얼굴을 그린다. 얼굴이 없으면(null) 숨긴다.
+    /// </summary>
+    public void SetFace(Sprite face)
+    {
+        _faceImage.sprite = face;
+        _faceImage.enabled = face != null;
     }
 
     /// <summary>

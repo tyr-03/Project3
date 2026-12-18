@@ -11,10 +11,7 @@ using UnityEngine;
   여러 레벨: CEquipmentUpgradeService.TryLevelUp(id, count) (재화 차감·알림 한 번)
 - 강화 미리보기: CEquipmentUpgradeService.TryPreviewLevelUp / TryPreviewStarUp로 받은 레벨·성급을 CStatCalculator.GetStat에 넣어 "강화 후" 칸을 채움
 - 바뀜 알림: CEquipmentUpgradeService.OnUpgraded, Inventory.OnChanged
-- 3D 모델: 총기 데이터에 미리보기 모델 칸이 없어 지금은 그림(icon)으로 보여 준다.
-TODO: [요청 · 장비 데이터 담당 · CEquipmentData.cs] 총기별 미리보기 전용 모델 프리팹
-      예: public GameObject previewModel;
-      연결: GetPreviewModel에서 data.previewModel을 돌려준다.
+- 정비창은 총기 모델을 우선 표시하고 모델이 없으면 아이콘을 사용한다.
 */
 #endregion
 /// <summary>
@@ -206,7 +203,7 @@ public class CGunUpgradeSource : CUpgradeSource
         entry.grade = data.grade;
         entry.portrait = data.icon;
         entry.icon = data.icon;
-        entry.previewModel = GetPreviewModel(data);
+        entry.previewModel = data.previewModel;
         entry.badge = item.IsEquipped ? PlayerBadge : (item.IsEquippedByCompanion ? CompanionBadge : string.Empty);
         entry.level = item.Level;
         entry.levelCap = CEquipmentUpgradeService.GetLevelCap(id);
@@ -219,13 +216,6 @@ public class CGunUpgradeSource : CUpgradeSource
         entry.ownedPieces = CEquipmentUpgradeService.GetPieces(id);
         entry.upgradeTable = data.upgradeTable;
         return entry;
-    }
-
-    // 미리보기 모델. 없으면 null (화면은 그림으로 대신 보여 줌)
-    // TODO: [요청 · 장비 데이터 담당 · CEquipmentData.cs] 총기별 미리보기 전용 모델 프리팹 (상세 설명의 TODO)
-    private GameObject GetPreviewModel(CEquipmentData data)
-    {
-        return null;
     }
 
     private static EquipmentSortType ToTeamSort(EUpgradeSort sort)

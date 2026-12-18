@@ -22,6 +22,8 @@ public class CTargetPriorityCard : MonoBehaviour
     [SerializeField] private TMP_Text _nameLabel;
     [SerializeField] private TMP_Text _valueLabel;
     [SerializeField] private CanvasGroup _canvasGroup;
+    [Tooltip("동료 얼굴. 전체 카드처럼 얼굴이 없는 카드는 비워 둔다")]
+    [SerializeField] private Image _faceImage;
     #endregion
 
     #region 이벤트
@@ -58,11 +60,19 @@ public class CTargetPriorityCard : MonoBehaviour
     /// 카드를 그린다. 동료가 없는 슬롯은 isInteractable = false (흐리게, 누를 수 없음)
     /// </summary>
     /// <param name="cardName">동료 이름, "빈 슬롯", "전체"</param>
+    /// <param name="face">동료 얼굴 그림. 빈 슬롯·전체 카드는 null</param>
     /// <param name="valueText">값 글자 (빈 슬롯은 "-")</param>
-    public void Draw(string cardName, string valueText, bool isInteractable)
+    public void Draw(string cardName, Sprite face, string valueText, bool isInteractable)
     {
         _nameLabel.text = cardName;
         _valueLabel.text = valueText;
+
+        if (_faceImage != null)
+        {
+            _faceImage.sprite = face;
+            // 그림이 없으면 흰 사각형 대신 숨김
+            _faceImage.enabled = face != null;
+        }
 
         _button.interactable = isInteractable;
         _prevButton.gameObject.SetActive(isInteractable);

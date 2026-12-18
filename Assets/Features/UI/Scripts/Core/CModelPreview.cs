@@ -14,9 +14,6 @@ RawImage가 그 텍스처를 보여 준다. 메인 화면과 섞이지 않게 �
 TODO: [확인 · UI · 팀 공용 설정] 미리보기 레이어 이름 정하기
       예: "UIPreview" 레이어 추가 후 _previewLayer 대신 LayerMask.NameToLayer("UIPreview") 사용
       연결: 지금은 비어 있는 30번을 이름 없이 쓴다
-TODO: [요청 · 동료·장비 데이터 담당] 미리보기 전용 모델 프리팹 (메시·Animator만, AI·공격·물리 스크립트 없음)
-      예: public GameObject previewModel;  → 동료·장비 데이터에 미리보기용 프리팹 필드
-      연결: Show(data.previewModel). 전투용 프리팹을 그대로 넣으면 그 스크립트까지 맵 밖에서 실행된다.
 */
 #endregion
 /// <summary>
@@ -47,6 +44,7 @@ public class CModelPreview : MonoBehaviour
     #endregion
 
     #region 내부 변수
+    private GameObject _gunLighting;
     private RenderTexture _texture;
     private GameObject _currentModel;
     private GameObject _currentPrefab;   // 지금 띄운 모델의 원본 (같은 모델을 다시 만들지 않기 위해)
@@ -96,6 +94,8 @@ public class CModelPreview : MonoBehaviour
     {
         ClearModel();
 
+        if (_gunLighting != null) Destroy(_gunLighting);
+
         if (_texture != null)
         {
             _texture.Release();
@@ -110,7 +110,7 @@ public class CModelPreview : MonoBehaviour
     /// 이미 같은 프리팹을 띄우고 있으면 그대로 둔다. (화면을 다시 그릴 때마다 모델이 새로 생기지 않게)
     /// </summary>
     /// <param name="modelPrefab">보여 줄 모델 프리팹</param>
-    public void Show(GameObject modelPrefab)
+    public void Show(GameObject modelPrefab, bool isGun = false)
     {
         if (!enabled || modelPrefab == null)
         {
@@ -130,12 +130,61 @@ public class CModelPreview : MonoBehaviour
         _currentModel.transform.localRotation = Quaternion.Euler(0f, _modelRotation, 0f);
 
         SetLayerRecursively(_currentModel.transform, _previewLayer);
+        if (isGun) FrameGun();
         SetVisible(true);
     }
 
-    /// <summary>
-    /// 모델을 지우고 RawImage와 카메라를 끈다.
-    /// </summary>
+    // 총기는 원본 크기가 달라도 같은 칸에 들어오도록 회전 반경과 높이를 기준으로 맞춘다.
+    private void FrameGun()
+    {
+        Renderer[] parts = _currentModel.GetComponentsInChildren<Renderer>();
+        if (parts.Length == 0) return;
+
+        Bounds bounds = parts[0].bounds;
+        foreach (Renderer part in parts) bounds.Encapsulate(part.bounds);
+
+        float distance = Vector3.Distance(_previewCamera.transform.position, _spawnPoint.position);
+        float halfHeight = distance * Mathf.Tan(_previewCamera.fieldOfView * Mathf.Deg2Rad * 0.5f);
+        float radius = new Vector2(bounds.extents.x, bounds.extents.z).magnitude;
+        if (radius > 0f && bounds.extents.y > 0f)
+        {
+            float scale = Mathf.Min(halfHeight * _previewCamera.aspect * 0.75f / radius,
+                                    halfHeight * 0.65f / bounds.extents.y);
+            _currentModel.transform.localScale *= scale;
+            _currentModel.transform.position += (_spawnPoint.position - bounds.center) * scale;
+        }
+
+        SetGunLighting(true);
+    }
+
+    // 미리보기 카메라를 기준으로 배치해 모델만 회전하게 한다.
+    private void SetGunLighting(bool visible)
+    {
+        if (visible && _gunLighting == null)
+        {
+            _gunLighting = new GameObject("GunPreviewLighting");
+            _gunLighting.transform.SetParent(_previewCamera.transform, false);
+            AddGunLight("Key", new Vector3(-0.85f, 1.05f, 0.65f), new Color(1f, .93f, .84f), 2.8f);
+            AddGunLight("Fill", new Vector3(1.05f, 0.12f, 0.55f), new Color(.76f, .86f, 1f), 1.55f);
+            AddGunLight("Rim", new Vector3(.35f, .75f, 2.85f), new Color(.78f, .88f, 1f), 3.1f);
+        }
+        if (_gunLighting != null) _gunLighting.SetActive(visible);
+    }
+
+    private void AddGunLight(string lightName, Vector3 position, Color color, float intensity)
+    {
+        var lamp = new GameObject(lightName).AddComponent<Light>();
+        lamp.transform.SetParent(_gunLighting.transform, false);
+        lamp.transform.localPosition = position;
+        lamp.type = LightType.Point;
+        lamp.shadows = LightShadows.None;
+        lamp.cullingMask = 1 << _previewLayer;
+        lamp.range = 3.5f;
+        lamp.color = color;
+        lamp.intensity = intensity;
+    }
+
+    /// <summary>모델을 지우고 RawImage와 카메라를 끈다.</summary>
     public void Hide()
     {
         ClearModel();
@@ -150,6 +199,7 @@ public class CModelPreview : MonoBehaviour
             _currentModel = null;
         }
 
+        SetGunLighting(false);
         _currentPrefab = null;
     }
 
