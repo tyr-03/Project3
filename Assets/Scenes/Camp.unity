@@ -282,10 +282,6 @@ PrefabInstance:
       propertyPath: _gachaSO.Array.data[5]
       value: 
       objectReference: {fileID: 11400000, guid: 68626b7f15eceb44e879f9aa111588c6, type: 2}
-    - target: {fileID: 2419859521997661644, guid: 55270ecb9fd4add4d8438d5f8c2a261a, type: 3}
-      propertyPath: _companionCost._multiNum
-      value: 29
-      objectReference: {fileID: 0}
     - target: {fileID: 5348377536523968011, guid: 55270ecb9fd4add4d8438d5f8c2a261a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.21952769
@@ -950,7 +946,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f465fc955c415b94fae07d7ece095daa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _isInteractable: 0
+  _isInteractable: 1
 --- !u!65 &663527165
 BoxCollider:
   m_ObjectHideFlags: 0
