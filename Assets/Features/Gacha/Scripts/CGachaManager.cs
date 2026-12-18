@@ -31,6 +31,11 @@ public class CGachaManager : MonoBehaviour
     private int _companionPity;
     #endregion
 
+    #region 프로퍼티 
+    public Probability CProb => _cProbability;
+    public Probability EqProb => _eqProbability;
+    #endregion
+
     #region 이벤트 
     //가챠 실행 시 한번만 실행되는 것 
     public event Action OnWeaponGacha; 
@@ -44,32 +49,25 @@ public class CGachaManager : MonoBehaviour
     #region 이벤트 함수  
     private void Start()
     {
-        if(CCurrencyManager.Instance == null || CGameDatabase.Instance == null)
+        if(CCurrencyManager.Instance == null)
         {
-            Debug.Log("재화 매니저나 데이터베이스가 없다");
+            Debug.Log("재화 매니저가 없다");
             return;
         }
-
-        _currency = CCurrencyManager.Instance;
-
-        _equipmentDatas = CGameDatabase.Instance.GetGachaEquipments();
         
-        foreach (var data in CGameDatabase.Instance.AllCompanions)
-        {
-            _companionDatas.Add(data);
-        }
-
-        _cProbability.CreateProbability(_companionDatas);
-        _eqProbability.CreateProbability(_equipmentDatas);
+        _currency = CCurrencyManager.Instance;
+         
+        _cProbability.CreateProbability();
+        _eqProbability.CreateProbability(); 
     }
 
     private void OnValidate()
     { 
-        ViewPerPro(_cProbability);
-        ViewPerPro(_eqProbability);
-
-        _cProbability.CreateProbability(_companionDatas);
-        _eqProbability.CreateProbability(_equipmentDatas);
+        _cProbability.ViewProbability();
+        _eqProbability.ViewProbability();
+        
+        _cProbability.CreateProbability();
+        _eqProbability.CreateProbability();
 
         _weaponPity = _weaponCost.MultiNum;
         _companionPity = _companionCost.MultiNum;
@@ -302,12 +300,12 @@ public class CGachaManager : MonoBehaviour
         return Frag;
     }
      
-    private void ViewPerPro(Probability pro)
-    {
-        pro._probabilityC = pro.ViewProbability(_cProbability._pC);
-        pro._probabilityR = pro.ViewProbability(_cProbability._pR);
-        pro._probabilitySR = pro.ViewProbability(_cProbability._pSR);
-        pro._probabilitySSR = pro.ViewProbability(_cProbability._pSSR); 
-    }
+    //private void ViewPerPro(Probability pro)
+    //{
+    //    //pro._probabilityC = pro.ViewProbability(_cProbability._pC);
+    //    //pro._probabilityR = pro.ViewProbability(_cProbability._pR);
+    //    //pro._probabilitySR = pro.ViewProbability(_cProbability._pSR);
+    //    //pro._probabilitySSR = pro.ViewProbability(_cProbability._pSSR); 
+    //}
     #endregion 
 }
