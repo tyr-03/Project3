@@ -233,7 +233,10 @@ public class CGunUpgradeSource : CUpgradeSource
         }
     }
 
-    private static string GunTypeName(GunType type)
+    /// <summary>
+    /// 총 종류의 표시 이름. 소환 확률 창에서도 같은 이름을 쓴다.
+    /// </summary>
+    public static string GunTypeName(GunType type)
     {
         switch (type)
         {
