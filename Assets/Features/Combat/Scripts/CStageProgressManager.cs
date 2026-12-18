@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 클리어 층과 컨텐츠 해금 상태를 보관 저장 요청하는 매니저
+/// 전체 층 목록, 클리어 층과 컨텐츠 해금 상태를 보관 저장 요청하는 매니저
+/// 씬이 바뀌어도 남으므로 캠프에서도 층 목록과 진행 상태를 읽을 수 있다
 /// </summary>
 public class CStageProgressManager : MonoBehaviour
 {
@@ -14,6 +15,9 @@ public class CStageProgressManager : MonoBehaviour
 	#region Inspector
 	[Header("Event Channel")]
 	[SerializeField] private CStageFlowEventChannelSO _flowEvents;
+
+	[Header("Stages")]
+	[SerializeField] private List<CStageDataSO> _stages = new List<CStageDataSO>();
 	#endregion
 
 	#region Fields
@@ -25,6 +29,7 @@ public class CStageProgressManager : MonoBehaviour
 	public int HighestClearedFloor => _highestClearedFloor;
 	public int NextChallengeFloor => _highestClearedFloor + 1;
 	public IReadOnlyList<string> UnlockedFeatureIds => _unlockedFeatureIds;
+	public IReadOnlyList<CStageDataSO> Stages => _stages;
 	#endregion
 
 	#region Events
@@ -43,6 +48,11 @@ public class CStageProgressManager : MonoBehaviour
 
 		Instance = this;
 		DontDestroyOnLoad(gameObject);
+    }
+
+    private void Start()
+    {
+        LoadSavedProgress();
     }
 
     private void OnEnable()
@@ -70,6 +80,22 @@ public class CStageProgressManager : MonoBehaviour
     }
 
 	#region Public API - Queries
+	/// <summary>
+	/// 층 번호로 층 데이터 찾기 (없으면 null)
+	/// </summary>
+	public CStageDataSO GetStageByFloor(int floorIndex)
+	{
+		for (int i = 0; i < _stages.Count; i++)
+		{
+			if (_stages[i] != null && _stages[i].FloorIndex == floorIndex)
+			{
+				return _stages[i];
+			}
+		}
+
+		return null;
+	}
+
 	public bool IsFloorCleared(int floorIndex)
 	{
 		return floorIndex <= _highestClearedFloor;
@@ -129,6 +155,42 @@ public class CStageProgressManager : MonoBehaviour
 		}
 	}
 	#endregion
+
+	/// <summary>
+	/// 저장된 스테이지 진행(CStageSaveData)을 불러와 최고 층과 해금 목록에 반영
+	/// 저장은 층 클리어 때 CSaveLoadControllerStage가 같은 데이터로 한다
+	/// </summary>
+	private void LoadSavedProgress()
+	{
+		if (CSaveLoadDatas.Instance == null || CSaveLoadManager.Instance == null)
+		{
+			Debug.LogWarning("[StageProgressManager] CSaveLoadDatas 또는 CSaveLoadManager가 없어 저장된 진행을 불러오지 않습니다.");
+			return;
+		}
+
+		CStageSaveData saveData = CSaveLoadDatas.Instance.StageSaveData;
+		CSaveLoadManager.Instance.LoadData(saveData);
+
+		if (saveData.HighestClearedFloor > _highestClearedFloor)
+		{
+			_highestClearedFloor = saveData.HighestClearedFloor;
+			OnHighestClearedFloorChanged?.Invoke(_highestClearedFloor);
+		}
+
+		IReadOnlyList<string> savedIds = saveData.UnlockedFeatureIds;
+		if (savedIds == null)
+		{
+			return;
+		}
+
+		for (int i = 0; i < savedIds.Count; i++)
+		{
+			if (!string.IsNullOrEmpty(savedIds[i]) && !_unlockedFeatureIds.Contains(savedIds[i]))
+			{
+				_unlockedFeatureIds.Add(savedIds[i]);
+			}
+		}
+	}
 
 	private void HandleStageResult(StageResultData result)
 	{

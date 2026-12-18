@@ -33,8 +33,8 @@ public class CGachaManager : MonoBehaviour
     public event Action OnCompanionGacha;
 
     //개별 아이템 효과 - Result,Grade마다 다른 이펙트, 조각얻음 
-    public event Action<EquipmentAddResult, Grade, float> OnWeaponResult;
-    public event Action<CompanionAddResult,Grade,float> OnCompanionResult;
+    public event Action<CEquipmentData, EquipmentAddResult, Grade, float> OnWeaponResult;
+    public event Action<CCompanionData, CompanionAddResult, Grade, float> OnCompanionResult;
     #endregion
 
     #region 이벤트 함수  
@@ -103,6 +103,14 @@ public class CGachaManager : MonoBehaviour
     {
         return _weaponCost.Cost * num;
     }
+    public int GetCompanionMultiNum()
+    {
+        return _companionCost.MultiNum;
+    }
+    public int GetWeaponMultiNum()
+    {
+        return _weaponCost.MultiNum;
+    }
     /// <summary>
     /// 무기 가챠할 때 쓴다
     /// / 버튼쪽에서 수량과 횟수를 정한다
@@ -170,7 +178,7 @@ public class CGachaManager : MonoBehaviour
                 _currency.TryAddCompanionPieces(grade, GetPieces(grade));
             }
             
-            OnCompanionResult?.Invoke(Result, grade, GetPieces(grade)); 
+            OnCompanionResult?.Invoke(_companionDatas[ranNum], Result, grade, GetPieces(grade)); 
         } 
     }
      
@@ -200,7 +208,7 @@ public class CGachaManager : MonoBehaviour
                 _currency.TryAddWeaponPieces(grade, GetPieces(grade));
             }
               
-            OnWeaponResult?.Invoke(Result, grade, GetPieces(grade));
+            OnWeaponResult?.Invoke(_equipmentDatas[ranNum], Result, grade, GetPieces(grade));
         }
     }
 

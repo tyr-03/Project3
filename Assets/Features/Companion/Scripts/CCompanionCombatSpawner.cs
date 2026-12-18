@@ -90,6 +90,19 @@ public class CCompanionCombatSpawner : MonoBehaviour
 
     private void OnDisable()
     {
+        // 전투 도중 씬을 떠나면 클리어 / 실패 이벤트가 오지 않으므로 여기서 전투를 끝내 파티 편성 잠금을 푼다
+        // (풀지 않으면 캠프로 돌아와도 편성 / 스킬 선택이 Locked로 막히고 자동 저장도 일어나지 않음)
+        if (IsInBattle)
+        {
+            EndBattle();
+
+            // 씬 언로드 순서에 따라 자동 시전기(_autoCaster)가 먼저 파괴됐을 수 있으므로 잠금은 직접 한 번 더 푼다
+            if (CPartyManager.Instance != null)
+            {
+                CPartyManager.Instance.SetLocked(false);
+            }
+        }
+
         if (_combatManager == null)
         {
             return;

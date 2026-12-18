@@ -134,12 +134,12 @@ public class CTargetPriorityPopup : CUIWindow
 
             if (_companionIds[i] == null)
             {
-                _slotCards[i].Draw(EmptySlotName, NoValueText, false);
+                _slotCards[i].Draw(EmptySlotName, null, NoValueText, false);
                 continue;
             }
 
             ETargetPriority value = GetValue(i);
-            _slotCards[i].Draw(CFormationData.GetCompanionName(companionId), CTargetPriorityRow.GetText(value), true);
+            _slotCards[i].Draw(CFormationData.GetCompanionName(companionId), CFormationData.GetCompanionFace(companionId), CTargetPriorityRow.GetText(value), true);
 
             // 전체 카드에 보일 값: 모두 같으면 그 값, 다르면 "섞임"
             if (memberCount == 0)
@@ -155,7 +155,7 @@ public class CTargetPriorityPopup : CUIWindow
         }
 
         string allText = memberCount == 0 ? NoValueText : (isSame ? CTargetPriorityRow.GetText(firstValue) : MixedText);
-        _allCard.Draw(AllCardName, allText, memberCount > 0);
+        _allCard.Draw(AllCardName, null, allText, memberCount > 0);
     }
 
     // 처음 고를 카드: 첫 동료 카드 (없으면 확인 버튼)

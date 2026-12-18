@@ -169,33 +169,32 @@ public class CTargetPriorityPanel : CUIWindow
 
         for (int i = 0; i < _companionRows.Length; i++)
         {
-            // 기본은 빈 슬롯 + 비활성
-            bool hasCompanion = false;
-            string rowName = EmptySlotName;
+            CCompanionData companion;
 
             if (slotController != null)
             {
-                SkillSlotInfo info = slotController.GetSlot(i);
-                hasCompanion = info.Companion != null;
-
-                if (hasCompanion)
-                {
-                    rowName = info.Companion.displayName;
-                }
+                companion = slotController.GetSlot(i).Companion;
             }
             else
             {
                 // 스킬 슬롯 컨트롤러가 없는 씬이면 파티 편성에서 직접 읽음
-                CCompanionData data = GetPartyCompanion(i);
-                hasCompanion = data != null;
+                companion = GetPartyCompanion(i);
+            }
 
-                if (hasCompanion)
-                {
-                    rowName = data.displayName;
-                }
+            // 동료가 없으면 빈 슬롯 + 얼굴 없음 + 비활성
+            bool hasCompanion = companion != null;
+            string rowName = EmptySlotName;
+            Sprite face = null;
+
+            if (hasCompanion)
+            {
+                rowName = companion.displayName;
+                // HUD 얼굴이 없는 동료는 카드 그림
+                face = companion.hudIcon != null ? companion.hudIcon : companion.icon;
             }
 
             _companionRows[i].SetName(rowName);
+            _companionRows[i].SetFace(face);
             _companionRows[i].SetInteractable(hasCompanion);
 
             // 캠프에서 정한 값(파티 매니저)을 보여 줌

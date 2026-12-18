@@ -15,6 +15,9 @@ public class CEquipmentData : CUpgradableData
     public FirePattern firePattern;
     public Vector2 muzzleOffset;   // 발사 위치
 
+    [Tooltip("정비창에 표시할 메시 전용 프리팹. 비어 있으면 아이콘을 사용한다.")]
+    public GameObject previewModel;
+
     [Header("수치")]
     public StatBlock baseStat;
     #endregion
