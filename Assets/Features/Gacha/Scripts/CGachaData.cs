@@ -1,5 +1,4 @@
-using System;
-using System.Collections;
+using System; 
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -25,7 +24,7 @@ public class PieceReward
 [Serializable]
 public class ProDatas
 {
-    [SerializeField] private CUpgradableData data;
+    [SerializeField] private CUpgradableData _data;
 
     [Header("캐릭터 ID")]
     [SerializeField] private string _id;
@@ -38,20 +37,19 @@ public class ProDatas
     [SerializeField] public float Probability;
 
     #region 프로퍼티  
-    public int Weight => _weight;
-    public string Id => _id; 
-    public Grade Grade => _grade;
+    public int Weight => _weight; 
+    public CUpgradableData Data => _data;
     #endregion
 
     public void InputData()
     {
-        if(data == null)
+        if(_data == null)
         {
             return;
         }
 
-        _id = data.Id;
-        _grade = data.grade;
+        _id = _data.Id;
+        _grade = _data.grade;
     }
 }
 public class ProbGrade
@@ -66,9 +64,7 @@ public class ProbGrade
         {
             return;
         }
-
-        _gradePool.Clear();
-
+         
         for (int j = 0; j < amount; j++)
         {
             _gradePool.Add(index);
@@ -121,13 +117,23 @@ public class Probability
      
     public void CreateProbability()
     {
-        _gachaPool.Clear();
+        _gachaPool.Clear(); 
+        _gradeC.GradePool.Clear();
+        _gradeR.GradePool.Clear();
+        _gradeSR.GradePool.Clear();
+        _gradeSSR.GradePool.Clear();
 
         InputData();
 
+
         for (int i = 0; i < _proDatas.Count; i++) 
-        { 
-            switch (_proDatas[i].Grade)
+        {
+            if(_proDatas[i].Data == null)
+            {
+                continue;
+            }
+
+            switch (_proDatas[i].Data.grade)
             {
                 case Grade.C:
                     _gradeC.AddProbability(i, _proDatas[i].Weight);
