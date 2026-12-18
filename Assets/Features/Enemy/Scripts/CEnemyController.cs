@@ -48,10 +48,13 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     public CEnemyDataSO Data => _data;
     public EEnemyType EnemyType => _data != null ? _data.EnemyType : EEnemyType.Normal;
     public EnemyStatData RuntimeStat => _runtimeStat;
+    public float CurrentHp => _currentHp;
+    public float MaxHp => _runtimeStat.MaxHp;
     #endregion
 
     public event Action<CEnemyController> OnEnemyDied;
     public event Action<CEnemyController> OnReadyToReturnPool;
+    public event Action<float, float> OnHpChanged;
 
     private void Awake()
     {
@@ -100,6 +103,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         ResetAnimatorState();
         SetState(EEnemyState.Move);
+        OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
     }
 
     public void OnSpawnedFromPool()
@@ -274,7 +278,9 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             return;
         }
 
-        _currentHp -= context.FinalDamage;
+        _currentHp = Mathf.Max(0.0f, _currentHp - context.FinalDamage);
+        OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
+
         if (_currentHp <= 0.0f)
         {
             Die();
