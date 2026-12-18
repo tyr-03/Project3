@@ -83,8 +83,8 @@ public class CSkillSlotView : MonoBehaviour
         }
 
         // 아이콘이 없는 동료는 흰 사각형 대신 빈칸
-        _portrait.sprite = info.Companion.icon;
-        _portrait.enabled = info.Companion.icon != null;
+        _portrait.sprite = info.Companion.hudIcon != null ? info.Companion.hudIcon : info.Companion.icon;
+        _portrait.enabled = _portrait.sprite != null;
         // "00": 두 자리 (5 → "05")
         _nameLabel.text = info.Companion.displayName + " Lv." + info.Level.ToString("00");
 

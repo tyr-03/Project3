@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 #region 상세 설명
 /*
@@ -152,6 +153,26 @@ public static class CFormationData
 
         CCompanionData data = CGameDatabase.Instance != null ? CGameDatabase.Instance.GetCompanion(companionId) : null;
         return data != null && data.skill != null ? data.skill.displayName : NoneText;
+    }
+    #endregion
+
+    #region 그림
+    // 동료 얼굴 그림 (HUD 얼굴, 없으면 카드 그림). 빈 칸이면 null
+    public static Sprite GetCompanionFace(string companionId)
+    {
+        if (string.IsNullOrEmpty(companionId))
+        {
+            return null;
+        }
+
+        CCompanionData data = CGameDatabase.Instance != null ? CGameDatabase.Instance.GetCompanion(companionId) : null;
+
+        if (data == null)
+        {
+            return null;
+        }
+
+        return data.hudIcon != null ? data.hudIcon : data.icon;
     }
     #endregion
 

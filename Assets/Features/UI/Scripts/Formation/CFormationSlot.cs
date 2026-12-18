@@ -19,7 +19,7 @@ using UnityEngine.UI;
 */
 #endregion
 /// <summary>
-/// 편성 화면 아래 전투 슬롯 한 칸 (번호, 동료 이름, 아래 줄, 선택·집기 표시)
+/// 편성 화면 아래 전투 슬롯 한 칸 (번호, 동료 얼굴, 동료 이름, 아래 줄, 선택·집기 표시)
 /// 사용 방법
 ///  - UIFormationSlot 프리팹에 있다. 편성 파트(CFormationPart)가 Setup(번호)으로 한 번 정하고, Draw로 매번 다시 그린다.
 ///  - 끌기를 허락할지는 편성 파트가 CanDrag로 정한다. (빈 슬롯은 끌 것이 없음)
@@ -35,6 +35,7 @@ public class CFormationSlot : MonoBehaviour, IDropHandler, IBeginDragHandler, ID
 
     #region 인스펙터
     [SerializeField] private TMP_Text _numberLabel;
+    [SerializeField] private Image _faceImage;           // 동료 얼굴 (빈 슬롯은 숨김)
     [SerializeField] private TMP_Text _nameLabel;
     [SerializeField] private TMP_Text _subLabel;         // 장착 총기·스킬 이름
     [SerializeField] private GameObject _selectedMark;   // 지금 고른 슬롯
@@ -96,13 +97,17 @@ public class CFormationSlot : MonoBehaviour, IDropHandler, IBeginDragHandler, ID
     /// 슬롯을 다시 그린다.
     /// </summary>
     /// <param name="memberName">동료 이름. 비었으면 null</param>
+    /// <param name="face">동료 얼굴 그림. 비었으면 null</param>
     /// <param name="subText">아래 줄 (장착 총기·스킬 이름 등). 없으면 빈 문자열</param>
     /// <param name="isSelected">지금 고른 슬롯인지</param>
     /// <param name="isPicked">자리 바꾸기로 집은 슬롯인지</param>
-    public void Draw(string memberName, string subText, bool isSelected, bool isPicked)
+    public void Draw(string memberName, Sprite face, string subText, bool isSelected, bool isPicked)
     {
         bool isEmpty = string.IsNullOrEmpty(memberName);
         _nameLabel.text = isEmpty ? EmptyText : memberName;
+        _faceImage.sprite = face;
+        // 그림이 없으면 흰 사각형 대신 숨김
+        _faceImage.enabled = face != null;
         _subLabel.text = subText;
         _selectedMark.SetActive(isSelected);
         _pickedMark.SetActive(isPicked);
@@ -182,7 +187,7 @@ public class CFormationSlot : MonoBehaviour, IDropHandler, IBeginDragHandler, ID
         }
     }
 
-    // 놓은 곳이 슬롯 줄 근처인지. 줄은 슬롯과 높이가 같아서, 여유 없이 재면 옆 슬롯에 놓으려다 살짝 위아래로 벗어나도 빠진다.
+    // 놓은 곳이 슬롯 줄 근처인지 판단
     private bool IsNearRow(PointerEventData eventData)
     {
         RectTransform row = transform.parent as RectTransform;
