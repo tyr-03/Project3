@@ -27,8 +27,10 @@ public class CGachaManager : MonoBehaviour
     private int _companionPity;
     #endregion
 
-    #region 프로퍼티 
+    // 확률 표시를 위한 프로퍼티
+    #region 프로퍼티  
     public Probability CProb => _cProbability;
+    
     public Probability EqProb => _eqProbability;
     #endregion
 

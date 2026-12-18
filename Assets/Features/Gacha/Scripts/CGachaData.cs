@@ -75,24 +75,33 @@ public class ProbGrade
 [Serializable]
 public class Probability
 {
+    /// <summary>
+    /// 총 확률이 들어갈 리스트
+    /// </summary>
     private List<int> _gachaPool = new();
      
+    //등급별 확률이 들어갈 리스트 
     private ProbGrade _gradeC = new();
     private ProbGrade _gradeR = new();
     private ProbGrade _gradeSR = new();
     private ProbGrade _gradeSSR = new();
-  
+
+    [Header("개별 확률")]
+    [SerializeField] private List<ProDatas> _proDatas = new();
+
+    #region 프로퍼티 
     public List<int> GachaPool => _gachaPool;
     public ProbGrade GradeC => _gradeC;
     public ProbGrade GradeR => _gradeR;
     public ProbGrade GradeSR => _gradeSR;
     public ProbGrade GradeSSR => _gradeSSR;
-     
-    [Header("개별 확률")]
-    [SerializeField] private  List<ProDatas> _proDatas = new();
 
+    /// <summary>
+    /// 개별확률이 들어갈 리스트
+    /// </summary>
     public List<ProDatas> ProDatas => _proDatas;
-
+    #endregion
+     
     public void ViewProbability()
     {
         int weight = 0;
@@ -101,9 +110,7 @@ public class Probability
         { 
             weight += _proDatas[i].Weight;
         }
-         
-        
-
+           
         for(int i = 0; i < _proDatas.Count; i++)
         {
             if (weight == 0)
