@@ -1,6 +1,4 @@
-using System; 
-using System.Collections.Generic;
-using Unity.VisualScripting;
+using System;  
 using UnityEngine;
  
 /// <summary>
@@ -22,9 +20,7 @@ public class CGachaManager : MonoBehaviour
     #endregion
 
     #region 내부 변수 
-    private CCurrencyManager _currency; 
-    private List<CCompanionData>  _companionDatas = new();
-    private List<CEquipmentData> _equipmentDatas = new();
+    private CCurrencyManager _currency;  
 
     //Multi 뽑을 때 확정 SR
     private int _weaponPity;
@@ -58,7 +54,10 @@ public class CGachaManager : MonoBehaviour
         _currency = CCurrencyManager.Instance;
          
         _cProbability.CreateProbability();
-        _eqProbability.CreateProbability(); 
+        _eqProbability.CreateProbability();
+
+        _weaponPity = _weaponCost.MultiNum;
+        _companionPity = _companionCost.MultiNum;
     }
 
     private void OnValidate()
@@ -200,17 +199,25 @@ public class CGachaManager : MonoBehaviour
                 ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count);
                 ranNum = _cProbability.GachaPool[ranIndex];
             }
-             
-            Grade grade = _companionDatas[ranNum].grade;
 
-            CompanionAddResult Result = CPartyManager.Instance.Inventory.Add(_companionDatas[ranNum]);
+            CCompanionData data = _cProbability.ProDatas[ranNum].Data as CCompanionData;
+
+            if (data == null)
+            {
+                Debug.Log("잘못된 데이터가 있다");
+                return;
+            }
+
+            Grade grade = data.grade;
+
+            CompanionAddResult Result = CPartyManager.Instance.Inventory.Add(data);
 
             if (Result == CompanionAddResult.Duplicate)
             {
                 _currency.TryAddCompanionPieces(grade, GetPieces(grade));
             }
             
-            OnCompanionResult?.Invoke(_companionDatas[ranNum], Result, grade, GetPieces(grade)); 
+            OnCompanionResult?.Invoke(data, Result, grade, GetPieces(grade)); 
         } 
     }
 
@@ -257,17 +264,25 @@ public class CGachaManager : MonoBehaviour
                 ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count);
                 ranNum = _eqProbability.GachaPool[ranIndex];
             }
-             
-            Grade grade = _equipmentDatas[ranNum].grade;
 
-            EquipmentAddResult Result = CEquipmentManager.Instance.Inventory.Add(_equipmentDatas[ranNum]);
+            CEquipmentData data = _eqProbability.ProDatas[ranNum].Data as CEquipmentData;
+             
+            if (data == null)
+            {
+                Debug.Log("잘못된 데이터가 있다");
+                return;
+            }
+
+            Grade grade = data.grade;
+
+            EquipmentAddResult Result = CEquipmentManager.Instance.Inventory.Add(data);
 
             if(Result == EquipmentAddResult.Duplicate)
             {
                 _currency.TryAddWeaponPieces(grade, GetPieces(grade));
             }
               
-            OnWeaponResult?.Invoke(_equipmentDatas[ranNum], Result, grade, GetPieces(grade));
+            OnWeaponResult?.Invoke(data, Result, grade, GetPieces(grade));
         }
     }
 
@@ -298,14 +313,6 @@ public class CGachaManager : MonoBehaviour
         }
 
         return Frag;
-    }
-     
-    //private void ViewPerPro(Probability pro)
-    //{
-    //    //pro._probabilityC = pro.ViewProbability(_cProbability._pC);
-    //    //pro._probabilityR = pro.ViewProbability(_cProbability._pR);
-    //    //pro._probabilitySR = pro.ViewProbability(_cProbability._pSR);
-    //    //pro._probabilitySSR = pro.ViewProbability(_cProbability._pSSR); 
-    //}
+    } 
     #endregion 
 }
