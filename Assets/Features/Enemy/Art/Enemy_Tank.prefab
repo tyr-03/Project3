@@ -52,6 +52,13 @@ MonoBehaviour:
   _hitCollider: {fileID: 3665717632243860893}
   _useAnimationAttackEvent: 0
   _deathReturnDelay: 1.5
+  _attackDistanceBonus: 1
+  _attackDistanceRandomRange: 0.45
+  _attackExitBuffer: 0.35
+  _attackLaneHalfWidth: 1
+  _separationRadius: 0.65
+  _animSpeedMin: 0.85
+  _animSpeedMax: 1.15
 --- !u!136 &3665717632243860893
 CapsuleCollider:
   m_ObjectHideFlags: 0

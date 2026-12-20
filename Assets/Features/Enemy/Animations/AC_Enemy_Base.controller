@@ -95,13 +95,13 @@ AnimatorState:
   m_Mirror: 0
   m_SpeedParameterActive: 0
   m_MirrorParameterActive: 0
-  m_CycleOffsetParameterActive: 0
+  m_CycleOffsetParameterActive: 1
   m_TimeParameterActive: 0
   m_Motion: {fileID: 2743879495246251915, guid: 0ce6546d09053b94f82df67fe1354b84, type: 3}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: IsMoving
-  m_CycleOffsetParameter: 
+  m_CycleOffsetParameter: AnimOffset
   m_TimeParameter: 
 --- !u!91 &9100000
 AnimatorController:
@@ -126,6 +126,18 @@ AnimatorController:
     m_Controller: {fileID: 9100000}
   - m_Name: Die
     m_Type: 9
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: AnimOffset
+    m_Type: 1
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: MoveMirror
+    m_Type: 4
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
@@ -160,14 +172,14 @@ AnimatorState:
   m_WriteDefaultValues: 1
   m_Mirror: 0
   m_SpeedParameterActive: 0
-  m_MirrorParameterActive: 0
-  m_CycleOffsetParameterActive: 0
+  m_MirrorParameterActive: 1
+  m_CycleOffsetParameterActive: 1
   m_TimeParameterActive: 0
   m_Motion: {fileID: 5698782808409861271, guid: 0ce6546d09053b94f82df67fe1354b84, type: 3}
   m_Tag: 
   m_SpeedParameter: 
-  m_MirrorParameter: 
-  m_CycleOffsetParameter: 
+  m_MirrorParameter: MoveMirror
+  m_CycleOffsetParameter: AnimOffset
   m_TimeParameter: 
 --- !u!1101 &3952347224758238231
 AnimatorStateTransition:
@@ -220,7 +232,7 @@ AnimatorStateMachine:
   m_StateMachineTransitions: {}
   m_StateMachineBehaviours: []
   m_AnyStatePosition: {x: 120, y: 80, z: 0}
-  m_EntryPosition: {x: 20, y: 330, z: 0}
+  m_EntryPosition: {x: -40, y: 280, z: 0}
   m_ExitPosition: {x: 800, y: 120, z: 0}
   m_ParentStateMachinePosition: {x: 800, y: 20, z: 0}
   m_DefaultState: {fileID: 1198654854020745742}

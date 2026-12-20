@@ -16,7 +16,6 @@ public class CCombatManager : MonoBehaviour
 {
     #region Inspector
     [Header("Stage Settings")]
-    [SerializeField] private List<CStageDataSO> _stages = new List<CStageDataSO>();
     [SerializeField] private int _defaultFloorIndex = 0;
     [SerializeField] private bool _autoStartOnStart = true;
 
@@ -32,6 +31,8 @@ public class CCombatManager : MonoBehaviour
 
     [Header("Spawn Settings")]
     [SerializeField] private float _spawnHalfWidth = 2.0f;
+    [SerializeField] private float _minSpawnZGap = 0.9f;
+    [SerializeField] private float _enemySeparationStrength = 4.5f;
 
     [Header("Pool Prefabs & Capacities")]
     [SerializeField] private CEnemyController _enemyPrefab;
@@ -72,6 +73,7 @@ public class CCombatManager : MonoBehaviour
     private bool _hordeTriggered;
     private float _hordeRemainingTime;
     private bool _isRepeating;
+    private float _lastSpawnOffsetZ = float.NaN;
     #endregion
 
     #region Properties
@@ -181,10 +183,12 @@ public class CCombatManager : MonoBehaviour
         int targetFloor = _pendingFloorIndex ?? _defaultFloorIndex;
         _pendingFloorIndex = null;
 
-        if (!StartStageByFloor(targetFloor) && _stages.Count > 0)
+        CStageProgressManager progress = CStageProgressManager.Instance;
+
+        if (!StartStageByFloor(targetFloor) && progress != null && progress.Stages.Count > 0)
         {
             Debug.LogWarning($"[CombatManager] {targetFloor}층 데이터가 없어 1 스테이지로 시작합니다.");
-            StartStage(_stages[0]);
+            StartStage(progress.Stages[0]);
         }
     }
 
@@ -201,15 +205,15 @@ public class CCombatManager : MonoBehaviour
 
     public CStageDataSO GetStageByFloor(int floorIndex)
     {
-        for (int i = 0; i < _stages.Count; i++)
+        CStageProgressManager progress = CStageProgressManager.Instance;
+
+        if (progress == null)
         {
-            if (_stages[i] != null && _stages[i].FloorIndex == floorIndex)
-            {
-                return _stages[i];
-            }
+            Debug.LogError("[CombatManager] CStageProgressManager가 없어 층 데이터를 찾을 수 없습니다.");
+            return null;
         }
 
-        return null;
+        return progress.GetStageByFloor(floorIndex);
     }
 
     /// <summary>
@@ -471,6 +475,7 @@ public class CCombatManager : MonoBehaviour
         }
 
         UpdateHordeTimer();
+        ApplyEnemySeparation();
         RefreshNearestEnemyCache();
 
         if (_activeEnemies.Count >= _currentStage.MaxActiveEnemies)
@@ -490,6 +495,74 @@ public class CCombatManager : MonoBehaviour
         }
     }
 
+    private void ApplyEnemySeparation()
+    {
+        int count = _activeEnemies.Count;
+        if (count < 2 || _enemySeparationStrength <= 0.0f)
+        {
+            return;
+        }
+
+        float centerZ = _spawnPoint.position.z;
+        float minZ = centerZ - _spawnHalfWidth;
+        float maxZ = centerZ + _spawnHalfWidth;
+        float stepScale = Mathf.Min(1.0f, _enemySeparationStrength * Time.deltaTime);
+
+        for (int i = 0; i < count - 1; i++)
+        {
+            CEnemyController enemyA = _activeEnemies[i];
+            if (enemyA == null || !enemyA.IsAlive)
+            {
+                continue;
+            }
+
+            Vector3 posA = enemyA.Transform.position;
+            float radiusA = enemyA.SeparationRadius;
+
+            for (int j = i + 1; j < count; j++)
+            {
+                CEnemyController enemyB = _activeEnemies[j];
+                if (enemyB == null || !enemyB.IsAlive)
+                {
+                    continue;
+                }
+
+                Vector3 posB = enemyB.Transform.position;
+                float minDist = radiusA + enemyB.SeparationRadius;
+
+                float dx = posB.x - posA.x;
+                float dz = posB.z - posA.z;
+                float sqrDist = (dx * dx) + (dz * dz);
+
+                if (sqrDist >= minDist * minDist)
+                {
+                    continue;
+                }
+
+                float pushX;
+                float pushZ;
+
+                if (sqrDist > 0.0001f)
+                {
+                    float dist = Mathf.Sqrt(sqrDist);
+                    float overlap = (minDist - dist) * 0.5f * stepScale;
+                    pushX = (dx / dist) * overlap;
+                    pushZ = (dz / dist) * overlap;
+                }
+                else
+                {
+                    float overlap = minDist * 0.5f * stepScale;
+                    pushX = 0.0f;
+                    pushZ = (i % 2 == 0) ? overlap : -overlap;
+                }
+
+                Vector3 push = new Vector3(pushX, 0.0f, pushZ);
+                enemyA.ApplySeparationOffset(-push, minZ, maxZ);
+                enemyB.ApplySeparationOffset(push, minZ, maxZ);
+                posA = enemyA.Transform.position;
+            }
+        }
+    }
     private void UpdateHordeTimer()
     {
         if (_state != ECombatState.Horde || _hordeRemainingTime <= 0.0f)
@@ -709,7 +782,25 @@ public class CCombatManager : MonoBehaviour
             return spawnPosition;
         }
 
-        spawnPosition.z += UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
+        float chosenOffsetZ = UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
+
+        if (!float.IsNaN(_lastSpawnOffsetZ))
+        {
+            float bestDistance = Mathf.Abs(chosenOffsetZ - _lastSpawnOffsetZ);
+            for (int i = 0; i < 5 && bestDistance < _minSpawnZGap; i++)
+            {
+                float candidate = UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
+                float candidateDistance = Mathf.Abs(candidate - _lastSpawnOffsetZ);
+                if (candidateDistance > bestDistance)
+                {
+                    chosenOffsetZ = candidate;
+                    bestDistance = candidateDistance;
+                }
+            }
+        }
+
+        _lastSpawnOffsetZ = chosenOffsetZ;
+        spawnPosition.z += chosenOffsetZ;
         return spawnPosition;
     }
 
