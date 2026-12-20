@@ -66,6 +66,8 @@ public class CSceneManager : MonoBehaviour
            
         await FadeOut();
 
+        Time.timeScale = 0;
+
         AsyncOperation async = SceneManager.LoadSceneAsync(name.ToString());
          
         async.allowSceneActivation = false;
@@ -79,7 +81,9 @@ public class CSceneManager : MonoBehaviour
         async.allowSceneActivation = true;
 
         await async.ToUniTask();
-          
+
+        Time.timeScale = 1f;
+
         await FadeIn();
 
         Debug.Log("로딩끝");

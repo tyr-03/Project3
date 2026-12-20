@@ -1,6 +1,4 @@
-using System; 
-using System.Collections.Generic;
-using Unity.VisualScripting;
+using System;  
 using UnityEngine;
  
 /// <summary>
@@ -18,13 +16,22 @@ public class CGachaManager : MonoBehaviour
      
     [Header("비용과 횟수")]
     [SerializeField] private GachaCost _companionCost = new();
-    [SerializeField] private GachaCost _weaponCost = new();
+    [SerializeField] private GachaCost _weaponCost = new(); 
     #endregion
 
     #region 내부 변수 
-    private CCurrencyManager _currency; 
-    private List<CCompanionData>  _companionDatas = new();
-    private List<CEquipmentData> _equipmentDatas = new();
+    private CCurrencyManager _currency;  
+
+    //Multi 뽑을 때 확정 SR
+    private int _weaponPity;
+    private int _companionPity;
+    #endregion
+
+    // 확률 표시를 위한 프로퍼티
+    #region 프로퍼티  
+    public Probability CProb => _cProbability;
+    
+    public Probability EqProb => _eqProbability;
     #endregion
 
     #region 이벤트 
@@ -40,32 +47,31 @@ public class CGachaManager : MonoBehaviour
     #region 이벤트 함수  
     private void Start()
     {
-        if(CCurrencyManager.Instance == null || CGameDatabase.Instance == null)
+        if(CCurrencyManager.Instance == null)
         {
-            Debug.Log("재화 매니저나 데이터베이스가 없다");
+            Debug.Log("재화 매니저가 없다");
             return;
         }
-
-        _currency = CCurrencyManager.Instance;
-
-        _equipmentDatas = CGameDatabase.Instance.GetGachaEquipments();
         
-        foreach (var data in CGameDatabase.Instance.AllCompanions)
-        {
-            _companionDatas.Add(data);
-        }
+        _currency = CCurrencyManager.Instance;
+         
+        _cProbability.CreateProbability();
+        _eqProbability.CreateProbability();
 
-        _cProbability.CreateProbability(_companionDatas);
-        _eqProbability.CreateProbability(_equipmentDatas);
+        _weaponPity = _weaponCost.MultiNum;
+        _companionPity = _companionCost.MultiNum;
     }
 
     private void OnValidate()
     { 
-        ViewPerPro(_cProbability);
-        ViewPerPro(_eqProbability);
+        _cProbability.ViewProbability();
+        _eqProbability.ViewProbability();
+        
+        _cProbability.CreateProbability();
+        _eqProbability.CreateProbability();
 
-        _cProbability.CreateProbability(_companionDatas);
-        _eqProbability.CreateProbability(_equipmentDatas);
+        _weaponPity = _weaponCost.MultiNum;
+        _companionPity = _companionCost.MultiNum;
     }
     #endregion
 
@@ -154,61 +160,131 @@ public class CGachaManager : MonoBehaviour
     #region 내부 함수
     /// <summary>
     /// 가챠를 실행하면 동료 매니저의 인벤토리로 들어간다 
+    /// Multi 가챠를 하면 랜덤순서로 SR이 한번 나온다 
     /// </summary>
     /// <param name="num">실행 횟수</param>
     private void SummonCompanion(int num)
-    { 
-        for(int i = 0; i < num; i++)
+    {
+        if (_cProbability.GachaPool.Count == 0)
         {
-            if(_cProbability.GachaPool.Count == 0)
+            Debug.Log("모든 확률이 0");
+            return;
+        }
+         
+        int pityNum = 0;
+        bool isPity = false;
+
+        if (num == _companionPity)
+        {
+            if (_cProbability.GradeSR.GradePool.Count == 0)
             {
-                Debug.Log("모든 확률이 0");
+                Debug.Log("천장 확률이 0");
+                return;
+            }
+             
+            pityNum = UnityEngine.Random.Range(0, num);
+            isPity = true;
+        }
+
+        for (int i = 0; i < num; i++)
+        {
+            int ranIndex = 0;
+            int ranNum = 0;
+              
+            if (isPity && pityNum == i)
+            {
+                ranIndex = UnityEngine.Random.Range(0, _cProbability.GradeSR.GradePool.Count);
+                ranNum = _cProbability.GradeSR.GradePool[ranIndex]; 
+            }
+            else
+            {
+                ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count);
+                ranNum = _cProbability.GachaPool[ranIndex];
+            }
+
+            CCompanionData data = _cProbability.ProDatas[ranNum].Data as CCompanionData;
+
+            if (data == null)
+            {
+                Debug.Log("잘못된 데이터가 있다");
                 return;
             }
 
-            int ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count); 
-            int ranNum = _cProbability.GachaPool[ranIndex];
+            Grade grade = data.grade;
 
-            Grade grade = _companionDatas[ranNum].grade;
-
-            CompanionAddResult Result = CPartyManager.Instance.Inventory.Add(_companionDatas[ranNum]);
+            CompanionAddResult Result = CPartyManager.Instance.Inventory.Add(data);
 
             if (Result == CompanionAddResult.Duplicate)
             {
                 _currency.TryAddCompanionPieces(grade, GetPieces(grade));
             }
             
-            OnCompanionResult?.Invoke(_companionDatas[ranNum], Result, grade, GetPieces(grade)); 
+            OnCompanionResult?.Invoke(data, Result, grade, GetPieces(grade)); 
         } 
     }
-     
+
     /// <summary>
     /// 가챠를 실행하면 무기 매니저의 인벤토리로 들어간다
+    /// Multi 가챠를 하면 랜덤순서로 SR이 한번 나온다 
     /// </summary>
     /// <param name="num">실행 횟수</param>
     private void SummonEquipment(int num)
     {
-        for (int i = 0; i < num; i++)
+        if (_eqProbability.GachaPool.Count == 0)
         {
-            if (_eqProbability.GachaPool.Count == 0)
+            Debug.Log("모든 확률이 0");
+            return;
+        }
+
+        int pityNum = 0;
+        bool isPity = false;
+
+        if (num == _weaponPity)
+        {
+            if(_eqProbability.GradeSR.GradePool.Count == 0)
             {
-                Debug.Log("모든 확률이 0");
+                Debug.Log("천장 확률이 0");
                 return;
             }
 
-            int ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count); 
-            int ranNum = _eqProbability.GachaPool[ranIndex];
+            pityNum = UnityEngine.Random.Range(0, num);
+            isPity = true;
+        } 
 
-            Grade grade = _equipmentDatas[ranNum].grade;
+        for (int i = 0; i < num; i++)
+        {
+            int ranIndex = 0;
+            int ranNum = 0;
 
-            EquipmentAddResult Result = CEquipmentManager.Instance.Inventory.Add(_equipmentDatas[ranNum]);
+            if (isPity && pityNum == i)
+            {
+                ranIndex = UnityEngine.Random.Range(0, _eqProbability.GradeSR.GradePool.Count);
+                ranNum = _eqProbability.GradeSR.GradePool[ranIndex]; 
+            }
+            else
+            {
+                ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count);
+                ranNum = _eqProbability.GachaPool[ranIndex];
+            }
+
+            CEquipmentData data = _eqProbability.ProDatas[ranNum].Data as CEquipmentData;
+             
+            if (data == null)
+            {
+                Debug.Log("잘못된 데이터가 있다");
+                return;
+            }
+
+            Grade grade = data.grade;
+
+            EquipmentAddResult Result = CEquipmentManager.Instance.Inventory.Add(data);
 
             if(Result == EquipmentAddResult.Duplicate)
             {
                 _currency.TryAddWeaponPieces(grade, GetPieces(grade));
             }
               
-            OnWeaponResult?.Invoke(_equipmentDatas[ranNum], Result, grade, GetPieces(grade));
+            OnWeaponResult?.Invoke(data, Result, grade, GetPieces(grade));
         }
     }
 
@@ -239,138 +315,6 @@ public class CGachaManager : MonoBehaviour
         }
 
         return Frag;
-    }
-     
-    private void ViewPerPro(Probability pro)
-    {
-        pro._probabilityC = pro.ViewProbability(_cProbability._pC);
-        pro._probabilityR = pro.ViewProbability(_cProbability._pR);
-        pro._probabilitySR = pro.ViewProbability(_cProbability._pSR);
-        pro._probabilitySSR = pro.ViewProbability(_cProbability._pSSR); 
-    }
-    #endregion
-
-    #region 데이터 클래스 
-    [Serializable]
-    public class PieceReward
-    {
-        [Header("중복시 얻는 조각")]
-        [SerializeField] private int _c = 1; 
-        [SerializeField] private int _r = 2; 
-        [SerializeField] private int _sr = 3;
-        [SerializeField] private int _ssr = 4;
-
-        public int GradeC => _c;
-        public int GradeR => _r;
-        public int GradeSR => _sr;
-        public int GradeSSR => _ssr;
-    }
-
-    [Serializable]
-    public class Probability
-    {
-        private List<int> _gachaPool = new List<int>();
-
-        [Header("확률조정")]
-        [Range(0, 100)] public int _pC = 1;
-        [Range(0, 100)] public int _pR = 1;
-        [Range(0, 100)] public int _pSR = 1;
-        [Range(0, 100)] public int _pSSR = 1;
-
-        public List<int> GachaPool => _gachaPool;
-
-        [Header("실제 확률")]
-        public float _probabilityC;
-        public float _probabilityR;
-        public float _probabilitySR;
-        public float _probabilitySSR;
-
-        public float ViewProbability(int pgrade)
-        {
-            float pro = (float)pgrade / (_pC + _pR + _pSR + _pSSR);
-            
-            return (float)pgrade / (_pC + _pR + _pSR + _pSSR);
-        }
-        public void CreateProbability(List<CCompanionData> data)
-        {
-            _gachaPool.Clear();
-
-            for (int i = 0; i < data.Count; i++)
-            {
-                switch (data[i].grade)
-                {
-                    case Grade.C: 
-                        AddProbability(i, _pC);
-                        break;
-                    case Grade.R:
-                        AddProbability(i, _pR);
-                        break;
-                    case Grade.SR:
-                        AddProbability(i, _pSR);
-                        break;
-                    case Grade.SSR:
-                        AddProbability(i, _pSSR);
-                        break;
-                    default:
-                        break;
-                }
-
-            }
-
-        }
-        public void CreateProbability(List<CEquipmentData> data)
-        {
-            _gachaPool.Clear();
-            
-            for (int i = 0; i < data.Count; i++)
-            { 
-                switch (data[i].grade)
-                {
-                    case Grade.C: 
-                        AddProbability(i, _pC);
-                        break;
-                    case Grade.R:
-                        AddProbability(i, _pR);
-                        break;
-                    case Grade.SR:
-                        AddProbability(i, _pSR);
-                        break;
-                    case Grade.SSR:
-                        AddProbability(i, _pSSR);
-                        break;
-                    default:
-                        break;
-                }
-
-            }
-
-        }
-        void AddProbability(int index, int amount)
-        {
-            
-            if (amount < 0)
-            {
-                return;
-            }
-            
-            for (int j = 0; j < amount; j++)
-            {
-                _gachaPool.Add(index);
-            }
-             
-        }
-    }
-
-    [Serializable]
-    public class GachaCost
-    {
-        [SerializeField] private int _cost = 100;
-        [Tooltip("단차는 기본적으로 1이 들어간다")]
-        [SerializeField] private int _multiNum = 10;
-
-        public int Cost => _cost; 
-        public int MultiNum => _multiNum;
-    }
-    #endregion
-
+    } 
+    #endregion 
 }

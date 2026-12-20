@@ -228,7 +228,14 @@ public class CGachaScreen : CCampScreen
             return;
         }
 
-        _ratePopup.Open(_isGunMode);
+        Probability probability = null;
+
+        if (_gacha != null)
+        {
+            probability = _isGunMode ? _gacha.EqProb : _gacha.CProb;
+        }
+
+        _ratePopup.Open(_isGunMode, probability, GetNum(true));
     }
 
     // 동료 뽑기와 총기 뽑기 전환

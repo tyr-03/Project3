@@ -14,8 +14,8 @@ public class CSaveLoadControllerParty : CSaveLoadController<CPartyManager, CPart
     private CPartyManager _subscribedParty;
 
     private void Start()
-    {
-        // 뽑기 매니저는 캠프에만 있으므로 없어도 진행 (전투 씬에서는 편성 / 대상 우선순위 변경 저장만 한다)
+    { 
+        // 뽑기 매니저는 캠프에만 있으므로 없어도 진행 (전투 씬에서는 편성 / 대상 우선순위 변경 저장만 한다) 
         if(CSaveLoadDatas.Instance == null)
         {
             Debug.Log("인스펙터 확인");
@@ -27,7 +27,7 @@ public class CSaveLoadControllerParty : CSaveLoadController<CPartyManager, CPart
         InitData(_saveData, default, _saveData);
          
         // OnEnable 시점에 CPartyManager가 아직 Awake 전이었으면 여기서 다시 구독
-        SubscribeParty();
+        SubscribeParty(); 
     }
 
     private void OnEnable()

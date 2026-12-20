@@ -26,15 +26,5 @@ public class CSaveLoadControllerCurrencyStage : CSaveLoadController<CCurrencyMan
     {
         SaveCurrency -= SaveData; 
     }
-     
-    private void SaveData()
-    {
-        if(_saveData == null || CSaveLoadManager.Instance == null || CCurrencyManager.Instance == null)
-        {
-            return;
-        }
-
-        _saveData.RefreshData();
-        CSaveLoadManager.Instance.SaveData(_saveData); 
-    }
+      
 }
