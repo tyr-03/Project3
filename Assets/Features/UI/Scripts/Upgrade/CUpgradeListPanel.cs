@@ -10,7 +10,7 @@ using UnityEngine.UI;
 두 화면의 오른쪽 목록(제목, 정렬, 오름·내림차순, 카드)은 모양과 동작이 같아서 이 부품 하나로 모았다.
 화면은 "무엇을 보여 줄지(제공자)"와 "카드를 고르거나 눌렀을 때 할 일"만 정한다.
 
-- 정렬은 펼침 목록(CDropdownList)으로 고른다: 항목은 제공자(CUpgradeSource.SortOptions)가 정한다. 기본은 레벨.
+- 정렬은 펼침 목록(CDropdownList)으로 고른다: 항목은 제공자(CListSource.SortOptions)가 정한다. 기본은 레벨.
   동료 = 기본 / 레벨 / 등급 / 획득순 / 속성, 총기 = 획득순 / 레벨 / 등급 / 종류
 - 종류(속성)를 고르면 오른쪽에 종류 필터 펼침 목록(_kindFilterDropdown)이 열린다. (제공자의 KindFilterNames가 있을 때만, 동료 = 전체 / 힐러 / 딜러 / 에스퍼 / 오퍼레이터)
   필터 버튼은 종류 정렬인 동안만 보이고, 다른 정렬을 고르면 필터는 전체로 돌아간다.
@@ -35,15 +35,12 @@ public class CUpgradeListPanel : MonoBehaviour
     private const string DefaultText = "기본";
     private const string LevelText = "레벨";
     private const string GradeText = "등급";
+    private const string AscendingIconText = "오름차순";
+    private const string DescendingIconText = "내림차순";
     private const string DescendingText = "↓ 내림차순";
     private const string AscendingText = "↑ 오름차순";
+    private const string CountFormat = "{0}  <size=22><color=#79D9FF>{1}</color></size>";
     private const string EmptyListText = "보유한 대상이 없습니다.";
-
-    // 제공자가 없을 때 펼침 목록의 항목 순서 (번호 = 이 배열의 칸). 있으면 제공자의 SortOptions
-    private static readonly EUpgradeSort[] FallbackSortOrder =
-    {
-        EUpgradeSort.Acquired, EUpgradeSort.Level, EUpgradeSort.Grade, EUpgradeSort.Kind
-    };
     #endregion
 
     #region 인스펙터
@@ -64,11 +61,23 @@ public class CUpgradeListPanel : MonoBehaviour
     #endregion
 
     #region 내부 변수
-    private CUpgradeSource _source;
+    // 제공자가 없을 때 펼침 목록의 항목 순서 (번호 = 이 배열의 칸). 있으면 제공자의 SortOptions
+    private EUpgradeSort[] _fallbackSortOrder =
+    {
+        EUpgradeSort.Acquired, EUpgradeSort.Level, EUpgradeSort.Grade, EUpgradeSort.Kind
+    };
+
+    private CListSource _source;
     private IBackHandler _owner;        // 이 목록이 들어 있는 화면 (단축키는 이 화면이 맨 위일 때만)
     private EUpgradeSort _sort = EUpgradeSort.Level;
     private bool _isAscending;
-    private readonly List<CUpgradeCard> _cards = new List<CUpgradeCard>();
+    private Image _orderArrow;
+    private readonly List<CUpgradeCard> _sharedCards = new List<CUpgradeCard>();
+    private readonly List<CUpgradeCard> _companionCards = new List<CUpgradeCard>();
+    private CUpgradeCard _companionPrefab;
+    private bool _skillLayout;
+    private Vector2 _scrollPosition;
+    private List<CUpgradeCard> _cards => _companionPrefab != null ? _companionCards : _sharedCards;
     private readonly List<string> _sortNames = new List<string>();
     #endregion
 
@@ -121,7 +130,7 @@ public class CUpgradeListPanel : MonoBehaviour
 
     #region 프로퍼티
     public EUpgradeSort Sort => _sort;
-    private EUpgradeSort[] SortOrder => _source != null ? _source.SortOptions : FallbackSortOrder;
+    private EUpgradeSort[] SortOrder => _source != null ? _source.SortOptions : _fallbackSortOrder;
     public bool IsAscending => _isAscending;
     // 카드를 마우스로 끌어다 놓을 수 있는지 (편성 파트만 켬. 다음 Draw부터 적용)
     public bool AllowDrag { get; set; }
@@ -130,7 +139,7 @@ public class CUpgradeListPanel : MonoBehaviour
     /// <summary>
     /// 보여 줄 목록 제공자를 정한다. 제목과 정렬 이름(종류 정렬 이름은 제공자마다 다름)을 바꾼다.
     /// </summary>
-    public void SetSource(CUpgradeSource source)
+    public void SetSource(CListSource source)
     {
         _source = source;
         _titleLabel.text = source.ListTitle;
@@ -151,7 +160,7 @@ public class CUpgradeListPanel : MonoBehaviour
         _sortDropdown.SetOptions(_sortNames);
         _sortDropdown.SetValue(Array.IndexOf(SortOrder, _sort));
         RefreshKindFilter();
-        _orderLabel.text = _isAscending ? AscendingText : DescendingText;
+        DrawOrder();
     }
 
     /// <summary>
@@ -173,7 +182,7 @@ public class CUpgradeListPanel : MonoBehaviour
     {
         while (_cards.Count < list.Count)
         {
-            _cards.Add(Instantiate(_cardPrefab, _cardParent));
+            _cards.Add(Instantiate(_companionPrefab != null ? _companionPrefab : _cardPrefab, _cardParent));
         }
 
         for (int i = 0; i < _cards.Count; i++)
@@ -186,6 +195,15 @@ public class CUpgradeListPanel : MonoBehaviour
                 _cards[i].Setup(list[i], list[i].id == selectedId, onSelected, onClicked);
                 _cards[i].CanDrag = AllowDrag;
             }
+        }
+
+        if (_skillLayout)
+        {
+            ArrangeSkills(list.Count);
+        }
+        else if (_companionPrefab != null && _source != null)
+        {
+            _titleLabel.text = string.Format(CountFormat, _source.ListTitle, list.Count);
         }
 
         _emptyLabel.gameObject.SetActive(list.Count == 0);
@@ -323,7 +341,7 @@ public class CUpgradeListPanel : MonoBehaviour
             return;
         }
 
-        bool isVisible = HasKindFilter && _sort == EUpgradeSort.Kind;
+        bool isVisible = !_skillLayout && HasKindFilter && _sort == EUpgradeSort.Kind;
         _kindFilterDropdown.gameObject.SetActive(isVisible);
 
         if (isVisible)
@@ -333,16 +351,144 @@ public class CUpgradeListPanel : MonoBehaviour
         }
     }
 
+    #region 스킬 선택
+    // 기존 카드와 입력을 유지하고 스킬을 고르는 동안만 격자 대신 직접 배치한다.
+    public void SetSkillLayout(bool active)
+    {
+        if (_skillLayout == active)
+        {
+            return;
+        }
+
+        CloseSortList();
+        _skillLayout = active;
+        _sortDropdown.gameObject.SetActive(!active);
+        _orderButton.gameObject.SetActive(!active);
+        RefreshKindFilter();
+
+        RectTransform content = (RectTransform)_cardParent;
+        ScrollRect scroll = content.GetComponentInParent<ScrollRect>(true);
+        scroll.StopMovement();
+        if (active)
+        {
+            _scrollPosition = content.anchoredPosition;
+        }
+
+        content.GetComponent<GridLayoutGroup>().enabled = !active;
+        content.GetComponent<ContentSizeFitter>().enabled = !active;
+        content.anchoredPosition = active ? Vector2.zero : _scrollPosition;
+        if (active)
+        {
+            content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, scroll.viewport.rect.height);
+        }
+        else
+        {
+            LayoutRebuilder.MarkLayoutForRebuild(content);
+        }
+    }
+
+    private void ArrangeSkills(int count)
+    {
+        GridLayoutGroup grid = _cardParent.GetComponent<GridLayoutGroup>();
+        Vector2 size = grid.cellSize;
+        Vector2 step = size + grid.spacing;
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 position = Vector2.zero;
+            if (count == 2)
+            {
+                position.x = (i - 0.5f) * step.x;
+            }
+            else if (count > 4)
+            {
+                // 에스퍼 5성은 액티브 효과가 다섯 개이므로 두 줄에 나눠 가운데 정렬한다.
+                int columns = (count + 1) / 2;
+                bool first = i < columns;
+                int width = first ? columns : count - columns;
+                int column = first ? i : i - columns;
+                position.x = (column - (width - 1) * 0.5f) * step.x;
+                position.y = (first ? 0.5f : -0.5f) * step.y;
+            }
+            else if (count >= 3)
+            {
+                switch (i)
+                {
+                    case 0:
+                        position.y = step.y * 0.5f;
+                        break;
+                    case 1:
+                        position.x = -step.x;
+                        break;
+                    case 2:
+                        position.x = step.x;
+                        break;
+                    default:
+                        position.y = -step.y * 0.5f;
+                        break;
+                }
+            }
+
+            RectTransform rect = (RectTransform)_cards[i].transform;
+            rect.anchorMin = rect.anchorMax = Vector2.one * 0.5f;
+            rect.sizeDelta = size;
+            rect.anchoredPosition = position + Vector2.Scale(rect.pivot - Vector2.one * 0.5f, size);
+        }
+    }
+    #endregion
+
+    // 동료·총기 강화와 편성에서 같은 전용 카드 풀을 쓴다. 전환할 때 이전 풀은 숨겨서 재사용한다.
+    public void SetCompanionCard(CUpgradeCard prefab)
+    {
+        if (_companionPrefab == prefab)
+        {
+            return;
+        }
+
+        foreach (CUpgradeCard card in _cards)
+        {
+            card.gameObject.SetActive(false);
+        }
+        _companionPrefab = prefab;
+    }
+
+    public void SetOrderArrow(Image arrow)
+    {
+        if (_orderArrow != null)
+        {
+            _orderArrow.gameObject.SetActive(false);
+        }
+        _orderArrow = arrow;
+        DrawOrder();
+    }
+
+    private void DrawOrder()
+    {
+        if (_orderArrow == null)
+        {
+            _orderLabel.text = _isAscending ? AscendingText : DescendingText;
+            return;
+        }
+
+        _orderArrow.gameObject.SetActive(true);
+        _orderArrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, _isAscending ? 180f : 0f);
+        _orderLabel.text = _isAscending ? AscendingIconText : DescendingIconText;
+    }
+
     private void ToggleOrder()
     {
         _isAscending = !_isAscending;
-        _orderLabel.text = _isAscending ? AscendingText : DescendingText;
+        DrawOrder();
         OnSortChanged?.Invoke();
     }
 
     // Target 입력: 펼쳐져 있으면 접고, 화면이 맨 위 창이면 펼침
     private void HandleSortKey()
     {
+        if (_skillLayout)
+        {
+            return;
+        }
+
         if (_kindFilterDropdown != null && _kindFilterDropdown.IsOpen)
         {
             _kindFilterDropdown.Close();

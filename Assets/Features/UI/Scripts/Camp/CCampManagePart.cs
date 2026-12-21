@@ -3,8 +3,10 @@ using UnityEngine;
 
 #region 상세 설명
 /*
-강화·편성 화면은 위 제목, 왼쪽 위 그림 칸·이름, 오른쪽 보유 목록, 열고 닫기가 똑같다. 그 공통 부분은 CCampManageScreen이 갖고,
-다른 부분(왼쪽 아래 줄들, 아래 줄 버튼, 그 파트만의 단축키)만 이 부품을 상속한 파트(CFormationPart, CUpgradePart)가 갖는다.
+연구실·무기고의 탭은 위 제목·버튼과 열고 닫기가 똑같다. 그 공통 부분은 CCampManageScreen이 갖고,
+탭마다 다른 부분(왼쪽 아래 줄들, 아래 줄 버튼, 그 파트만의 단축키)만 이 부품을 상속한 파트(CFormationPart, CUpgradePart 등)가 갖는다.
+- 왼쪽 위 그림 칸과 오른쪽 보유 목록은 Screen이 빌려준다. 쓰지 않는 파트는 UsesList를 false로 덮어쓰고 자기 배치를 직접 가진다.
+- 같은 파트를 여러 구역(연구실, 무기고)이 같이 쓸 수 있다. 동료/총기 구분은 Screen.IsGunMode로 읽는다.
 Screen(CCampManageScreen)은 지금 파트만 켜 두고(Enter) 나머지는 꺼 둔다(Exit). 전환해도 Screen은 그대로라 열고 닫는 순서 문제가 없다.
 
 - 파트 오브젝트는 처음에 꺼져 있을 수 있어 Awake가 늦게 불린다. 그래서 준비(버튼 연결 등)는 Awake 대신
@@ -13,9 +15,9 @@ Screen(CCampManageScreen)은 지금 파트만 켜 두고(Enter) 나머지는 꺼
 */
 #endregion
 /// <summary>
-/// 강화·편성 화면(CCampManageScreen) 안에서 갈아 끼우는 파트의 부모 클래스
+/// 캠프 연구실·무기고 공통 화면(CCampManageScreen) 안에서 탭마다 갈아 끼우는 파트의 부모 클래스
 /// 사용 방법
-///  - 직접 붙이지 않고 상속한 클래스(CFormationPart, CUpgradePart)를 파트 프리팹 루트에 붙이고, Screen의 _parts에 순서대로 연결한다.
+///  - 직접 붙이지 않고 상속한 클래스(CFormationPart, CUpgradePart 등)를 파트 오브젝트에 붙이고, Screen의 구역별 parts에 탭 순서대로 연결한다.
 ///  - Screen 기능(목록, 그림 칸, 확인 창, 지금 고른 대상 등)은 Screen으로 쓴다.
 /// </summary>
 public abstract class CCampManagePart : MonoBehaviour
@@ -24,8 +26,11 @@ public abstract class CCampManagePart : MonoBehaviour
     // 이 파트를 가진 Screen 화면
     protected CCampManageScreen Screen { get; private set; }
 
-    // 다른 파트의 전환 버튼에 보일 이름 ("편성", "강화")
+    // 다음 탭 버튼에 보일 이름 ("알파", "편성", "강화")
     public abstract string PartName { get; }
+
+    // Screen의 왼쪽 위 그림 칸과 오른쪽 보유 목록을 쓰는지 (기본: 씀)
+    public virtual bool UsesList => true;
     #endregion
 
     /// <summary>
@@ -57,7 +62,7 @@ public abstract class CCampManagePart : MonoBehaviour
     }
 
     /// <summary>
-    /// 제목 글자. 동료·총기 중 어느 쪽인지에 따라 다르다. (예: "동료 편성", "총기 강화")
+    /// 제목 글자. 구역이 동료·총기 중 어느 쪽인지에 따라 다를 수 있다. (예: "동료 편성", "총기 강화")
     /// </summary>
     public abstract string GetTitle(bool isGunMode);
 
@@ -90,14 +95,14 @@ public abstract class CCampManagePart : MonoBehaviour
     }
 
     /// <summary>
-    /// Screen의 동료 ⇄ 총기, 편성 ⇄ 강화 전환을 막을지. true면 버튼을 숨기고 단축키를 무시한다. (편성: 스킬 편성 중)
+    /// Screen의 구역 이동, 다음 탭을 막을지. true면 버튼을 숨기고 단축키를 무시한다. (편성: 스킬 편성 중)
     /// </summary>
     public virtual bool LocksSwitch => false;
 
     /// <summary>
-    /// 동료 ⇄ 총기가 바뀌었을 때. Screen이 다시 그리기 전에 부른다. (파트마다 지울 문구 등)
+    /// 구역이 바뀌었을 때. 같은 파트를 다른 구역에서 다시 켜기 전에 부른다. (파트마다 지울 문구 등)
     /// </summary>
-    public virtual void OnModeChanged()
+    public virtual void OnZoneChanged()
     {
     }
 

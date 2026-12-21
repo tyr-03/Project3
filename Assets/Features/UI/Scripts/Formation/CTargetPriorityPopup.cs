@@ -129,7 +129,7 @@ public class CTargetPriorityPopup : CUIWindow
 
         for (int i = 0; i < _slotCards.Length; i++)
         {
-            string companionId = CFormationData.GetSlotCompanion(i);
+            string companionId = CFormationReader.GetSlotCompanion(i);
             _companionIds[i] = string.IsNullOrEmpty(companionId) ? null : companionId;
 
             if (_companionIds[i] == null)
@@ -139,7 +139,7 @@ public class CTargetPriorityPopup : CUIWindow
             }
 
             ETargetPriority value = GetValue(i);
-            _slotCards[i].Draw(CFormationData.GetCompanionName(companionId), CFormationData.GetCompanionFace(companionId), CTargetPriorityRow.GetText(value), true);
+            _slotCards[i].Draw(CFormationReader.GetCompanionName(companionId), CFormationReader.GetCompanionFace(companionId), CTargetPriorityRow.GetText(value), true);
 
             // 전체 카드에 보일 값: 모두 같으면 그 값, 다르면 "섞임"
             if (memberCount == 0)

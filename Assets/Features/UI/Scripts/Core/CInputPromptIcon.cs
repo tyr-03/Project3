@@ -34,6 +34,8 @@ public class CInputPromptIcon : MonoBehaviour
     [SerializeField] private CInputIconDatabase _iconDatabase;
     [SerializeField] private Image _image;
     [SerializeField] private TMP_Text _fallbackLabel;   // 표에 없는 키일 때 키 이름을 쓸 글자
+    [Tooltip("키보드 단축키를 글자로 표시할 때 사용할 배경. 비어 있으면 기존 아이콘 사용")]
+    [SerializeField] private Sprite _textKeyBackground;
     [SerializeField] private bool _fitWidthToIcon = true; // 아이콘 비율에 맞춰 폭을 바꿀지 (Space처럼 긴 키 대비)
 
     [Header("보여 줄 입력 (코드에서 정할 때는 비워 둔다)")]
@@ -207,6 +209,24 @@ public class CInputPromptIcon : MonoBehaviour
         {
             ShowEmpty();
             return;
+        }
+
+        if (_textKeyBackground != null)
+        {
+            if (deviceLayout == "Keyboard")
+            {
+                _image.type = Image.Type.Sliced;
+                _image.color = new Color32(12, 29, 44, 255);
+                _fallbackLabel.color = Color.white;
+                ShowText(_textKeyBackground, displayText.ToUpperInvariant());
+                float width = Mathf.Clamp(_fallbackLabel.GetPreferredValues(_fallbackLabel.text).x + 14f, 30f, 80f);
+                ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                return;
+            }
+
+            _image.type = Image.Type.Simple;
+            _image.color = Color.white;
+            _fallbackLabel.color = Color.black;
         }
 
         Sprite icon = _iconDatabase.FindIcon(deviceLayout, controlPath);

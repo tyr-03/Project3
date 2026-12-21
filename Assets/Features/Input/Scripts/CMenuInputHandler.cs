@@ -68,6 +68,12 @@ public class CMenuInputHandler : MonoBehaviour
 
     private void OnDisable()
     {
+        // 중복 객체가 기존 인스턴스의 공유 입력을 끄지 않도록 한다.
+        if (Instance != this)
+        {
+            return;
+        }
+
         _pauseAction.action.performed -= OnPausePerformed;
         _backAction.action.performed -= OnBackPerformed;
         SetInputEnabled(false);

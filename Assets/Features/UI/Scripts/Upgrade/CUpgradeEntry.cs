@@ -35,6 +35,9 @@ public class CUpgradeEntry
     #region 필드 - 기본 정보
     public string id;
     public string displayName;
+    public CompanionType companionType; // 동료 카드의 역할 아이콘
+    public GunType? gunType;    // 총기만 지정. 동료와 권총(0)을 구분한다.
+    public bool isTutorialGun;
     public string kindName;     // 동료 속성(딜러 등) 또는 총기 종류(돌격소총 등)
     public Grade grade;
     public Sprite portrait;     // 왼쪽 큰 그림 (없으면 빈칸)

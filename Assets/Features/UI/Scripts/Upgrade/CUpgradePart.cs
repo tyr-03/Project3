@@ -12,7 +12,7 @@ using UnityEngine.UI;
    카드를 누르면(확인 입력) 선택을 실행 버튼으로 옮긴다. → "방향으로 고르고 확인, 한 번 더 확인으로 강화"
 3. 실행 버튼 → (레벨업이면 레벨업 창 CLevelUpPopup에서 몇 레벨 올릴지 고름) → 제공자.TryUpgrade → 성공하면 팀원 서비스가 바뀜을 알리고(OnChanged) 공통 화면이 다시 그린다.
 
-- 위 제목, 그림 칸, 이름, 목록, 동료 ⇄ 총기, 편성 ⇄ 강화 전환은 공통 화면(CCampManageScreen)이 맡는다.
+- 위 제목, 구역 이동, 다음 탭은 공통 화면(CCampManageScreen)이 맡고, 그림 칸·이름·목록은 공통 화면에서 빌려 쓴다.
 - 이 파트가 가진 것: 레벨업·성급 탭, 강화 미리보기 줄, 아래 비용·사유·뒤로·실행 버튼
 - 실행 버튼은 강화할 수 없으면 막고, 사유(레벨 상한, 복제 물질 부족 등)를 보여 준다.
 - 미리보기 줄을 누르면 공용 스탯 표 창(CStatTablePopup)이 뜬다. 뒤로가기는 창 → 화면 순서로 닫힌다.
@@ -75,6 +75,7 @@ public class CUpgradePart : CCampManagePart
     #endregion
 
     #region 내부 변수
+    private CCompanionUpgradeStyle _style;
     private EUpgradeMode _mode = EUpgradeMode.LevelUp;
     private readonly List<CStatRow> _previewRows = new List<CStatRow>();
     #endregion
@@ -98,6 +99,11 @@ public class CUpgradePart : CCampManagePart
         }
         #endregion
 
+        if (TryGetComponent(out CCompanionUpgradeStyle style))
+        {
+            style.PrepareUpgradeCost(_ownedTitle, _ownedValue, _needTitle, _needValue, _reasonLabel);
+        }
+
         #region BindEvents
         _levelUpTab.onClick.AddListener(OnLevelUpTabClicked);
         _starUpTab.onClick.AddListener(OnStarUpTabClicked);
@@ -109,12 +115,22 @@ public class CUpgradePart : CCampManagePart
 
     protected override void OnEnter()
     {
+        if (TryGetComponent(out _style))
+        {
+            _style.Apply(Screen.ListPanel, Screen.ZoneName);
+        }
+
         SubscribeInput();
     }
 
     protected override void OnExit()
     {
         _levelUpPopup.Close();
+        if (_style != null)
+        {
+            _style.Restore();
+            _style = null;
+        }
         UnsubscribeInput();
     }
 
@@ -172,6 +188,12 @@ public class CUpgradePart : CCampManagePart
 
     private void DrawTabs()
     {
+        if (_style != null)
+        {
+            _style.DrawTabs(_mode == EUpgradeMode.LevelUp);
+            return;
+        }
+
         SetButtonColor(_levelUpTab, _mode == EUpgradeMode.LevelUp);
         SetButtonColor(_starUpTab, _mode == EUpgradeMode.StarUp);
     }
@@ -181,6 +203,7 @@ public class CUpgradePart : CCampManagePart
     {
         CUpgradeEntry entry = Source.Get(Screen.SelectedId);
         Screen.DrawEntry(entry);
+        _style?.DrawDetail(entry, _mode == EUpgradeMode.LevelUp);
 
         if (entry == null)
         {
@@ -215,16 +238,23 @@ public class CUpgradePart : CCampManagePart
         string reason = Source.GetBlockReason(entry.id, _mode);
         _actionButton.interactable = string.IsNullOrEmpty(reason);
         _reasonLabel.text = reason;
+        _style?.DrawAction(_mode == EUpgradeMode.LevelUp);
     }
 
     private void DrawEmptyDetail()
     {
+        if (_style != null)
+        {
+            _ownedTitle.text = string.Empty;
+            _needTitle.text = string.Empty;
+        }
         _previewLabel.text = string.Empty;
         _ownedValue.text = UnknownValueText;
         _needValue.text = UnknownValueText;
         _reasonLabel.text = string.Empty;
         _actionLabel.text = _mode == EUpgradeMode.LevelUp ? LevelUpText : StarUpText;
         _actionButton.interactable = false;
+        _style?.DrawAction(_mode == EUpgradeMode.LevelUp);
     }
 
     private void OnActionClicked()
@@ -237,7 +267,9 @@ public class CUpgradePart : CCampManagePart
         // 레벨업은 창에서 몇 레벨 올릴지 고름. 성급 강화는 한 단계씩이라 바로
         if (_mode == EUpgradeMode.LevelUp)
         {
-            _levelUpPopup.Open(Source.Get(Screen.SelectedId), LevelUp);
+            // 창을 닫을 때 포커스가 이동해도 확인한 대상의 강화만 실행한다.
+            string targetId = Screen.SelectedId;
+            _levelUpPopup.Open(Source.Get(targetId), count => LevelUp(targetId, count));
             return;
         }
 
@@ -245,9 +277,9 @@ public class CUpgradePart : CCampManagePart
     }
 
     // 레벨업 창에서 고른 만큼 한 번에 올림 (동료 = 팀원 CCompanionUpgradeService.TryLevelUp(id, count), 총기 = 1레벨씩 반복). 실패하면 사유 표시
-    private void LevelUp(int count)
+    private void LevelUp(string targetId, int count)
     {
-        ShowFailReason(Source.TryLevelUp(Screen.SelectedId, count));
+        ShowFailReason(Source.TryLevelUp(targetId, count));
     }
 
     // 성공하면 서비스 알림으로 이미 다시 그려짐. 실패 사유만 표시

@@ -88,7 +88,7 @@ public class CGachaResultPanel : CUIWindow
     /// <param name="retryCostText">다시 소환 가격 글자</param>
     /// <param name="canRetry">다시 소환할 수 있는지 (재화 부족이면 false)</param>
     /// <param name="onRetry">다시 소환을 눌렀을 때 부를 함수</param>
-    public void Open(List<GachaResultData> results, string title, string retryText, string retryCostText,
+    public void Open(List<CGachaResult> results, string title, string retryText, string retryCostText,
         bool canRetry, Action onRetry)
     {
         if (!enabled)
@@ -145,7 +145,7 @@ public class CGachaResultPanel : CUIWindow
         _onRetry?.Invoke();
     }
 
-    private void DrawSummary(List<GachaResultData> results)
+    private void DrawSummary(List<CGachaResult> results)
     {
         int newCount = 0;
         int pieces = 0;
@@ -166,7 +166,7 @@ public class CGachaResultPanel : CUIWindow
     }
 
     // 카드를 결과 수만큼 채운다. 보여 주는 일은 RevealCards가 한다.
-    private void DrawCards(List<GachaResultData> results)
+    private void DrawCards(List<CGachaResult> results)
     {
         while (_cards.Count < results.Count)
         {

@@ -43,7 +43,7 @@ public class CGachaCard : MonoBehaviour
     /// <summary>
     /// 결과 한 장을 그린다.
     /// </summary>
-    public void Setup(GachaResultData result)
+    public void Setup(CGachaResult result)
     {
         _frame.color = CGradeColors.Get(result.grade);
         _gradeLabel.text = result.grade.ToString();
