@@ -17,6 +17,7 @@ public class CKnockbackEffect : ISkillEffect
         var system = context.System;
         float force = context.RawValue > 0f ? context.Amount : system.DefaultForce;
 
+        system.SpawnVfx(context.Unlock, context.Origin);
         system.FindEnemies(context.Origin, context.Range, _targets);
 
         foreach (var t in _targets)
@@ -44,6 +45,7 @@ public class CGravityEffect : ISkillEffect
         float ratio = context.Unlock.value > 0f ? context.Unlock.value : system.DefaultSlowRatio;
         ratio = Mathf.Clamp(ratio, 0f, MaxSlowRatio);
 
+        system.SpawnVfx(context.Unlock, context.Origin);
         system.FindEnemies(context.Origin, context.Range, _targets);
 
         foreach (var t in _targets)
@@ -54,7 +56,7 @@ public class CGravityEffect : ISkillEffect
 }
 
 /// <summary>
-/// 범위 안의 적을 Duration 동안 스턴
+/// 범위 안의 적을 Duration 동안 스턴. 이펙트는 가장 가까운 적 MaxStunVfxCount명에게만 표시
 /// </summary>
 public class CStunEffect : ISkillEffect
 {
@@ -70,6 +72,17 @@ public class CStunEffect : ISkillEffect
         foreach (var t in _targets)
         {
             system.Stun(t, context.Duration);
+        }
+
+        // 이펙트는 가장 가까운 적 MaxStunVfxCount명에게만 (적이 많을 때 과부하 / 번잡함 방지)
+        Vector3 origin = context.Origin;
+        _targets.Sort((a, b) => (a.Transform.position - origin).sqrMagnitude.CompareTo((b.Transform.position - origin).sqrMagnitude));
+
+        int count = Mathf.Min(system.MaxStunVfxCount, _targets.Count);
+
+        for (int i = 0; i < count; i++)
+        {
+            system.SpawnVfx(context.Unlock, _targets[i].Transform.position);
         }
     }
 }
@@ -88,6 +101,7 @@ public class CInvincibleEffect : ISkillEffect
         if (status != null)
         {
             status.SetInvincible(context.Duration);
+            context.System.SpawnVfxOnPlayer(context.Unlock);
         }
     }
 }

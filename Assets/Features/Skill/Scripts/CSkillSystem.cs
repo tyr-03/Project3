@@ -32,15 +32,26 @@ public class CSkillSystem : MonoBehaviour
     public float critDamageMultiplier = 1.5f;
 
     [Header("딜러 스킬")]
-    [SerializeField] private float _fireballSpeed = 15f;
+    [Tooltip("화살 이펙트 생성 후 피해가 들어가기까지의 시간 (화살이 떨어지는 연출에 맞춤)")]
+    [SerializeField] private float _arrowImpactDelay = 0.5f;
+    [Tooltip("화염구(운석) 이펙트 생성 후 폭발 피해가 들어가기까지의 시간")]
+    [SerializeField] private float _fireballImpactDelay = 0.2f;
     [SerializeField] private float _fireballExplosionRadius = 2.5f;
     [SerializeField] private float _windFieldTickInterval = 0.5f;
     [SerializeField] private int _defaultLightningChains = 3;
     [SerializeField] private float _lightningChainRange = 4f;
 
-    [Header("연출 (선택)")]
-    public GameObject fireballVfx;
-    public GameObject windFieldVfx;
+    [Header("연출")]
+    [Tooltip("이펙트를 자동으로 지우기까지의 시간 (초). 프리팹은 각 스킬 SO의 성급 효과 vfx 슬롯에서 지정")]
+    [SerializeField] private float _vfxLifetime = 5f;
+    [Tooltip("이펙트 HDR 밝기 상한. 머티리얼 색이 이 값보다 밝으면 이 값으로 낮춤 (어두운 스테이지에서 눈부심 완화). 0이면 원본 밝기 그대로")]
+    [SerializeField, Min(0f)] private float _vfxMaxIntensity = 1.5f;
+    [Tooltip("바닥을 찾는 레이캐스트에서 제외할 레이어 (적 / 주인공은 자동 제외)")]
+    [SerializeField] private LayerMask _vfxGroundIgnoreLayers;
+    [Tooltip("동시에 재생할 스킬 이펙트 최대 개수. 넘치면 가장 오래된 이펙트부터 방출을 멈춰 자연스럽게 사라지게 함 (동료 여러 명이 연달아 시전할 때 화면 정리)")]
+    [SerializeField, Min(1)] private int _maxActiveVfx = 6;
+    [Tooltip("스턴 이펙트를 띄울 최대 적 수 (가장 가까운 적부터). 스턴 자체는 범위 안 모든 적에게 적용")]
+    [SerializeField, Min(0)] private int _maxStunVfxCount = 3;
     #endregion
 
     #region 내부 변수
@@ -52,6 +63,12 @@ public class CSkillSystem : MonoBehaviour
     private CDamagePipeline _pipeline;
     private CSkillBuffDamageModifier _buffModifier;
     private int _passiveReviveCharges;  // 힐러 ★5 패시브 부활 횟수 (RefreshPassives가 계산)
+    private StarUnlock _reviveVfx;      // 부활이 실제로 발동할 때 재생할 이펙트 (패시브 / 액티브 부활 효과가 설정)
+    private readonly List<GameObject> _activeVfx = new List<GameObject>();
+    private readonly RaycastHit[] _groundHits = new RaycastHit[16];
+    private MaterialPropertyBlock _vfxBlock;
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int ColorAltId = Shader.PropertyToID("Color_");
     #endregion
 
     #region 이벤트
@@ -79,7 +96,10 @@ public class CSkillSystem : MonoBehaviour
     public float DefaultRange => _defaultRange;
     public float DefaultForce => _defaultForce;
     public float DefaultSlowRatio => _defaultSlowRatio;
-    public float FireballSpeed => _fireballSpeed;
+    public float ArrowImpactDelay => _arrowImpactDelay;
+    public float FireballImpactDelay => _fireballImpactDelay;
+    public float VfxLifetime => _vfxLifetime;
+    public int MaxStunVfxCount => _maxStunVfxCount;
     public float FireballExplosionRadius => _fireballExplosionRadius;
     public float WindFieldTickInterval => _windFieldTickInterval;
     public int DefaultLightningChains => _defaultLightningChains;
@@ -131,6 +151,11 @@ public class CSkillSystem : MonoBehaviour
             _boundParty = null;
         }
 
+        if (PlayerStatus != null)
+        {
+            PlayerStatus.OnRevived -= HandlePlayerRevived;
+        }
+
         if (Instance == this)
         {
             Instance = null;
@@ -160,6 +185,11 @@ public class CSkillSystem : MonoBehaviour
 
     public void SetPlayer(GameObject player)
     {
+        if (PlayerStatus != null)
+        {
+            PlayerStatus.OnRevived -= HandlePlayerRevived;
+        }
+
         _player = player;
         PlayerHealable = null;
         PlayerStatus = null;
@@ -178,6 +208,7 @@ public class CSkillSystem : MonoBehaviour
         }
 
         PlayerStatus.SetPassiveRevive(_passiveReviveCharges);
+        PlayerStatus.OnRevived += HandlePlayerRevived;
     }
 
     /// <summary>
@@ -348,6 +379,8 @@ public class CSkillSystem : MonoBehaviour
         // 초과 회복 → 쉴드 전환은 회복이 먼저 있어야 동작하므로 같은 스킬의 회복 효과를 함께 실행
         if (selected.effect == SkillEffectType.ConvertMaxHealToShield && skill.TryGetUnlock(SkillEffectType.Heal, star, out StarUnlock heal))
         {
+            // 회복 이펙트와 쉴드 전환 이펙트가 겹치면 너무 번잡해서 쉴드 전환 이펙트만 보이게 함 (복사본이라 에셋은 그대로)
+            heal.vfx = null;
             ExecuteUnlock(context, heal);
         }
 
@@ -462,6 +495,7 @@ public class CSkillSystem : MonoBehaviour
             case SkillEffectType.Revive:
                 int charges = Mathf.Max(1, Mathf.RoundToInt(unlock.value));
                 _passiveReviveCharges = Mathf.Max(_passiveReviveCharges, charges);
+                SetReviveVfx(unlock);
                 break;
 
             case SkillEffectType.SkillPowerUp:
@@ -475,6 +509,197 @@ public class CSkillSystem : MonoBehaviour
                 Debug.LogWarning($"[SkillSystem] 패시브로 적용할 수 없는 효과: {unlock.effect} (스킬 '{skill.Id}' ★{unlock.star})");
                 break;
         }
+    }
+    #endregion
+
+    #region 커스텀 (public) - 연출
+    /// <summary>
+    /// 이펙트를 position에 생성하고 lifetime 뒤 제거 (0 이하면 기본값). prefab이 없으면 null
+    /// </summary>
+    public GameObject SpawnVfx(GameObject prefab, Vector3 position, float scale = 1f, float lifetime = 0f)
+    {
+        if (prefab == null)
+        {
+            return null;
+        }
+
+        TrimActiveVfx();
+
+        GameObject vfx = Instantiate(prefab, SnapToGround(position), prefab.transform.rotation);
+
+        if (scale > 0f && !Mathf.Approximately(scale, 1f))
+        {
+            vfx.transform.localScale = prefab.transform.localScale * scale;
+        }
+
+        LimitBrightness(vfx);
+
+        Destroy(vfx, lifetime > 0f ? lifetime : _vfxLifetime);
+        _activeVfx.Add(vfx);
+        return vfx;
+    }
+
+    /// <summary>
+    /// 부활이 실제로 발동할 때 재생할 이펙트 지정 (vfx가 비어 있으면 무시)
+    /// </summary>
+    public void SetReviveVfx(StarUnlock unlock)
+    {
+        if (unlock.vfx != null)
+        {
+            _reviveVfx = unlock;
+        }
+    }
+
+    /// <summary>
+    /// 성급 효과에 지정된 이펙트(vfx / vfxScale)를 position에 생성
+    /// </summary>
+    public GameObject SpawnVfx(StarUnlock unlock, Vector3 position, float lifetime = 0f)
+    {
+        return SpawnVfx(unlock.vfx, position, unlock.vfxScale, lifetime);
+    }
+
+    /// <summary>
+    /// 주인공 발밑 바닥에 이펙트를 생성하고 주인공을 따라다니게 함 (주인공이 없으면 CSkillSystem 위치)
+    /// </summary>
+    public GameObject SpawnVfxOnPlayer(GameObject prefab, float scale = 1f, float lifetime = 0f)
+    {
+        if (prefab == null)
+        {
+            return null;
+        }
+
+        Vector3 position = _player != null ? _player.transform.position : transform.position;
+
+        GameObject vfx = SpawnVfx(prefab, position, scale, lifetime);
+
+        if (vfx != null && _player != null)
+        {
+            vfx.transform.SetParent(_player.transform, true);
+        }
+
+        return vfx;
+    }
+
+    /// <summary>
+    /// 성급 효과에 지정된 이펙트(vfx / vfxScale)를 주인공 발밑에 생성
+    /// </summary>
+    public GameObject SpawnVfxOnPlayer(StarUnlock unlock, float lifetime = 0f)
+    {
+        return SpawnVfxOnPlayer(unlock.vfx, unlock.vfxScale, lifetime);
+    }
+
+    private void HandlePlayerRevived()
+    {
+        SpawnVfxOnPlayer(_reviveVfx);
+    }
+
+    /// <summary>
+    /// 동시에 재생 중인 이펙트가 _maxActiveVfx개 이상이면 가장 오래된 것부터 방출을 멈추고 곧 제거
+    /// (이미 나온 파티클은 수명대로 사라지므로 뚝 끊기지 않음)
+    /// </summary>
+    private void TrimActiveVfx()
+    {
+        _activeVfx.RemoveAll(v => v == null);
+
+        while (_activeVfx.Count >= _maxActiveVfx)
+        {
+            GameObject oldest = _activeVfx[0];
+            _activeVfx.RemoveAt(0);
+
+            foreach (ParticleSystem ps in oldest.GetComponentsInChildren<ParticleSystem>())
+            {
+                ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+            }
+
+            Destroy(oldest, 1f);
+        }
+    }
+
+    /// <summary>
+    /// position 바로 아래의 바닥 위치. 적 / 주인공 / 트리거는 무시하고, 바닥을 못 찾으면 position 그대로
+    /// (주인공 피벗이 몸 가운데에 있어 그대로 쓰면 이펙트가 공중에 뜸)
+    /// </summary>
+    private Vector3 SnapToGround(Vector3 position)
+    {
+        const float RayUp = 1.5f;
+        const float RayLength = 8f;
+        int mask = ~(_enemyLayer.value | _vfxGroundIgnoreLayers.value);
+        int count = Physics.RaycastNonAlloc(position + Vector3.up * RayUp, Vector3.down, _groundHits, RayLength, mask, QueryTriggerInteraction.Ignore);
+
+        float bestDistance = float.MaxValue;
+        Vector3 best = position;
+
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = _groundHits[i];
+
+            if (hit.distance >= bestDistance || (_player != null && hit.transform.IsChildOf(_player.transform)) || hit.collider.GetComponentInParent<IDamageable>() != null)
+            {
+                continue;
+            }
+
+            bestDistance = hit.distance;
+            best = hit.point + Vector3.up * 0.02f;
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// 이펙트 머티리얼의 HDR 색(_Color / Color_)이 _vfxMaxIntensity보다 밝으면 그 값으로 낮춤
+    /// 공유 머티리얼은 건드리지 않고 렌더러별 MaterialPropertyBlock으로 덮어씀
+    /// </summary>
+    private void LimitBrightness(GameObject vfx)
+    {
+        if (_vfxMaxIntensity <= 0f)
+        {
+            return;
+        }
+
+        if (_vfxBlock == null)
+        {
+            _vfxBlock = new MaterialPropertyBlock();
+        }
+
+        foreach (ParticleSystemRenderer r in vfx.GetComponentsInChildren<ParticleSystemRenderer>(true))
+        {
+            Material mat = r.sharedMaterial;
+
+            if (mat == null)
+            {
+                continue;
+            }
+
+            bool changed = false;
+            r.GetPropertyBlock(_vfxBlock);
+            changed |= ClampColor(mat, ColorId);
+            changed |= ClampColor(mat, ColorAltId);
+
+            if (changed)
+            {
+                r.SetPropertyBlock(_vfxBlock);
+            }
+        }
+    }
+
+    private bool ClampColor(Material mat, int propertyId)
+    {
+        if (!mat.HasProperty(propertyId))
+        {
+            return false;
+        }
+
+        Color color = mat.GetColor(propertyId);
+        float max = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
+
+        if (max <= _vfxMaxIntensity)
+        {
+            return false;
+        }
+
+        float k = _vfxMaxIntensity / max;
+        _vfxBlock.SetColor(propertyId, new Color(color.r * k, color.g * k, color.b * k, color.a));
+        return true;
     }
     #endregion
 

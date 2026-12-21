@@ -30,8 +30,8 @@ public enum SkillEffectType
     // 에스터
     Knockback, Gravity, Stun, Invincible,
 
-    // 딜러
-    Damage, Fireball, WindField, Lightning, SkillPowerUp,
+    // 딜러 (Arrow는 기존 Damage 자리. 에셋에 정수로 저장되므로 순서 유지)
+    Arrow, Fireball, WindField, Lightning, SkillPowerUp,
 
     // 오퍼레이터
     GoldGainUp, DropRateUp, AttackUp
@@ -60,6 +60,12 @@ public struct StarUnlock
     public SkillEffectType effect;
     public float value;
     [TextArea] public string description;
+
+    [Tooltip("이 효과를 시전할 때 생성할 이펙트 프리팹 (비우면 연출 없음). 피해/디버프는 적 또는 시전 위치, 회복/버프는 주인공을 따라다니며 재생")]
+    public GameObject vfx;
+
+    [Tooltip("이펙트 크기 배율 (프리팹 원래 크기 기준, 0이면 1). 효과 범위에 맞춰 조정")]
+    [Min(0f)] public float vfxScale;
 
     [Tooltip("켜면 캠프에서 선택하지 않아도 해당 성급 이상이면 항상 적용되는 패시브 (예: 딜러 ★5 스킬 위력 상승, 힐러 ★5 부활). 선택 목록에는 나오지 않음")]
     public bool isPassive;

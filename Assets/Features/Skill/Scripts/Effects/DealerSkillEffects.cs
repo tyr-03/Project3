@@ -5,28 +5,43 @@ using UnityEngine;
 // [SK] 딜러 스킬 효과. 모든 피해는 CSkillSystem.DealDamage → CDamagePipeline으로 처리
 
 /// <summary>
-/// 범위 안의 모든 적에게 Amount 즉시 피해
+/// 범위 안의 가장 가까운 적 위치에 화살 이펙트를 생성하고, ArrowImpactDelay 뒤 그 적에게 Amount 단일 피해
+/// 그 사이 대상이 죽으면 피해 없음
 /// </summary>
-public class CDamageEffect : ISkillEffect
+public class CArrowEffect : ISkillEffect
 {
-    private readonly List<IDamageable> _targets = new List<IDamageable>();
-
-    public SkillEffectType Type => SkillEffectType.Damage;
+    public SkillEffectType Type => SkillEffectType.Arrow;
 
     public void Execute(SkillCastContext context)
     {
-        var system = context.System;
-        system.FindEnemies(context.Origin, context.Range, _targets);
+        CSkillSystem system = context.System;
+        IDamageable target = system.FindNearestEnemy(context.Origin, context.Range);
 
-        foreach (var t in _targets)
+        if (target == null)
         {
-            system.DealDamage(t, context.Amount, EDamageSourceType.ActiveSkill);
+            return;
+        }
+
+        system.SpawnVfx(context.Unlock, target.Transform.position);
+        system.StartCoroutine(Hit(system, target, context.Amount));
+    }
+
+    private static IEnumerator Hit(CSkillSystem system, IDamageable target, float damage)
+    {
+        if (system.ArrowImpactDelay > 0f)
+        {
+            yield return new WaitForSeconds(system.ArrowImpactDelay);
+        }
+
+        if (CSkillSystem.IsValid(target))
+        {
+            system.DealDamage(target, damage, EDamageSourceType.ActiveSkill);
         }
     }
 }
 
 /// <summary>
-/// 범위 안의 가장 가까운 적에게 화염구를 날리고, 착탄 지점 주변에 Amount 폭발 피해
+/// 범위 안의 가장 가까운 적 위치에 화염구(운석) 이펙트를 생성하고, FireballImpactDelay 뒤 그 지점 주변에 Amount 폭발 피해
 /// </summary>
 public class CFireballEffect : ISkillEffect
 {
@@ -34,54 +49,30 @@ public class CFireballEffect : ISkillEffect
 
     public void Execute(SkillCastContext context)
     {
-        var system = context.System;
-        var target = system.FindNearestEnemy(context.Origin, context.Range);
+        CSkillSystem system = context.System;
+        IDamageable target = system.FindNearestEnemy(context.Origin, context.Range);
 
         if (target == null)
         {
             return;
         }
 
-        system.StartCoroutine(Fly(system, context.Origin + Vector3.up, target, context.Amount));
+        Vector3 point = target.Transform.position;
+        system.SpawnVfx(context.Unlock, point);
+        system.StartCoroutine(Explode(system, point, context.Amount));
     }
 
-    private static IEnumerator Fly(CSkillSystem system, Vector3 position, IDamageable target, float damage)
+    private static IEnumerator Explode(CSkillSystem system, Vector3 point, float damage)
     {
-        GameObject vfx = system.fireballVfx != null ? Object.Instantiate(system.fireballVfx, position, Quaternion.identity) : null;
-        Vector3 destination = target.Transform.position;
-
-        while (true)
+        if (system.FireballImpactDelay > 0f)
         {
-            // 대상이 살아 있으면 따라가고, 죽으면 마지막 위치로 날아감
-            if (CSkillSystem.IsValid(target))
-            {
-                destination = target.Transform.position;
-            }
-
-            position = Vector3.MoveTowards(position, destination, system.FireballSpeed * Time.deltaTime);
-
-            if (vfx != null)
-            {
-                vfx.transform.position = position;
-            }
-
-            if ((position - destination).sqrMagnitude < 0.04f)
-            {
-                break;
-            }
-
-            yield return null;
+            yield return new WaitForSeconds(system.FireballImpactDelay);
         }
 
-        if (vfx != null)
-        {
-            Object.Destroy(vfx);
-        }
+        List<IDamageable> hits = new List<IDamageable>();
+        system.FindEnemies(point, system.FireballExplosionRadius, hits);
 
-        var hits = new List<IDamageable>();
-        system.FindEnemies(destination, system.FireballExplosionRadius, hits);
-
-        foreach (var h in hits)
+        foreach (IDamageable h in hits)
         {
             system.DealDamage(h, damage, EDamageSourceType.ActiveSkill);
         }
@@ -89,7 +80,7 @@ public class CFireballEffect : ISkillEffect
 }
 
 /// <summary>
-/// 시전 위치에 Duration 동안 바람 장판을 깔고, 틱마다 Amount 지속 피해(AreaDot)
+/// 시전 위치(주인공)에 Duration 동안 바람 장판을 깔고, 틱마다 Amount 지속 피해(AreaDot)
 /// </summary>
 public class CWindFieldEffect : ISkillEffect
 {
@@ -98,13 +89,12 @@ public class CWindFieldEffect : ISkillEffect
     public void Execute(SkillCastContext context)
     {
         var system = context.System;
+        system.SpawnVfx(context.Unlock, context.Origin, Mathf.Max(context.Duration, system.VfxLifetime));
         system.StartCoroutine(Field(system, context.Origin, context.Range, context.Duration, context.Amount));
     }
 
     private static IEnumerator Field(CSkillSystem system, Vector3 center, float radius, float duration, float tickDamage)
     {
-        GameObject vfx = system.windFieldVfx != null ? Object.Instantiate(system.windFieldVfx, center, Quaternion.identity) : null;
-
         var targets = new List<IDamageable>();
         float interval = Mathf.Max(0.1f, system.WindFieldTickInterval);
         float endTime = Time.time + duration;
@@ -120,11 +110,6 @@ public class CWindFieldEffect : ISkillEffect
             }
 
             yield return wait;
-        }
-
-        if (vfx != null)
-        {
-            Object.Destroy(vfx);
         }
     }
 }
@@ -152,6 +137,7 @@ public class CLightningEffect : ISkillEffect
         {
             _hit.Add(current);
             Vector3 from = current.Transform.position;
+            system.SpawnVfx(context.Unlock, from);
             system.DealDamage(current, damage, EDamageSourceType.ActiveSkill);
             current = system.FindNearestEnemy(from, system.LightningChainRange, _hit);
         }
@@ -169,5 +155,6 @@ public class CSkillPowerUpEffect : ISkillEffect
     public void Execute(SkillCastContext context)
     {
         context.System.Buffs.Apply(SkillEffectType.SkillPowerUp, context.RawValue, context.Duration);
+        context.System.SpawnVfxOnPlayer(context.Unlock);
     }
 }

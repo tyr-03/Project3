@@ -18,26 +18,41 @@ MonoBehaviour:
   cooldown: 10
   duration: 4
   value: 30
-  range: 6
+  range: 10
+  isPassive: 0
   starUnlocks:
   - star: 1
     effect: 9
     value: 30
     description: 
+    vfx: {fileID: 2457285412779223385, guid: c8b0ea0c5b17ae44c822ed3d10b9b96c, type: 3}
+    vfxScale: 0.45
+    isPassive: 0
   - star: 2
     effect: 10
     value: 40
     description: 
+    vfx: {fileID: 2457285412779223385, guid: 6795531b2ad890246a47816714b40274, type: 3}
+    vfxScale: 0.9
+    isPassive: 0
   - star: 3
     effect: 11
     value: 6
     description: 
+    vfx: {fileID: 2457285412779223385, guid: ae987e458c6961142a1ad5b9faf49251, type: 3}
+    vfxScale: 1.7
+    isPassive: 0
   - star: 4
     effect: 12
     value: 3
     description: 
+    vfx: {fileID: 2457285412779223385, guid: 700dc1aacd7f8384582a5dd6def647be, type: 3}
+    vfxScale: 0.35
+    isPassive: 0
   - star: 5
     effect: 13
     value: 0.2
     description: "\uC804\uCCB4 \uC2A4\uD0AC \uC704\uB825 \uC99D\uAC00"
+    vfx: {fileID: 0}
+    vfxScale: 0
     isPassive: 1
