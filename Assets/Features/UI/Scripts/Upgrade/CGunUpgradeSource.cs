@@ -37,7 +37,6 @@ public class CGunUpgradeSource : CUpgradeSource
     #endregion
 
     #region 프로퍼티 - 화면 문구
-    public override string Title => "총기 강화";
     public override string ListTitle => "보유 총기";
     public override string KindSortLabel => "총기 종류";
     public override string PieceName => "총기 조각";
@@ -200,6 +199,8 @@ public class CGunUpgradeSource : CUpgradeSource
         entry.id = id;
         entry.displayName = data.displayName;
         entry.kindName = GunTypeName(data.gunType);
+        entry.gunType = data.gunType;
+        entry.isTutorialGun = data.isTutorial;
         entry.grade = data.grade;
         entry.portrait = data.icon;
         entry.icon = data.icon;
