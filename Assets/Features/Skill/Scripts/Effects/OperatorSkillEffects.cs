@@ -20,5 +20,6 @@ public class CBuffEffect : ISkillEffect
     public void Execute(SkillCastContext context)
     {
         context.System.Buffs.Apply(_type, context.RawValue, context.Duration);
+        context.System.SpawnVfxOnPlayer(context.Unlock);
     }
 }

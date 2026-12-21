@@ -36,7 +36,7 @@ public static class CSkillEffectRegistry
         Register(new CInvincibleEffect());
 
         // 딜러
-        Register(new CDamageEffect());
+        Register(new CArrowEffect());
         Register(new CFireballEffect());
         Register(new CWindFieldEffect());
         Register(new CLightningEffect());

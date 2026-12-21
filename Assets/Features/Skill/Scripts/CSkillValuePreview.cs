@@ -173,7 +173,7 @@ public static class CSkillValuePreview
             case SkillEffectType.Gravity:                return "이동속도 감소";
             case SkillEffectType.Stun:                   return "스턴";
             case SkillEffectType.Invincible:             return "무적";
-            case SkillEffectType.Damage:                 return "범위 피해";
+            case SkillEffectType.Arrow:                  return "화살";
             case SkillEffectType.Fireball:               return "화염구";
             case SkillEffectType.WindField:              return "바람 장판";
             case SkillEffectType.Lightning:              return "연쇄 번개";
@@ -212,7 +212,7 @@ public static class CSkillValuePreview
                 Set(ref v, "쉴드량", SkillValueKind.Amount, amount);
                 break;
 
-            case SkillEffectType.Damage:
+            case SkillEffectType.Arrow:
             case SkillEffectType.Fireball:
                 Set(ref v, "피해량", SkillValueKind.Amount, amount);
                 break;

@@ -21,6 +21,7 @@ public class CHealEffect : ISkillEffect
         float amount = context.Amount;
         float healed = player.Heal(amount);
         context.Overheal += Mathf.Max(0f, amount - healed);
+        context.System.SpawnVfxOnPlayer(context.Unlock);
     }
 }
 
@@ -38,6 +39,7 @@ public class CDebuffCleanseEffect : ISkillEffect
         if (player != null && player.TryGetComponent<IDebuffable>(out var debuffable))
         {
             debuffable.CleanseDebuffs();
+            context.System.SpawnVfxOnPlayer(context.Unlock);
         }
     }
 }
@@ -56,6 +58,7 @@ public class CShieldEffect : ISkillEffect
         if (status != null)
         {
             status.AddShield(context.Amount, context.Duration);
+            context.System.SpawnVfxOnPlayer(context.Unlock);
         }
     }
 }
@@ -71,7 +74,15 @@ public class CConvertMaxHealToShieldEffect : ISkillEffect
     {
         var status = context.System.PlayerStatus;
 
-        if (status == null || context.Overheal <= 0f)
+        if (status == null)
+        {
+            return;
+        }
+
+        // 같이 실행된 회복의 이펙트를 생략하므로, 넘친 회복량이 없어도 이펙트는 항상 재생
+        context.System.SpawnVfxOnPlayer(context.Unlock);
+
+        if (context.Overheal <= 0f)
         {
             return;
         }
@@ -83,7 +94,7 @@ public class CConvertMaxHealToShieldEffect : ISkillEffect
 }
 
 /// <summary>
-/// 주인공이 쓰러지면 1회 자동 부활. 성급 수치는 부활 횟수 (0이면 1회, 쌓이지 않음)
+/// 주인공이 쓰러지면 1회 자동 부활. 성급 수치는 부활 횟수 (0이면 1회, 쌓이지 않음). 이펙트는 부활 발동 시 재생
 /// </summary>
 public class CReviveEffect : ISkillEffect
 {
@@ -100,5 +111,6 @@ public class CReviveEffect : ISkillEffect
 
         int charges = Mathf.Max(1, Mathf.RoundToInt(context.Unlock.value));
         status.GrantRevive(charges);
+        context.System.SetReviveVfx(context.Unlock);   // 이펙트는 부활이 실제로 발동할 때 재생
     }
 }
