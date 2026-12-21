@@ -1152,6 +1152,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _isInteractable: 0
+  _hideWhenLocked: []
 --- !u!1 &766687402
 GameObject:
   m_ObjectHideFlags: 0
@@ -2080,6 +2081,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _isInteractable: 1
+  _hideWhenLocked: []
 --- !u!1001 &1357741445
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2318,6 +2320,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _isInteractable: 1
+  _hideWhenLocked: []
 --- !u!1 &1425341018
 GameObject:
   m_ObjectHideFlags: 0
@@ -3157,6 +3160,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _isInteractable: 1
+  _hideWhenLocked: []
 --- !u!1 &1662745002
 GameObject:
   m_ObjectHideFlags: 0
@@ -3932,7 +3936,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f465fc955c415b94fae07d7ece095daa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _isInteractable: 0
+  _isInteractable: 1
+  _hideWhenLocked: []
 --- !u!4 &2127100262
 Transform:
   m_ObjectHideFlags: 0
