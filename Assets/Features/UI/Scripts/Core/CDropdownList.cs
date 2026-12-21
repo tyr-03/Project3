@@ -60,10 +60,13 @@ public class CDropdownList : CUIWindow
     private readonly List<Button> _items = new List<Button>();
     private int _value;
     private Canvas _listCanvas;
+    private Image _arrow;
+    private string _arrowFormat;
     #endregion
 
     #region 프로퍼티
     public int Value => _value;
+    public Button ToggleButton => _toggleButton;
     #endregion
 
     #region 이벤트 함수
@@ -153,6 +156,10 @@ public class CDropdownList : CUIWindow
         DrawItems();
         ApplySorting();
         _listRoot.SetActive(true);
+        if (_arrow != null)
+        {
+            _arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
+        }
         SelectNow(_items[_value].gameObject);
     }
 
@@ -186,9 +193,28 @@ public class CDropdownList : CUIWindow
         return true;
     }
 
+    public void SetArrow(Image arrow, string format = null)
+    {
+        if (_arrow != null)
+        {
+            _arrow.gameObject.SetActive(false);
+        }
+        _arrow = arrow;
+        _arrowFormat = format;
+        if (_arrow != null)
+        {
+            _arrow.gameObject.SetActive(true);
+        }
+        Redraw();
+    }
+
     private void Hide()
     {
         _listRoot.SetActive(false);
+        if (_arrow != null)
+        {
+            _arrow.rectTransform.localRotation = Quaternion.identity;
+        }
         CloseWindow(false);
     }
 
@@ -208,7 +234,7 @@ public class CDropdownList : CUIWindow
     // 펼치기 버튼 글자와 (열려 있으면) 항목 색
     private void Redraw()
     {
-        _valueLabel.text = _options.Count > 0 ? string.Format(_valueFormat, _options[_value]) : string.Empty;
+        _valueLabel.text = _options.Count > 0 ? string.Format(_arrowFormat ?? _valueFormat, _options[_value]) : string.Empty;
 
         if (IsOpen)
         {
@@ -249,6 +275,7 @@ public class CDropdownList : CUIWindow
             // 공용 버튼은 흰 그림에 색을 곱하는(Color Tint) 방식이라 기본 색(normalColor)을 바꿈
             ColorBlock colors = _items[i].colors;
             colors.normalColor = i == _value ? _selectedColor : _normalColor;
+            colors.selectedColor = _arrow != null ? colors.normalColor : _itemPrefab.colors.selectedColor;
             _items[i].colors = colors;
         }
 

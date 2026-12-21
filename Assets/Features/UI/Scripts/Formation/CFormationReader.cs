@@ -14,16 +14,17 @@ using UnityEngine;
 /// <summary>
 /// 편성 파트 코드(CFormationPart, CFormationBulkEdit, CTargetPriorityPopup)가 같이 쓰는 팀원 데이터 읽기 함수와 결과 문구
 /// 사용 방법
-///  - 붙이지 않는다. CFormationData.GetSlotCompanion(0)처럼 바로 부른다.
+///  - 붙이지 않는다. CFormationReader.GetSlotCompanion(0)처럼 바로 부른다.
 /// </summary>
-public static class CFormationData
+public static class CFormationReader
 {
     #region 상수
     public const string NoneText = "없음";
+    private const string DefaultGunText = "기본 총기";
     public const string NotReadyText = "편성 정보를 불러오지 못했습니다.";
     private const string LockedText = "지금은 편성을 바꿀 수 없습니다.";
     private const string NotOwnedText = "보유하지 않은 대상입니다.";
-    private const string PlayerGunText = "주인공이 장착 중인 총기입니다.";
+    private const string PlayerGunText = "알파가 장착 중인 총기입니다.";
     #endregion
 
     #region 슬롯 · 동료 · 총기
@@ -136,7 +137,7 @@ public static class CFormationData
     {
         if (string.IsNullOrEmpty(gunId))
         {
-            return NoneText;
+            return DefaultGunText;
         }
 
         CEquipmentData data = CGameDatabase.Instance != null ? CGameDatabase.Instance.GetEquipment(gunId) : null;

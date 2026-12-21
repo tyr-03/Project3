@@ -5,7 +5,7 @@ using UnityEngine;
 /// 사용 방법
 ///  - CGachaScreen이 만들어 CGachaResultPanel에 목록으로 넘기고, CGachaCard가 그린다.
 /// </summary>
-public class GachaResultData
+public class CGachaResult
 {
     public Sprite portrait;     // 카드 그림 (동료·총기 모두 목록 카드와 같은 그림)
     public string displayName;
