@@ -19,12 +19,28 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
     [SerializeField] private bool _useAnimationAttackEvent;
     [SerializeField] private float _deathReturnDelay = 1.5f;
+
+    [Header("Attack Distance Tuning")]
+    [SerializeField] private float _attackDistanceBonus = 0.8f;
+    // 좀비들이 한 줄로 겹치지 않게 하도록 랜덤 정지 거리 구현
+    [SerializeField] private float _attackDistanceRandomRange = 0.45f;
+    [SerializeField] private float _attackExitBuffer = 0.35f;
+    [SerializeField] private float _attackLaneHalfWidth = 1.2f;
+    [SerializeField] private float _separationRadius = 0.45f;
+    [SerializeField] private float _firstAttackDelay = 0.15f;
+
+    [Header("Animation Variation")]
+    [SerializeField] private float _animSpeedMin = 0.85f;
+    [SerializeField] private float _animSpeedMax = 1.15f;
+
     #endregion
 
     #region Fields
     private static readonly int _animIsMovingHash = Animator.StringToHash("IsMoving");
     private static readonly int _animAttackHash = Animator.StringToHash("Attack");
     private static readonly int _animDieHash = Animator.StringToHash("Die");
+    private static readonly int _animOffsetHash = Animator.StringToHash("AnimOffset");
+    private static readonly int _animMirrorHash = Animator.StringToHash("MoveMirror");
 
     private CEnemyDataSO _data;
     private EnemyStatData _runtimeStat;
@@ -40,6 +56,13 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private float _stunEndTime;
     private float _slowEndTime;
     private bool _isWaitingPoolReturn;
+    private float _effectiveAttackRange;
+    private float _attackLaneOffsetZ;
+    private float _baseAnimSpeed = 1.0f;
+
+    private bool _isAnimParamsCached;
+    private bool _hasAnimOffsetParam;
+    private bool _hasMoveMirrorParam;
     #endregion
 
     #region Properties
@@ -50,6 +73,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     public EnemyStatData RuntimeStat => _runtimeStat;
     public float CurrentHp => _currentHp;
     public float MaxHp => _runtimeStat.MaxHp;
+    public float SeparationRadius => _separationRadius;
+    public float EffectiveAttackRange => _effectiveAttackRange;
     #endregion
 
     public event Action<CEnemyController> OnEnemyDied;
@@ -87,8 +112,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _playerTarget = playerTarget;
         _pipeline = pipeline;
 
+        float randomRangeOffset = _attackDistanceRandomRange > 0.0f ? UnityEngine.Random.Range(0.0f, _attackDistanceRandomRange) : 0.0f;
+        _effectiveAttackRange = _runtimeStat.AttackRange + _attackDistanceBonus + randomRangeOffset;
+        _attackLaneOffsetZ = _attackLaneHalfWidth > 0.0f ? UnityEngine.Random.Range(-_attackLaneHalfWidth, _attackLaneHalfWidth) : 0.0f;
+
         _currentHp = _runtimeStat.MaxHp;
-        _attackTimer = 0.0f;
+        _attackTimer = GetReadyAttackTimer();
         _deathTimer = 0.0f;
         _moveSpeedMultiplier = 1.0f;
         _isStunned = false;
@@ -103,6 +132,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         ResetAnimatorState();
         SetState(EEnemyState.Move);
+        ApplyAnimationVariation();
         OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
     }
 
@@ -188,43 +218,106 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         }
     }
 
+    private Vector3 GetLaneTargetPosition()
+    {
+        Vector3 playerPos = _playerTarget.Transform.position;
+        return new Vector3(playerPos.x, transform.position.y, playerPos.z + _attackLaneOffsetZ);
+    }
+
     private void UpdateMove()
     {
-        Vector3 toTarget = _playerTarget.Transform.position - transform.position;
+        _attackTimer = Mathf.Min(_attackTimer + Time.deltaTime, GetReadyAttackTimer());
+
+        Vector3 toTarget = GetLaneTargetPosition() - transform.position;
         toTarget.y = 0.0f;
         float distance = toTarget.magnitude;
 
         if (distance <= _runtimeStat.AttackRange)
         {
+            FacePlayer();
             SetState(EEnemyState.Attack);
             return;
         }
 
-        Vector3 dir = toTarget.normalized;
-        float speed = _runtimeStat.MoveSpeed * _moveSpeedMultiplier;
-        transform.position += dir * (speed * Time.deltaTime);
-        transform.forward = dir;
+        Vector3 dir = toTarget / distance;
+        transform.rotation = Quaternion.LookRotation(dir);
+
+        float moveStep = _runtimeStat.MoveSpeed * _moveSpeedMultiplier * Time.deltaTime;
+        float clampedStep = Mathf.Min(moveStep, distance - _effectiveAttackRange);
+        transform.position += dir * clampedStep;
+
+        if (distance - clampedStep <= _effectiveAttackRange + 0.01f)
+        {
+            FacePlayer();
+            SetState(EEnemyState.Attack);
+        }
     }
 
     private void UpdateAttack()
     {
-        Vector3 toTarget = _playerTarget.Transform.position - transform.position;
+        Vector3 toTarget = GetLaneTargetPosition() - transform.position;
         toTarget.y = 0.0f;
 
-        if (toTarget.magnitude > _runtimeStat.AttackRange)
+        if (toTarget.magnitude > _effectiveAttackRange + _attackExitBuffer)
         {
             SetState(EEnemyState.Move);
             return;
         }
 
+        FacePlayer();
+
         _attackTimer += Time.deltaTime;
-        float interval = 1.0f / Mathf.Max(0.1f, _runtimeStat.AttackSpeed);
+        float interval = GetAttackInterval();
 
         if (_attackTimer >= interval)
         {
             _attackTimer = 0.0f;
             TriggerAttack();
         }
+    }
+
+    private void FacePlayer()
+    {
+        if (_playerTarget == null)
+        {
+            return;
+        }
+
+        Vector3 lookDir = _playerTarget.Transform.position - transform.position;
+        lookDir.y = 0.0f;
+
+        if (lookDir.sqrMagnitude > 0.0001f)
+        {
+            transform.rotation = Quaternion.LookRotation(lookDir);
+        }
+    }
+
+    public void ApplySeparationOffset(Vector3 offset, float minZ, float maxZ)
+    {
+        if (!IsAlive)
+        {
+            return;
+        }
+
+        Vector3 nextPos = transform.position + offset;
+        nextPos.z = Mathf.Clamp(nextPos.z, minZ, maxZ);
+
+        if (_playerTarget != null)
+        {
+            Vector3 playerPos = _playerTarget.Transform.position;
+            Vector3 fromPlayer = nextPos - playerPos;
+            fromPlayer.y = 0.0f;
+
+            float dist = fromPlayer.magnitude;
+            if (dist > 0.0001f && dist < _effectiveAttackRange)
+            {
+                Vector3 clamped = fromPlayer * (_effectiveAttackRange / dist);
+                nextPos.x = playerPos.x + clamped.x;
+                nextPos.z = Mathf.Clamp(playerPos.z + clamped.z, minZ, maxZ);
+            }
+        }
+
+        transform.position = nextPos;
     }
 
     private void TriggerAttack()
@@ -332,6 +425,67 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         _moveSpeedMultiplier = isActive ? Mathf.Min(_moveSpeedMultiplier, multiplier) : multiplier;
         _slowEndTime = isActive ? Mathf.Max(_slowEndTime, Time.time + duration) : Time.time + duration;
+        UpdateAnimatorSpeed();
+    }
+
+    private void CacheAnimatorParameters()
+    {
+        if (_isAnimParamsCached || _animator == null || !_animator.isActiveAndEnabled)
+        {
+            return;
+        }
+
+        _isAnimParamsCached = true;
+        _hasAnimOffsetParam = false;
+        _hasMoveMirrorParam = false;
+
+        AnimatorControllerParameter[] parameters = _animator.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            int hash = parameters[i].nameHash;
+            if (hash == _animOffsetHash)
+            {
+                _hasAnimOffsetParam = true;
+            }
+            else if (hash == _animOffsetHash)
+            {
+                _hasMoveMirrorParam = true;
+            }
+        }
+    }
+
+    private void ApplyAnimationVariation()
+    {
+        if (_animator == null)
+        {
+            return;
+        }
+
+        CacheAnimatorParameters();
+
+        _baseAnimSpeed = UnityEngine.Random.Range(_animSpeedMin, _animSpeedMax);
+
+        if (_hasAnimOffsetParam)
+        {
+            _animator.SetFloat(_animOffsetHash, UnityEngine.Random.value);
+        }
+
+        if (_hasMoveMirrorParam)
+        {
+            _animator.SetBool(_animMirrorHash, UnityEngine.Random.value < 0.5f);
+        }
+
+        UpdateAnimatorSpeed();
+    }
+
+    private void UpdateAnimatorSpeed()
+    {
+        if (_animator == null)
+        {
+            return;
+        }
+
+        _animator.speed = _state == EEnemyState.Dead ? 1.0f : _baseAnimSpeed * _moveSpeedMultiplier;
     }
 
     private void ResetAnimatorState()
@@ -394,5 +548,15 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         _isWaitingPoolReturn = false;
         OnReadyToReturnPool?.Invoke(this);
+    }
+
+    private float GetAttackInterval()
+    {
+        return 1.0f / Mathf.Max(0.1f, _runtimeStat.AttackSpeed);
+    }
+
+    private float GetReadyAttackTimer()
+    {
+        return Mathf.Max(0.0f, GetAttackInterval() - Mathf.Max(0.0f, _firstAttackDelay));
     }
 }
