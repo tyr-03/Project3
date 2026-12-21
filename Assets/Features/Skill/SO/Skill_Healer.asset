@@ -19,35 +19,40 @@ MonoBehaviour:
   duration: 5
   value: 0
   range: 0
+  isPassive: 0
   starUnlocks:
   - star: 1
     effect: 0
     value: 10
     description: "\uC77C\uBC18\uC801\uC778 \uCCB4\uB825 \uD68C\uBCF5"
     vfx: {fileID: 2457285412779223385, guid: e54baf4aa0410914cb5e0714938db856, type: 3}
-    vfxScale: 1
+    vfxScale: 1.5
+    isPassive: 0
   - star: 2
     effect: 1
     value: 0
     description: "\uB514\uBC84\uD504 \uD6A8\uACFC \uC81C\uAC70"
     vfx: {fileID: 2457285412779223385, guid: 8095cf0db38100248a5bd353def4dcaf, type: 3}
-    vfxScale: 1
+    vfxScale: 1.5
+    isPassive: 0
   - star: 3
     effect: 2
     value: 8
     description: "\uC274\uB4DC \uC0DD\uC131"
-    vfx: {fileID: 2457285412779223385, guid: 5402ef54eeb82d547b8e60dfa2220ec3, type: 3}
-    vfxScale: 1
+    vfx: {fileID: 2457285412779223385, guid: c98b8569d9d0bd64a88e93d0ab74670d, type: 3}
+    vfxScale: 1.5
+    isPassive: 0
   - star: 4
     effect: 3
     value: 1
     description: "\uCD08\uACFC\uB41C \uD790\uB7C9 \uC274\uB4DC\uB85C \uC804\uD658"
     vfx: {fileID: 2457285412779223385, guid: c98b8569d9d0bd64a88e93d0ab74670d, type: 3}
-    vfxScale: 1
+    vfxScale: 1.5
+    isPassive: 0
   - star: 5
     effect: 4
     value: 1
     description: "\uB3D9\uB8CC 1\uBA85 \uBD80\uD65C"
     vfx: {fileID: 2457285412779223385, guid: 8095cf0db38100248a5bd353def4dcaf, type: 3}
-    vfxScale: 1
+    vfxScale: 1.5
     isPassive: 1
