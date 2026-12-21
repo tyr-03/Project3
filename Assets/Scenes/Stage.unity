@@ -3128,13 +3128,19 @@ MonoBehaviour:
   _defaultSlowRatio: 0.4
   critChance: 0
   critDamageMultiplier: 1.5
-  _fireballSpeed: 15
+  _arrowImpactDelay: 0.5
+  _fireballImpactDelay: 0.2
   _fireballExplosionRadius: 2.5
   _windFieldTickInterval: 0.5
   _defaultLightningChains: 3
   _lightningChainRange: 4
-  fireballVfx: {fileID: 0}
-  windFieldVfx: {fileID: 0}
+  _vfxLifetime: 5
+  _vfxMaxIntensity: 1.5
+  _vfxGroundIgnoreLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  _maxActiveVfx: 6
+  _maxStunVfxCount: 3
 --- !u!4 &480190997
 Transform:
   m_ObjectHideFlags: 0
@@ -31449,11 +31455,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 742ecd5a85fe8e84a802b491153fa839, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _stages:
-  - {fileID: 11400000, guid: 5068e1aad249f6f48b6ce12dcf2440a0, type: 2}
-  - {fileID: 11400000, guid: 23212929b1995904c977a271bda915bc, type: 2}
-  - {fileID: 11400000, guid: c9e310e249eb02b49863469ccb362536, type: 2}
-  - {fileID: 11400000, guid: 96708c96b1444d645957999471b64171, type: 2}
   _defaultFloorIndex: 0
   _autoStartOnStart: 1
   _isAutoAdvance: 1
@@ -31463,6 +31464,8 @@ MonoBehaviour:
   _playerShooter: {fileID: 1117209999}
   _spawnPoint: {fileID: 362397521}
   _spawnHalfWidth: 2
+  _minSpawnZGap: 0.9
+  _enemySeparationStrength: 4.5
   _enemyPrefab: {fileID: 8932483353982828605, guid: 59becedc5550a6e49a88e6a7322a58a5, type: 3}
   _enemyPoolCapacity: 30
   _projectilePrefab: {fileID: 6641662145583843498, guid: c6ac2db42d0521742bab5ce6384e7d30, type: 3}
@@ -34095,6 +34098,63 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: abc00000000009737610904651566923, type: 3}
+--- !u!1001 &2088123651
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6682192073089740226, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7438126784935828101, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
+      propertyPath: m_Name
+      value: SkillCameraShake
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 13619e8583a9c86419fd36a155682b83, type: 3}
 --- !u!1 &2095455528
 GameObject:
   m_ObjectHideFlags: 0
@@ -34635,6 +34695,7 @@ SceneRoots:
   - {fileID: 447486646}
   - {fileID: 946902810}
   - {fileID: 480190997}
+  - {fileID: 2088123651}
   - {fileID: 1959370257}
   - {fileID: 106060685}
   - {fileID: 1664643014}
