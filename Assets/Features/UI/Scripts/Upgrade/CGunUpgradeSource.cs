@@ -5,6 +5,7 @@ using UnityEngine;
 /*
 [팀원 코드에서 읽는 곳]
 - 보유 목록·정렬: CEquipmentManager.GetGunList (레벨·등급·총기 종류 정렬 모두 팀원 정렬을 그대로 씀)
+- 총기 종류: 오른쪽 필터(전체 / 권총 / 돌격소총 / 샷건 / 저격총)로 그 종류 총기만 보인다. (팀원 GetGunList의 gunType 필터)
   획득순: 팀원 보유 목록(Inventory.owned)은 새로 얻을 때마다 맨 뒤에 붙으므로, 들어온 순서의 반대로 정렬한다.
 - 표시 값: GunListItem(레벨·성급·장착 여부) + CEquipmentUpgradeService.GetLevelCap / GetLevelUpCost / GetStarUpCost / GetPieces / GetGold
 - 판정·실행: CEquipmentUpgradeService.CheckLevelUp / TryLevelUp / CheckStarUp / TryStarUp
@@ -40,6 +41,17 @@ public class CGunUpgradeSource : CUpgradeSource
     public override string ListTitle => "보유 총기";
     public override string KindSortLabel => "총기 종류";
     public override string PieceName => "총기 조각";
+    #endregion
+
+    #region 프로퍼티 - 총기 종류 필터
+    // 필터 칸 순서 (0 = 전체, 1~ = 팀원 GunType)
+    private string[] _kindFilterTexts = { "전체", PistolName, ARName, ShotgunName, SniperName };
+    private GunType[] _kindFilterTypes =
+    {
+        GunType.Pistol, GunType.AR, GunType.Shotgun, GunType.Sniper
+    };
+
+    public override IList<string> KindFilterNames => _kindFilterTexts;
     #endregion
 
     /// <summary>
@@ -81,7 +93,7 @@ public class CGunUpgradeSource : CUpgradeSource
             return result;
         }
 
-        List<GunListItem> guns = manager.GetGunList(ToTeamSort(sort));
+        List<GunListItem> guns = manager.GetGunList(ToTeamSort(sort), GetFilterType(sort));
 
         // 획득순: 팀원 보유 목록(Inventory.owned)에 들어온 순서의 반대 (최근에 얻은 총기가 앞)
         if (sort == EUpgradeSort.Acquired)
@@ -97,6 +109,19 @@ public class CGunUpgradeSource : CUpgradeSource
 
         ApplyOrder(result, isAscending);
         return result;
+    }
+
+    // 총기 종류 정렬일 때 고른 필터 (전체면 null = 모두)
+    private GunType? GetFilterType(EUpgradeSort sort)
+    {
+        int index = KindFilter - 1;
+
+        if (sort != EUpgradeSort.Kind || index < 0 || index >= _kindFilterTypes.Length)
+        {
+            return null;
+        }
+
+        return _kindFilterTypes[index];
     }
 
     // 보유 목록에서 몇 번째로 들어왔는지 (없으면 -1)
