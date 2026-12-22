@@ -12,23 +12,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2289ee9a2323540458520e022385d9fc, type: 3}
   m_Name: StageData_2F
   m_EditorClassIdentifier: 
-  _floorIndex: 2
-  _targetKillCount: 60
-  _maxActiveEnemies: 40
-  _enemyStatMultiplier: 1.25
-  _baseSpawnInterval: 1.1
-  _hordeTriggerProgress: 0.6
-  _hordeSpawnInterval: 0.5
+  _floorIndex: 1
+  _targetKillCount: 50
+  _maxActiveEnemies: 30
+  _enemyStatMultiplier: 1
+  _baseSpawnInterval: 1.2
+  _hordeTriggerProgress: 0.65
+  _hordeSpawnInterval: 0.6
   _hordeDuration: 10
+  _hordeSpecialWeightMultiplier: 2.5
   _spawnTable:
   - EnemyData: {fileID: 11400000, guid: 7a232aba4acc24947b71d3c3eff11942, type: 2}
-    Weight: 30
+    Weight: 40
   - EnemyData: {fileID: 11400000, guid: 0e7952eff93aaaf44829f76b6b552720, type: 2}
-    Weight: 30
+    Weight: 40
   - EnemyData: {fileID: 11400000, guid: df9df9f9b862a124ba5e4f3b3857c4e5, type: 2}
-    Weight: 25
-  - EnemyData: {fileID: 11400000, guid: 208ec5ad055f5b04b98f6c7c21c09de3, type: 2}
-    Weight: 15
-  _clearCoreReward: 20
+    Weight: 20
+  _clearCoreReward: 15
   _clearTicketReward: 1
-  _unlockFeatureId: unlock_shop
+  _unlockFeatureId: unlock_weapon_gacha
