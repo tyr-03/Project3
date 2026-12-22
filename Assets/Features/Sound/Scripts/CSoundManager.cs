@@ -50,7 +50,7 @@ public class CSoundManager : MonoBehaviour
             Instance = null;
         }
     }
-
+ 
     private void OnEnable()
     {
         SceneManager.sceneLoaded += InitPosition;
@@ -77,8 +77,7 @@ public class CSoundManager : MonoBehaviour
 
         transform.position = Camera.main.transform.position;
     }
-    
-  
+     
     public void SetVolume(ESoundName name, float amount)
     {
         _mixer.SetFloat(name.ToString(), amount); 

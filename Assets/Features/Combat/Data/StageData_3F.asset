@@ -13,22 +13,21 @@ MonoBehaviour:
   m_Name: StageData_3F
   m_EditorClassIdentifier: 
   _floorIndex: 3
-  _targetKillCount: 70
-  _maxActiveEnemies: 45
-  _enemyStatMultiplier: 1.5
-  _baseSpawnInterval: 1
-  _hordeTriggerProgress: 0.55
-  _hordeSpawnInterval: 0.4
-  _hordeDuration: 10
+  _targetKillCount: 50
+  _maxActiveEnemies: 30
+  _enemyStatMultiplier: 1.25
+  _baseSpawnInterval: 1.15
+  _hordeTriggerProgress: 0.65
+  _hordeSpawnInterval: 0.55
+  _hordeDuration: 8
+  _hordeSpecialWeightMultiplier: 2.5
   _spawnTable:
   - EnemyData: {fileID: 11400000, guid: 7a232aba4acc24947b71d3c3eff11942, type: 2}
-    Weight: 30
+    Weight: 40
   - EnemyData: {fileID: 11400000, guid: 0e7952eff93aaaf44829f76b6b552720, type: 2}
-    Weight: 30
+    Weight: 40
   - EnemyData: {fileID: 11400000, guid: df9df9f9b862a124ba5e4f3b3857c4e5, type: 2}
-    Weight: 25
-  - EnemyData: {fileID: 11400000, guid: 208ec5ad055f5b04b98f6c7c21c09de3, type: 2}
-    Weight: 15
-  _clearCoreReward: 30
-  _clearTicketReward: 2
-  _unlockFeatureId: 
+    Weight: 20
+  _clearCoreReward: 25
+  _clearTicketReward: 0
+  _unlockFeatureId: unlock_shop

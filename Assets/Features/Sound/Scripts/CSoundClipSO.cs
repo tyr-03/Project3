@@ -10,15 +10,15 @@ public class CSoundClipSO : ScriptableObject
     protected Dictionary<string, AudioClip> _clips = new();
 
     public Dictionary<string, AudioClip> Clips => _clips;
-     
+
     public void InitDi()
     {
         if (_clips == null || _audioSource == null || _name == null)
         {
             Debug.Log("필드 확인");
             return;
-
         }
+
         //공백이 있으면 제거 
         for (int i = _name.Count - 1; i >= 0; i--)
         {

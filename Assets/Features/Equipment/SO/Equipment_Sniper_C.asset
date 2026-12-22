@@ -23,11 +23,12 @@ MonoBehaviour:
   firePattern: 0
   muzzleOffset: {x: 0, y: 0}
   previewModel: {fileID: 6116231548449143479, guid: bb3265daacd6f6740b07cbb41cb28143, type: 3}
+  combatPrefab: {fileID: 5632770911963232032, guid: 527e3038a584a07478a06df9077cc0cd, type: 3}
   baseStat:
     hp: 0
     hpRegen: 0
     attack: 30
-    attackSpeed: 0.5
+    attackSpeed: 0.22
     penetration: 0
     critChance: 0.2
     critDamage: 2

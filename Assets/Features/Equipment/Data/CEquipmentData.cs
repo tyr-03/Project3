@@ -18,6 +18,9 @@ public class CEquipmentData : CUpgradableData
     [Tooltip("정비창에 표시할 메시 전용 프리팹. 비어 있으면 아이콘을 사용한다.")]
     public GameObject previewModel;
 
+    [Tooltip("전투에서 주인공이 손에 드는 총 프리팹 (Features/Player/Gun의 PF_ 프리팹). 비어 있으면 전투 씬에 배치된 총을 그대로 쓴다.")]
+    public GameObject combatPrefab;
+
     [Header("수치")]
     public StatBlock baseStat;
     #endregion

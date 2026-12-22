@@ -1,4 +1,5 @@
-using Cysharp.Threading.Tasks; 
+using Cysharp.Threading.Tasks;
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement; 
 public enum ESceneName
@@ -13,13 +14,21 @@ public enum ESceneName
 public class CSceneManager : MonoBehaviour
 {  
     [SerializeField] private CanvasGroup _panel;
-    [SerializeField] float _fadeInterval = 1f;
+    [SerializeField] private float _fadeInterval = 1f;
 
     public static CSceneManager Instance { get; private set; }
       
     #region 내부 변수 
     float _time;
     private bool _isLoading = false;
+    #endregion
+    
+    #region 이벤트
+    public event Action IsSceneChanged;
+    #endregion
+
+    #region 프로퍼티
+    public float FadeInterval => _fadeInterval;
     #endregion
 
     #region 이벤트 함수
@@ -49,8 +58,10 @@ public class CSceneManager : MonoBehaviour
     public void LoadScene(ESceneName name)
     { 
         if (!_isLoading)
-        {
-            Loading(name).Forget();
+        { 
+            IsSceneChanged?.Invoke();
+
+            Loading(name).Forget(); 
         } 
     }
     #endregion

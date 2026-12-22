@@ -1,5 +1,5 @@
 using System.IO;
-using UnityEngine;
+using UnityEngine; 
 
 public class CSaveLoadManager : MonoBehaviour 
 {
@@ -8,9 +8,13 @@ public class CSaveLoadManager : MonoBehaviour
     private static CSaveLoadManager _instance;
 
     private string _extension = ".json";
+       
+    //슬롯이 여러개 필요하다면 변수를 배열이나 리스트로 만들고 슬롯 컨트롤러를 만든다 
+    private string _slot = "_001";
 
     public static CSaveLoadManager Instance => _instance;
-     
+
+    #region 이벤트 함수 
     private void Awake()
     {
         if(_instance != null && _instance != this)
@@ -31,7 +35,9 @@ public class CSaveLoadManager : MonoBehaviour
             _instance = null; 
         }
     }
-     
+    #endregion
+
+    #region 퍼블릭 함수 
     public void RefreshData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
     {
         SaveData.RefreshData();
@@ -53,7 +59,7 @@ public class CSaveLoadManager : MonoBehaviour
 
         string json = JsonUtility.ToJson(SaveData, true);
 
-        string path = Path.Combine(Application.persistentDataPath, SaveData.Name+ _extension); 
+        string path = Path.Combine(Application.persistentDataPath, _slot, SaveData.Name+ _extension); 
 
         File.WriteAllText(path, json);
 
@@ -63,12 +69,24 @@ public class CSaveLoadManager : MonoBehaviour
      
     public void LoadData<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
     {
-        if(!SearchingFile(SaveData))
+        if (!SearchingDirectory())
+        {
+            Debug.Log($"폴더가 없습니다");
+
+            string emptyDi = Path.Combine(Application.persistentDataPath, _slot);
+
+            Directory.CreateDirectory(emptyDi);
+
+            Debug.Log($"폴더 생성 완료");
+        }
+
+        if (!SearchingFile(SaveData))
         {
             Debug.Log($"{SaveData}파일이 없습니다");
 
-            string empty = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
-
+            
+            string empty = Path.Combine(Application.persistentDataPath, _slot, SaveData.Name + _extension);
+            
             // 핸들을 바로 닫아야 이후 저장(File.WriteAllText)이 '파일 사용 중' 오류 없이 된다
             File.Create(empty).Dispose();
 
@@ -76,7 +94,7 @@ public class CSaveLoadManager : MonoBehaviour
             return;
         }
 
-        string path = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
+        string path = Path.Combine(Application.persistentDataPath, _slot, SaveData.Name + _extension);
 
         string read = File.ReadAllText(path);
 
@@ -108,13 +126,42 @@ public class CSaveLoadManager : MonoBehaviour
 
         Debug.Log("초기화 완료"); 
     }
-    private bool SearchingFile<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData) 
+    
+    /// <summary>
+    /// 폴더를 삭제하여 모든 데이터 삭제
+    /// / 새 게임 버튼에 연결
+    /// </summary>
+    public void DeleteData()
     {
-        string path = Path.Combine(Application.persistentDataPath, SaveData.Name + _extension);
+        if(!SearchingDirectory())
+        {
+            return;
+        }
+
+        string path = Path.Combine(Application.persistentDataPath, _slot);
          
-        return File.Exists(path);
-         
+        Directory.Delete(path,true);
     }
-  
+
+    /// <summary>
+    /// 기존 저장된 데이터가 존재하는지 여부
+    /// </summary> 
+    public bool SearchingDirectory()
+    {
+        string path = Path.Combine(Application.persistentDataPath, _slot);
+
+        return Directory.Exists(path);
+    } 
+    #endregion
+
+    #region 내부 함수 
+    private bool SearchingFile<TGameData, TSaveData>(CDataStorage<TGameData, TSaveData> SaveData)
+    {
+        string path = Path.Combine(Application.persistentDataPath, _slot, SaveData.Name + _extension);
+
+        return File.Exists(path);
+
+    } 
+    #endregion
 }
 

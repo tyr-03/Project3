@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 1672996880827959322}
   - component: {fileID: 3769293980147042834}
   m_Layer: 0
-  m_Name: Effect
+  m_Name: EffectGun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -143,3 +143,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _source: {fileID: 1672996880827959322}
   _soundClip: {fileID: 11400000, guid: 2234c102d2713ad46887b3a340f915e1, type: 2}
+  volScale: 0.2
