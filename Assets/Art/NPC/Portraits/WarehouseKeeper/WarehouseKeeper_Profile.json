@@ -1,0 +1,155 @@
+{
+  "id": "WarehouseKeeper",
+  "role": "창고지기",
+  "status": "Completed",
+  "model": "Assets/Art/NPC/Meshy_AI_warehouse_keeper_rigged_20261214_animate.glb",
+  "defaultExpression": "Neutral",
+  "profileImage": "Card/WarehouseKeeper_Neutral_Card.png",
+  "dialogueImage": "Bust/WarehouseKeeper_Neutral_Bust.png",
+  "sprites": [
+    {
+      "expression": "Neutral",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Bust/WarehouseKeeper_Neutral_Bust.png",
+      "guid": "9eea1ea94ae248ee97c3abada57725f1"
+    },
+    {
+      "expression": "Smile",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Bust/WarehouseKeeper_Smile_Bust.png",
+      "guid": "407682c498554be0988a1b6fb05191b7"
+    },
+    {
+      "expression": "Doubt",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Bust/WarehouseKeeper_Doubt_Bust.png",
+      "guid": "9bfea5c350624e1a92810c6e2d736b3e"
+    },
+    {
+      "expression": "Concern",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Bust/WarehouseKeeper_Concern_Bust.png",
+      "guid": "d34eb4b8b82d413b958cb0b08ec1f17e"
+    },
+    {
+      "expression": "Surprise",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Bust/WarehouseKeeper_Surprise_Bust.png",
+      "guid": "70ed989009f84744be1a6a1e6c25e5e0"
+    },
+    {
+      "expression": "Reprimand",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Bust/WarehouseKeeper_Reprimand_Bust.png",
+      "guid": "fba1344cb0cd4168a31b3eaca65d18c7"
+    },
+    {
+      "expression": "Neutral",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Card/WarehouseKeeper_Neutral_Card.png",
+      "guid": "3758d93844fa4bc5862a793925fe16e7"
+    },
+    {
+      "expression": "Smile",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Card/WarehouseKeeper_Smile_Card.png",
+      "guid": "49c05cad6a8a4de6bd5bda284d6d08f8"
+    },
+    {
+      "expression": "Doubt",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Card/WarehouseKeeper_Doubt_Card.png",
+      "guid": "17d71b1c9a1c44d2a4346ffcc89a3b46"
+    },
+    {
+      "expression": "Concern",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Card/WarehouseKeeper_Concern_Card.png",
+      "guid": "b295d0dfc54f47afac95269d5c188937"
+    },
+    {
+      "expression": "Surprise",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Card/WarehouseKeeper_Surprise_Card.png",
+      "guid": "00c13e4da00f4c7eaeaab7c9f12fa4b0"
+    },
+    {
+      "expression": "Reprimand",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Card/WarehouseKeeper_Reprimand_Card.png",
+      "guid": "e0fb818b9196453ca00ad3785543528c"
+    },
+    {
+      "expression": "Neutral",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Full/WarehouseKeeper_Neutral_Full.png",
+      "guid": "321d9d6f896d4981b2d9689c873c034b"
+    },
+    {
+      "expression": "Smile",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Full/WarehouseKeeper_Smile_Full.png",
+      "guid": "a8c2b161ac694c5ab8d2db95eb7f4ad2"
+    },
+    {
+      "expression": "Doubt",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Full/WarehouseKeeper_Doubt_Full.png",
+      "guid": "ed47e54330314b0cb16517a82cf3117b"
+    },
+    {
+      "expression": "Concern",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Full/WarehouseKeeper_Concern_Full.png",
+      "guid": "f38b4f2244e24e9fa705c0e2c4df3b0a"
+    },
+    {
+      "expression": "Surprise",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Full/WarehouseKeeper_Surprise_Full.png",
+      "guid": "036850f62a554d93818627c3ff167270"
+    },
+    {
+      "expression": "Reprimand",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/Full/WarehouseKeeper_Reprimand_Full.png",
+      "guid": "f072ea07de674f929fe9aff4e5df99e0"
+    },
+    {
+      "expression": "Neutral",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/HUD/WarehouseKeeper_Neutral_HUD.png",
+      "guid": "918c47f01b9747d1a8be725a09467738"
+    },
+    {
+      "expression": "Smile",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/HUD/WarehouseKeeper_Smile_HUD.png",
+      "guid": "b0fcda04279b4825aac2881e07a60e6a"
+    },
+    {
+      "expression": "Doubt",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/HUD/WarehouseKeeper_Doubt_HUD.png",
+      "guid": "7c69abb910424576be3301be01db12ec"
+    },
+    {
+      "expression": "Concern",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/HUD/WarehouseKeeper_Concern_HUD.png",
+      "guid": "df748fbe81f242eeb9f358cab1da8cb2"
+    },
+    {
+      "expression": "Surprise",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/HUD/WarehouseKeeper_Surprise_HUD.png",
+      "guid": "cafba63773954863912a8af136b85de3"
+    },
+    {
+      "expression": "Reprimand",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/WarehouseKeeper/HUD/WarehouseKeeper_Reprimand_HUD.png",
+      "guid": "4c2800d2f4d349a5940f9dcab76c5916"
+    }
+  ]
+}
