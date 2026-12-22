@@ -1,0 +1,155 @@
+{
+  "id": "Researcher",
+  "role": "연구원",
+  "status": "Completed",
+  "model": "Assets/Art/NPC/Meshy_AI_female_researcher_rigged_20261209_animate.glb",
+  "defaultExpression": "Neutral",
+  "profileImage": "Card/Researcher_Neutral_Card.png",
+  "dialogueImage": "Bust/Researcher_Neutral_Bust.png",
+  "sprites": [
+    {
+      "expression": "Neutral",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Bust/Researcher_Neutral_Bust.png",
+      "guid": "be6857110770464498f194dc6e2bff2d"
+    },
+    {
+      "expression": "Smile",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Bust/Researcher_Smile_Bust.png",
+      "guid": "456a643b299340b9b580ecfebd18516b"
+    },
+    {
+      "expression": "Doubt",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Bust/Researcher_Doubt_Bust.png",
+      "guid": "07f8142a2e9c4e73991b8ac8ee6fcff5"
+    },
+    {
+      "expression": "Concern",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Bust/Researcher_Concern_Bust.png",
+      "guid": "3f6253d8bfff418f93e1dad003fe0dbd"
+    },
+    {
+      "expression": "Surprise",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Bust/Researcher_Surprise_Bust.png",
+      "guid": "fe3195a0bbb94ef6bb3c264cd857057a"
+    },
+    {
+      "expression": "Reprimand",
+      "type": "Bust",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Bust/Researcher_Reprimand_Bust.png",
+      "guid": "2173a122a238493e835d7b606865cccd"
+    },
+    {
+      "expression": "Neutral",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Card/Researcher_Neutral_Card.png",
+      "guid": "822010f6234d44b8aa0aed42215965ea"
+    },
+    {
+      "expression": "Smile",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Card/Researcher_Smile_Card.png",
+      "guid": "95fe91ecddbb437cba10802abda77b29"
+    },
+    {
+      "expression": "Doubt",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Card/Researcher_Doubt_Card.png",
+      "guid": "8aa5ff8c4bf742968f510ef6fbd3bdd7"
+    },
+    {
+      "expression": "Concern",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Card/Researcher_Concern_Card.png",
+      "guid": "0cf81dd6739c4628bd065a2a3466a191"
+    },
+    {
+      "expression": "Surprise",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Card/Researcher_Surprise_Card.png",
+      "guid": "59c9691c415448daaf1d22c2d8819c52"
+    },
+    {
+      "expression": "Reprimand",
+      "type": "Card",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Card/Researcher_Reprimand_Card.png",
+      "guid": "f5fe51f9507b4a2f9b36176381b7e068"
+    },
+    {
+      "expression": "Neutral",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Full/Researcher_Neutral_Full.png",
+      "guid": "d8dd8fc7c2a143d6a97356672deaaab9"
+    },
+    {
+      "expression": "Smile",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Full/Researcher_Smile_Full.png",
+      "guid": "a88f263a152d4eb3a598ae884d8e61d3"
+    },
+    {
+      "expression": "Doubt",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Full/Researcher_Doubt_Full.png",
+      "guid": "ac4e5bd578554137906a9724faf2b9b4"
+    },
+    {
+      "expression": "Concern",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Full/Researcher_Concern_Full.png",
+      "guid": "bcfca48e53e845b48017f6bc14f8d87f"
+    },
+    {
+      "expression": "Surprise",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Full/Researcher_Surprise_Full.png",
+      "guid": "c844bd205c94431fbb49bf9091de6fff"
+    },
+    {
+      "expression": "Reprimand",
+      "type": "Full",
+      "path": "Assets/Art/NPC/Portraits/Researcher/Full/Researcher_Reprimand_Full.png",
+      "guid": "0bef8f13cbbf47e39947c7b53aa15989"
+    },
+    {
+      "expression": "Neutral",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/Researcher/HUD/Researcher_Neutral_HUD.png",
+      "guid": "e5cf449b86b14ec291b5821a0c29911f"
+    },
+    {
+      "expression": "Smile",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/Researcher/HUD/Researcher_Smile_HUD.png",
+      "guid": "46008ae0e0d74b738b1b16b0a511b580"
+    },
+    {
+      "expression": "Doubt",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/Researcher/HUD/Researcher_Doubt_HUD.png",
+      "guid": "506dd305fbbc42ffbb54126845b182d8"
+    },
+    {
+      "expression": "Concern",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/Researcher/HUD/Researcher_Concern_HUD.png",
+      "guid": "7638de4bf5dd4820998aff2241aa1cec"
+    },
+    {
+      "expression": "Surprise",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/Researcher/HUD/Researcher_Surprise_HUD.png",
+      "guid": "b50a6822d55d4f5aaa8d7f29db87d2c3"
+    },
+    {
+      "expression": "Reprimand",
+      "type": "HUD",
+      "path": "Assets/Art/NPC/Portraits/Researcher/HUD/Researcher_Reprimand_HUD.png",
+      "guid": "386b2af02ff74542b56b83deee561817"
+    }
+  ]
+}
