@@ -10,14 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2289ee9a2323540458520e022385d9fc, type: 3}
-  m_Name: StageData_Test
+  m_Name: StageData_4F
   m_EditorClassIdentifier: 
-  _floorIndex: 0
-  _targetKillCount: 15
-  _maxActiveEnemies: 25
-  _enemyStatMultiplier: 1
-  _baseSpawnInterval: 1.2
-  _hordeTriggerProgress: 0.7
+  _floorIndex: 3
+  _targetKillCount: 70
+  _maxActiveEnemies: 45
+  _enemyStatMultiplier: 1.5
+  _baseSpawnInterval: 1
+  _hordeTriggerProgress: 0.55
   _hordeSpawnInterval: 0.4
   _hordeDuration: 10
   _spawnTable:
@@ -29,6 +29,6 @@ MonoBehaviour:
     Weight: 25
   - EnemyData: {fileID: 11400000, guid: 208ec5ad055f5b04b98f6c7c21c09de3, type: 2}
     Weight: 15
-  _clearCoreReward: 10
-  _clearTicketReward: 1
+  _clearCoreReward: 30
+  _clearTicketReward: 2
   _unlockFeatureId: 
