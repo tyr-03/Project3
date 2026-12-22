@@ -12,13 +12,8 @@ using TMPro;
 - 목록·그림 칸은 쓰지 않는다(UsesList = false). 공통 화면이 숨기고, 이 파트가 자기 배치를 가진다.
 - 강화 단계마다 늘어나는 값은 팀원 강화 데이터(CStatUpgradeData, CGameDatabase.GetStatUpgrade)에서 읽는다.
 
-TODO: [요청 · 알파 강화 담당] 알파 스탯 강화 매니저
-      스탯 7개의 강화 단계 보관·저장, 복제 물질 차감, 전투에 반영(CPlayerStat.SetGoldUpgradeStat)
-      UI가 쓸 것: 스탯별 지금 단계, 다음 단계 비용, 강화 함수(성공/실패 사유), 단계가 바뀌면 알림
-      연결: GetStep, OnClickLevelUp (레벨업 창 CLevelUpPopup으로 열기)
-TODO: [요청 · 알파 강화 담당] 캠프에서 읽을 알파 최종 능력치 (기본 + 강화 + 장착 총기)
-      지금 기본 능력치는 Stage 씬 CPlayerStat 인스펙터에만 있어 캠프에서 읽을 수 없다.
-      연결: DrawSummary
+- 강화 단계, 비용, 강화 실행, 최종 능력치는 CPlayerUpgradeService에서 읽는다. 강화하면 OnUpgraded를 받아 다시 그린다.
+- 화면의 레벨 = 강화 단계 + 1 (동료·총기처럼 Lv. 1부터 시작)
 */
 #endregion
 /// <summary>
@@ -40,16 +35,12 @@ public class CAlphaUpgradePart : CCampManagePart
     private const string NoGunText = "장착한 총기 없음";
     private const string HoneycombTitle = "스탯 강화";
     private const string LevelFormat = "Lv. {0}";
-    private const string PerStepFormat = "단계당 +{0}";
     private const string PreviewFormat = "{0} · 기본 {1} · 단계당 +{2}";
     private const string OwnedTitleText = "보유 복제 물질";
     private const string NeedTitleText = "필요 복제 물질";
     private const string BackText = "뒤로";
     private const string LevelUpText = "레벨업";
-    private const string NotReadyText = "알파 강화 정보를 아직 받을 수 없습니다.";
-    private const string NoDataText = "강화 데이터가 없습니다.";
     private const string NoValueText = "-";
-    private const int NoStep = -1;                  // 강화 단계를 알 수 없을 때
 
     private const string HpName = "체력";
     private const string HpRegenName = "체력 재생";
@@ -81,6 +72,8 @@ public class CAlphaUpgradePart : CCampManagePart
     [SerializeField] private TMP_Text _backLabel;
     [SerializeField] private Button _levelUpButton;
     [SerializeField] private TMP_Text _levelUpLabel;
+    [Tooltip("레벨업 버튼을 누르면 뜨는 창 (올릴 레벨 수 고르기)")]
+    [SerializeField] private CLevelUpPopup _levelUpPopup;
 
     [Header("능력치 글자 색")]
     [SerializeField] private Color _textColor = new Color(0.91f, 0.93f, 0.95f, 1.0f);
@@ -89,6 +82,7 @@ public class CAlphaUpgradePart : CCampManagePart
     #region 내부 변수
     private CCompanionUpgradeStyle _style;
     private CAlphaStatCell _selectedCell;
+    private CUpgradeTableData _costTable;            // 레벨업 창에 넘길 비용 표 (고른 스탯의 비용으로 채움)
     private StatType[] _summaryStats =
     {
         StatType.Hp, StatType.HpRegen, StatType.Attack, StatType.AttackSpeed, StatType.CritChance, StatType.CritDamage
@@ -107,7 +101,7 @@ public class CAlphaUpgradePart : CCampManagePart
             || _gunCaptionLabel == null || _gunNameLabel == null || _gunHintLabel == null
             || _honeycombTitle == null || _cells == null || _cells.Length == 0 || _previewLabel == null
             || _ownedTitle == null || _ownedValue == null || _needTitle == null || _needValue == null || _reasonLabel == null
-            || _backButton == null || _backLabel == null || _levelUpButton == null || _levelUpLabel == null)
+            || _backButton == null || _backLabel == null || _levelUpButton == null || _levelUpLabel == null || _levelUpPopup == null)
         {
             Debug.LogError("[AlphaUpgradePart] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -154,11 +148,24 @@ public class CAlphaUpgradePart : CCampManagePart
     protected override void OnEnter()
     {
         _style?.Apply(Screen.ListPanel, Screen.ZoneName);
+        CPlayerUpgradeService.OnUpgraded += HandleUpgraded;
     }
 
     protected override void OnExit()
     {
+        CPlayerUpgradeService.OnUpgraded -= HandleUpgraded;
+        _levelUpPopup.Close();
         _style?.Restore();
+    }
+
+    private void OnDestroy()
+    {
+        CPlayerUpgradeService.OnUpgraded -= HandleUpgraded;
+
+        if (_costTable != null)
+        {
+            Destroy(_costTable);
+        }
     }
 
     private void LateUpdate()
@@ -194,13 +201,15 @@ public class CAlphaUpgradePart : CCampManagePart
     }
 
     #region 그리기
-    // 알파 최종 능력치: 아직 캠프에서 읽을 곳이 없어 값은 비움
+    // 알파 최종 능력치 (기본 + 강화 + 장착 총기)
     private void DrawSummary()
     {
+        StatBlock stat = CPlayerUpgradeService.GetFinalStat();
+
         for (int i = 0; i < _summaryStats.Length; i++)
         {
-            // TODO: [요청 · 알파 강화 담당] 알파 최종 능력치가 생기면 값 채우기
-            CStatRow row = new CStatRow(GetStatName(_summaryStats[i]), NoValueText, string.Empty);
+            string value = FormatValue(GetStatValue(stat, _summaryStats[i]));
+            CStatRow row = new CStatRow(GetStatName(_summaryStats[i]), value, string.Empty);
             _summaryRows[i].Setup(row, _textColor, _textColor);
         }
     }
@@ -219,26 +228,12 @@ public class CAlphaUpgradePart : CCampManagePart
         _gunNameLabel.text = gun.Data != null ? string.Format(GunInfoFormat, gun.Data.displayName, gun.Level) : NoGunText;
     }
 
-    // 칸: 이름, 단계, 값 (단계를 모르면 강화 데이터의 단계당 증가량)
+    // 칸: 이름, 레벨, 값 (기본 + 강화)
     private void DrawCell(CAlphaStatCell cell)
     {
         CStatUpgradeData data = GetData(cell.Stat);
-        int step = GetStep(cell.Stat);
-        string levelText = string.Format(LevelFormat, step == NoStep ? NoValueText : step.ToString());
-        string valueText;
-
-        if (data == null)
-        {
-            valueText = NoValueText;
-        }
-        else if (step == NoStep)
-        {
-            valueText = string.Format(PerStepFormat, FormatValue(data.valuePerStep));
-        }
-        else
-        {
-            valueText = FormatValue(data.GetValue(step));
-        }
+        string levelText = string.Format(LevelFormat, GetLevel(cell.Stat));
+        string valueText = data != null ? FormatValue(data.GetValue(CPlayerUpgradeService.GetStep(cell.Stat))) : NoValueText;
 
         cell.Draw(GetStatName(cell.Stat), levelText, valueText);
     }
@@ -255,18 +250,19 @@ public class CAlphaUpgradePart : CCampManagePart
         }
 
         CStatUpgradeData data = GetData(_selectedCell.Stat);
-        int step = GetStep(_selectedCell.Stat);
         string statName = GetStatName(_selectedCell.Stat);
 
         _previewLabel.text = data != null ? string.Format(PreviewFormat, statName, FormatValue(data.baseValue), FormatValue(data.valuePerStep)) : statName;
 
         CCurrencyManager currency = CCurrencyManager.Instance;
         _ownedValue.text = currency != null ? currency.GetMaterial().ToString("N0") : NoValueText;
-        _needValue.text = data != null && step != NoStep ? data.GetCost(step).ToString("N0") : NoValueText;
 
-        // TODO: [요청 · 알파 강화 담당] 강화 매니저가 생기면 강화할 수 있는지(재화, 최대 단계) 사유로 바꾸기
-        _reasonLabel.text = data == null ? NoDataText : NotReadyText;
-        _levelUpButton.interactable = false;
+        PlayerUpgradeResult result = CPlayerUpgradeService.CheckUpgrade(_selectedCell.Stat);
+        bool hasNext = result == PlayerUpgradeResult.Success || result == PlayerUpgradeResult.NotEnoughMaterial;
+
+        _needValue.text = hasNext ? CPlayerUpgradeService.GetCost(_selectedCell.Stat).ToString("N0") : NoValueText;
+        _reasonLabel.text = CPlayerUpgradeService.ResultText(result);
+        _levelUpButton.interactable = result == PlayerUpgradeResult.Success;
     }
     #endregion
 
@@ -284,10 +280,60 @@ public class CAlphaUpgradePart : CCampManagePart
         OnClickLevelUp();
     }
 
+    // 레벨업 창에서 올릴 레벨 수를 고르고 강화 (강화할 수 없으면 사유는 아래 줄에 이미 보임)
     private void OnClickLevelUp()
     {
-        // TODO: [요청 · 알파 강화 담당] 강화 매니저가 생기면 레벨업 창(CLevelUpPopup)을 열고 강화 함수를 부르기
-        Debug.Log("[AlphaUpgradePart] 알파 강화 요청: " + _selectedCell.Stat);
+        // 창을 닫을 때 포커스가 이동해도 확인한 스탯만 강화한다.
+        StatType stat = _selectedCell.Stat;
+
+        if (CPlayerUpgradeService.CheckUpgrade(stat) == PlayerUpgradeResult.Success)
+        {
+            _levelUpPopup.Open(CreateEntry(stat), count => LevelUp(stat, count));
+        }
+    }
+
+    // 성공하면 OnUpgraded로 다시 그려짐. 실패 사유만 표시
+    private void LevelUp(StatType stat, int count)
+    {
+        PlayerUpgradeResult result = CPlayerUpgradeService.TryUpgrade(stat, count);
+
+        if (result != PlayerUpgradeResult.Success)
+        {
+            _reasonLabel.text = CPlayerUpgradeService.ResultText(result);
+        }
+    }
+
+    private void HandleUpgraded(StatType stat)
+    {
+        Refresh();
+    }
+
+    // 레벨업 창이 읽는 값. 창은 강화 표(레벨 1 비용 = baseLevelUpCost)로 비용을 세므로 스탯 비용을 같은 표로 옮긴다.
+    private CUpgradeEntry CreateEntry(StatType stat)
+    {
+        CStatUpgradeData data = GetData(stat);
+        int level = GetLevel(stat);
+        int remaining = CPlayerUpgradeService.GetRemainingSteps(stat);
+
+        if (_costTable == null)
+        {
+            _costTable = ScriptableObject.CreateInstance<CUpgradeTableData>();
+        }
+
+        _costTable.baseLevelUpCost = data.baseCost;
+        _costTable.levelUpCostGrowth = data.costGrowth;
+
+        return new CUpgradeEntry
+        {
+            id = data.Id,
+            displayName = GetStatName(stat),
+            level = level,
+            levelCap = remaining == int.MaxValue ? int.MaxValue : level + remaining,
+            isAtLevelCap = remaining <= 0,
+            levelUpCost = CPlayerUpgradeService.GetCost(stat),
+            ownedMaterial = CCurrencyManager.Instance.GetMaterial(),
+            upgradeTable = _costTable
+        };
     }
     #endregion
 
@@ -297,10 +343,39 @@ public class CAlphaUpgradePart : CCampManagePart
         return CGameDatabase.Instance != null ? CGameDatabase.Instance.GetStatUpgrade(stat) : null;
     }
 
-    private static int GetStep(StatType stat)
+    private static int GetLevel(StatType stat)
     {
-        // TODO: [요청 · 알파 강화 담당] 스탯별 지금 강화 단계
-        return NoStep;
+        return CPlayerUpgradeService.GetStep(stat) + 1;
+    }
+
+    private static float GetStatValue(StatBlock stat, StatType type)
+    {
+        switch (type)
+        {
+            case StatType.Hp:
+                return stat.hp;
+
+            case StatType.HpRegen:
+                return stat.hpRegen;
+
+            case StatType.Attack:
+                return stat.attack;
+
+            case StatType.AttackSpeed:
+                return stat.attackSpeed;
+
+            case StatType.Penetration:
+                return stat.penetration;
+
+            case StatType.CritChance:
+                return stat.critChance;
+
+            case StatType.CritDamage:
+                return stat.critDamage;
+
+            default:
+                return 0f;
+        }
     }
 
     private static string FormatValue(float value)

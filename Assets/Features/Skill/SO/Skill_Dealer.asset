@@ -17,27 +17,27 @@ MonoBehaviour:
   description: "\uC801\uC5D0\uAC8C \uB370\uBBF8\uC9C0\uB97C \uC900\uB2E4."
   cooldown: 10
   duration: 4
-  value: 30
-  range: 10
+  value: 90
+  range: 14
   isPassive: 0
   starUnlocks:
   - star: 1
     effect: 9
-    value: 30
+    value: 90
     description: 
     vfx: {fileID: 2457285412779223385, guid: c8b0ea0c5b17ae44c822ed3d10b9b96c, type: 3}
     vfxScale: 0.45
     isPassive: 0
   - star: 2
     effect: 10
-    value: 40
+    value: 120
     description: 
     vfx: {fileID: 2457285412779223385, guid: 6795531b2ad890246a47816714b40274, type: 3}
     vfxScale: 0.9
     isPassive: 0
   - star: 3
     effect: 11
-    value: 6
+    value: 18
     description: 
     vfx: {fileID: 2457285412779223385, guid: ae987e458c6961142a1ad5b9faf49251, type: 3}
     vfxScale: 1.7
