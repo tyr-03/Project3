@@ -1,11 +1,20 @@
 using Cysharp.Threading.Tasks;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Unity.Mathematics;
 using UnityEngine;
 
 public class CSoundControllerEffect : CSoundController
 {
+    [NonSerialized] public int Num;
+
+    [SerializeField]
+    [Header("중첩시 소리 스케일 조절")]
+    [Tooltip("높을 수록 소리가 빨리 줄어든다")] 
+    [Range(0.001f,0.4f)] private float volScale = 0.05f;
+
     public void PlayOneShot(string name)
     {
         _source.PlayOneShot(_soundClip.Clips[name]);
@@ -15,5 +24,19 @@ public class CSoundControllerEffect : CSoundController
     {
         return _source.isPlaying;
     }
-     
+
+    public void Stop()
+    {
+        _source.Stop();
+    }
+
+    /// <summary>
+    /// 재생중인 소리가 많아지면 소리를 작게 만듦
+    /// </summary>
+    /// <param name="activeCount">실행중인 소리 숫자</param>
+    public void SetVolume(float activeCount)
+    {
+        _source.volume = Mathf.Clamp(Mathf.Exp(-(activeCount - 1)* volScale),0.1f,1f);
+    }
+  
 }
