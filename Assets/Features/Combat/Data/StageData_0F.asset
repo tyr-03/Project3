@@ -17,9 +17,10 @@ MonoBehaviour:
   _maxActiveEnemies: 25
   _enemyStatMultiplier: 0.8
   _baseSpawnInterval: 1.3
-  _hordeTriggerProgress: 0.7
+  _hordeTriggerProgress: 0.65
   _hordeSpawnInterval: 0.4
   _hordeDuration: 10
+  _hordeSpecialWeightMultiplier: 2.5
   _spawnTable:
   - EnemyData: {fileID: 11400000, guid: 7a232aba4acc24947b71d3c3eff11942, type: 2}
     Weight: 50

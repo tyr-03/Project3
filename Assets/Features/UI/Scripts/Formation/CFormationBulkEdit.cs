@@ -6,7 +6,7 @@ using UnityEngine;
 [여러 칸을 한 번에 바꾸기]
 슬롯 옆 "자동 편성"과 "전체 비우기"가 하는 실제 작업. 확인 창을 띄우는 일은 편성 파트가 하고, 여기서는 팀원 함수만 부른다.
 - 자동 편성(동료): 레벨이 높은 순(같으면 등급 순, 팀원 레벨 정렬 그대로)으로 슬롯 1번부터 채운다.
-- 자동 장착(총기): 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩 준다. 주인공이 든 총기는 건너뛴다.
+- 자동 장착(총기): 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩 준다. 알파가 든 총기는 건너뛴다.
 - 전체 비우기(동료): 모든 슬롯을 비운다.
 - 총기 빼기(총기): 편성하지 않은 동료까지 보유 동료 전원의 총기를 뺀다.
 - 칸마다 팀원 함수를 부르고, 실패한 칸이 있으면 마지막 실패 문구를 돌려준다. (모두 성공하면 빈 문자열)
@@ -40,7 +40,7 @@ public static class CFormationBulkEdit
     /// </summary>
     public static int GetAutoFillCount()
     {
-        return Mathf.Min(CPartyData.SlotCount, CFormationData.GetOwnedCompanionsByLevel().Count);
+        return Mathf.Min(CPartyData.SlotCount, CFormationReader.GetOwnedCompanionsByLevel().Count);
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ public static class CFormationBulkEdit
             return CountPartyMembers() > 0;
         }
 
-        return CFormationData.GetOwnedCompanionsByLevel().Count > 0;
+        return CFormationReader.GetOwnedCompanionsByLevel().Count > 0;
     }
 
     /// <summary>
@@ -63,9 +63,9 @@ public static class CFormationBulkEdit
     {
         if (isGunMode)
         {
-            foreach (string companionId in CFormationData.GetOwnedCompanionIds())
+            foreach (string companionId in CFormationReader.GetOwnedCompanionIds())
             {
-                if (!string.IsNullOrEmpty(CFormationData.GetCompanionGun(companionId)))
+                if (!string.IsNullOrEmpty(CFormationReader.GetCompanionGun(companionId)))
                 {
                     return true;
                 }
@@ -86,7 +86,7 @@ public static class CFormationBulkEdit
 
         for (int i = 0; i < CPartyData.SlotCount; i++)
         {
-            if (!string.IsNullOrEmpty(CFormationData.GetSlotCompanion(i)))
+            if (!string.IsNullOrEmpty(CFormationReader.GetSlotCompanion(i)))
             {
                 count++;
             }
@@ -102,16 +102,16 @@ public static class CFormationBulkEdit
 
         if (party == null)
         {
-            return CFormationData.NotReadyText;
+            return CFormationReader.NotReadyText;
         }
 
-        List<OwnedCompanion> owned = CFormationData.GetOwnedCompanionsByLevel();
+        List<OwnedCompanion> owned = CFormationReader.GetOwnedCompanionsByLevel();
         int count = Mathf.Min(CPartyData.SlotCount, owned.Count);
         string message = string.Empty;
 
         for (int i = 0; i < count; i++)
         {
-            string result = CFormationData.PartyResultText(party.Equip(i, owned[i].companionId));
+            string result = CFormationReader.PartyResultText(party.Equip(i, owned[i].companionId));
 
             if (!string.IsNullOrEmpty(result))
             {
@@ -122,14 +122,14 @@ public static class CFormationBulkEdit
         return message;
     }
 
-    // 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩. 주인공이 든 총기는 건너뜀
+    // 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩. 알파가 든 총기는 건너뜀
     private static string AutoFillGuns()
     {
         CEquipmentManager equipment = CEquipmentManager.Instance;
 
         if (equipment == null)
         {
-            return CFormationData.NotReadyText;
+            return CFormationReader.NotReadyText;
         }
 
         List<GunListItem> guns = equipment.GetGunList(EquipmentSortType.Level);
@@ -138,7 +138,7 @@ public static class CFormationBulkEdit
 
         for (int i = 0; i < CPartyData.SlotCount; i++)
         {
-            string companionId = CFormationData.GetSlotCompanion(i);
+            string companionId = CFormationReader.GetSlotCompanion(i);
 
             if (string.IsNullOrEmpty(companionId))
             {
@@ -156,7 +156,7 @@ public static class CFormationBulkEdit
                 break;
             }
 
-            string result = CFormationData.EquipmentResultText(equipment.EquipToCompanion(companionId, guns[gunIndex].Id));
+            string result = CFormationReader.EquipmentResultText(equipment.EquipToCompanion(companionId, guns[gunIndex].Id));
             gunIndex++;
 
             if (!string.IsNullOrEmpty(result))
@@ -174,19 +174,19 @@ public static class CFormationBulkEdit
 
         if (party == null)
         {
-            return CFormationData.NotReadyText;
+            return CFormationReader.NotReadyText;
         }
 
         string message = string.Empty;
 
         for (int i = 0; i < CPartyData.SlotCount; i++)
         {
-            if (string.IsNullOrEmpty(CFormationData.GetSlotCompanion(i)))
+            if (string.IsNullOrEmpty(CFormationReader.GetSlotCompanion(i)))
             {
                 continue;
             }
 
-            string result = CFormationData.PartyResultText(party.Unequip(i));
+            string result = CFormationReader.PartyResultText(party.Unequip(i));
 
             if (!string.IsNullOrEmpty(result))
             {
@@ -204,20 +204,20 @@ public static class CFormationBulkEdit
 
         if (equipment == null)
         {
-            return CFormationData.NotReadyText;
+            return CFormationReader.NotReadyText;
         }
 
         string message = string.Empty;
 
-        foreach (string companionId in CFormationData.GetOwnedCompanionIds())
+        foreach (string companionId in CFormationReader.GetOwnedCompanionIds())
         {
             // 총기가 없는 동료는 건너뜀
-            if (string.IsNullOrEmpty(CFormationData.GetCompanionGun(companionId)))
+            if (string.IsNullOrEmpty(CFormationReader.GetCompanionGun(companionId)))
             {
                 continue;
             }
 
-            string result = CFormationData.EquipmentResultText(equipment.UnequipCompanion(companionId));
+            string result = CFormationReader.EquipmentResultText(equipment.UnequipCompanion(companionId));
 
             if (!string.IsNullOrEmpty(result))
             {

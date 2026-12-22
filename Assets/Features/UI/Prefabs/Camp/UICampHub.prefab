@@ -424,6 +424,7 @@ MonoBehaviour:
   - {fileID: 6776333935531441769}
   - {fileID: 9217037243900912515}
   _outline: {fileID: 3640011650901822243}
+  _sideMenu: {fileID: 8526975142370671344}
   _navigateFallbacks:
   - {fileID: 6482563216406385410}
   - {fileID: 4946677114520336795}
@@ -903,6 +904,10 @@ PrefabInstance:
     - target: {fileID: 4660315249369654842, guid: ffdfb0ee614019d46a662fcddb0bfc16, type: 3}
       propertyPath: m_Name
       value: Item_Gate
+      objectReference: {fileID: 0}
+    - target: {fileID: 6453147418189561565, guid: ffdfb0ee614019d46a662fcddb0bfc16, type: 3}
+      propertyPath: _unlockFeatureId
+      value: unlock_gate
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1419,6 +1424,10 @@ PrefabInstance:
     - target: {fileID: 4660315249369654842, guid: ffdfb0ee614019d46a662fcddb0bfc16, type: 3}
       propertyPath: m_Name
       value: Item_Armory
+      objectReference: {fileID: 0}
+    - target: {fileID: 6453147418189561565, guid: ffdfb0ee614019d46a662fcddb0bfc16, type: 3}
+      propertyPath: _unlockFeatureId
+      value: unlock_weapon_gacha
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

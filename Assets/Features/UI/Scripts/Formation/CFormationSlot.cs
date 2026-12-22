@@ -47,6 +47,7 @@ public class CFormationSlot : MonoBehaviour, IDropHandler, IBeginDragHandler, ID
 
     #region 내부 변수
     private Button _button;
+    private Image _gunImage;
     private int _index;
     private GameObject _dragGhost;      // 끄는 동안 마우스를 따라오는 슬롯 사본
     private bool _isDragging;
@@ -91,6 +92,38 @@ public class CFormationSlot : MonoBehaviour, IDropHandler, IBeginDragHandler, ID
     {
         _index = index;
         _numberLabel.text = (index + 1).ToString();
+    }
+
+    public void PrepareStyle(Sprite frame, Color accent)
+    {
+        _numberLabel.color = accent;
+        _nameLabel.fontStyle |= FontStyles.Bold;
+        _subLabel.color = accent;
+        _subLabel.enableAutoSizing = true;
+        _subLabel.fontSizeMin = 14f;
+        _subLabel.fontSizeMax = 20f;
+        _subLabel.enableWordWrapping = true;
+        _subLabel.rectTransform.sizeDelta = new Vector2(-104f, 72f);
+        _subLabel.alignment = TextAlignmentOptions.MidlineLeft;
+        Image selected = _selectedMark.GetComponent<Image>();
+        selected.sprite = frame;
+        selected.fillCenter = false;
+        selected.color = accent;
+        Image picked = _pickedMark.GetComponent<Image>();
+        picked.sprite = frame;
+        picked.fillCenter = false;
+
+        _gunImage = CCompanionUpgradeStyle.AddImage(_faceImage.transform, null, Color.white);
+        _gunImage.name = "EquippedGun";
+        _gunImage.preserveAspect = true;
+        _gunImage.enabled = false;
+    }
+
+    public void DrawGun(Sprite gun)
+    {
+        _gunImage.sprite = gun;
+        _gunImage.enabled = gun != null;
+        _faceImage.color = new Color(1f, 1f, 1f, gun != null ? 0.28f : 1f);
     }
 
     /// <summary>

@@ -54,6 +54,7 @@ public class CUpgradeCard : MonoBehaviour, ISelectHandler, ISubmitHandler, IPoin
     #endregion
 
     #region 내부 변수
+    private CCompanionCardView _companionView;
     private Button _button;
     private string _id;
     private Action<string> _onSelected;
@@ -71,7 +72,16 @@ public class CUpgradeCard : MonoBehaviour, ISelectHandler, ISubmitHandler, IPoin
     #region 이벤트 함수
     private void Awake()
     {
+        if (_button == null)
+        {
+            PrepareCard();
+        }
+    }
+
+    private void PrepareCard()
+    {
         _button = GetComponent<Button>();
+        _companionView = GetComponent<CCompanionCardView>();
     }
 
     private void OnDisable()
@@ -90,6 +100,11 @@ public class CUpgradeCard : MonoBehaviour, ISelectHandler, ISubmitHandler, IPoin
     /// <param name="onClicked">눌렀을 때 (확인 입력, 마우스 더블클릭). null이면 onSelected</param>
     public void Setup(CUpgradeEntry entry, bool isSelected, Action<string> onSelected, Action<string> onClicked)
     {
+        if (_button == null)
+        {
+            PrepareCard();
+        }
+
         _id = entry.id;
         _onSelected = onSelected;
         _onClicked = onClicked;
@@ -113,6 +128,7 @@ public class CUpgradeCard : MonoBehaviour, ISelectHandler, ISubmitHandler, IPoin
             _markedFrame.SetActive(entry.isMarked);
         }
 
+        _companionView?.Draw(entry);
         SetSelected(isSelected);
     }
 
@@ -122,6 +138,7 @@ public class CUpgradeCard : MonoBehaviour, ISelectHandler, ISubmitHandler, IPoin
     public void SetSelected(bool isSelected)
     {
         _selectedMark.SetActive(isSelected);
+        _companionView?.SetSelected(isSelected);
     }
 
     public void OnSelect(BaseEventData eventData)

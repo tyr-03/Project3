@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+using System;
+using UnityEngine;
 
 #region 상세 설명
 /*
@@ -8,8 +9,10 @@
   - 닫히면 목록을 다시 풀고, 열기 전에 선택돼 있던 줄로 선택을 돌려 패드 조작이 이어지게 한다.
 이 공통 부분을 여기 모으고, 화면마다 다른 내용은 OnOpened / OnClosed를 덮어써서(override) 채운다.
 
-- 구역 목록 줄(CCampSlot)이 이 타입으로 화면을 들고 있다가 허브(CCampHub)가 Open()을 부른다.
+- 구역 목록 줄(CCampSlot)이 이 타입으로 화면을 들고 있다가 허브(CCampHub)가 Open(그 줄)을 부른다.
   그래서 허브는 어떤 화면인지 몰라도 된다. (윤곽선 COutlineView와 같은 갈아 끼우는 구조)
+- 닫히면 OnScreenClosed로 "돌아갈 구역 줄"을 알린다. 기본은 연 구역이고, 화면 안에서 다른 구역의 내용으로
+  옮겨 갈 수 있는 화면(연구실 ↔ 무기고)은 GetReturnSlot을 덮어써서 지금 내용이 속한 구역을 돌려준다.
 - 이 부품이 붙은 오브젝트는 켜 두고, 실제로 보이는 화면은 자식(_screenRoot)을 켜고 끈다.
 */
 #endregion
@@ -17,7 +20,8 @@
 /// 캠프 구역에서 열리는 전체 화면의 부모 클래스. 열기·닫기, 캠프 화면 막기를 맡는다. (뒤로가기 등록·선택 되돌리기는 CUIWindow)
 /// 사용 방법
 ///  - 직접 붙이지 않고 상속한 화면(CCampManageScreen 등)을 붙인다. 구역 줄(CCampSlot)의 _screen에 연결하면 그 구역을 열 때 열린다.
-///  - 코드에서는 Open() / Close(). 상속한 클래스는 OnOpened / OnClosed에서 화면 내용을 채우고 정리한다.
+///  - 코드에서는 Open(연 구역 줄) / Close(). 상속한 클래스는 OnOpened / OnClosed에서 화면 내용을 채우고 정리한다.
+///  - 닫힐 때 OnScreenClosed(돌아갈 구역 줄)를 알린다. 허브가 받아 그 구역을 고른다.
 /// </summary>
 public abstract class CCampScreen : CUIWindow
 {
@@ -28,12 +32,17 @@ public abstract class CCampScreen : CUIWindow
     #endregion
 
     #region 내부 변수
-    private int _openPage;                  // Open(page)로 받은 처음 파트 번호
+    private CCampSlot _openSlot;            // 이 화면을 연 구역 줄 (코드에서 바로 열었으면 null)
     #endregion
 
     #region 프로퍼티
-    // Open(page)로 받은 처음 파트 번호. 상속한 클래스가 OnOpened에서 읽는다.
-    protected int OpenPage => _openPage;
+    // 이 화면을 연 구역 줄. 상속한 클래스가 OnOpened에서 읽는다. (null일 수 있음)
+    protected CCampSlot OpenSlot => _openSlot;
+    #endregion
+
+    #region 이벤트
+    // 화면이 닫힌 뒤 (돌아갈 구역 줄, 없으면 null)
+    public event Action<CCampSlot> OnScreenClosed;
     #endregion
 
     #region 이벤트 함수
@@ -60,24 +69,15 @@ public abstract class CCampScreen : CUIWindow
     /// <summary>
     /// 화면을 연다. 이미 열려 있으면 아무것도 하지 않는다.
     /// </summary>
-    public void Open()
-    {
-        Open(0);
-    }
-
-    /// <summary>
-    /// 화면을 page번째 파트로 연다. (강화·편성처럼 한 화면 안에 파트가 여러 개인 화면용, 파트가 없는 화면은 무시)
-    /// 이미 열려 있으면 아무것도 하지 않는다.
-    /// </summary>
-    /// <param name="page">처음 보여 줄 파트 번호 (0부터)</param>
-    public void Open(int page)
+    /// <param name="slot">이 화면을 연 구역 줄 (닫을 때 돌아갈 구역, 화면 내용을 정하는 데도 씀). 없으면 null</param>
+    public void Open(CCampSlot slot)
     {
         if (IsOpen || !isActiveAndEnabled)
         {
             return;
         }
 
-        _openPage = page;
+        _openSlot = slot;
 
         // 먼저 열림으로 등록 (OnOpened 안에서 IsOpen을 보는 화면이 있음). 첫 선택은 화면을 켠 뒤에 한다.
         OpenWindow(null);
@@ -101,12 +101,17 @@ public abstract class CCampScreen : CUIWindow
             return;
         }
 
+        CCampSlot returnSlot = GetReturnSlot();
+
         OnClosed();
         _screenRoot.SetActive(false);
         SetBlocked(false);
 
-        // 패드로 계속 조작할 수 있게, 열기 전에 선택돼 있던 UI로 되돌림
+        // 패드로 계속 조작할 수 있게, 열기 전에 선택돼 있던 UI로 되돌림 (돌아갈 구역은 받는 쪽이 다시 고름)
         CloseWindow(true);
+        _openSlot = null;
+
+        OnScreenClosed?.Invoke(returnSlot);
     }
 
     /// <summary>
@@ -136,6 +141,14 @@ public abstract class CCampScreen : CUIWindow
     protected virtual GameObject GetFirstSelected()
     {
         return null;
+    }
+
+    /// <summary>
+    /// 닫힐 때 돌아갈 구역 줄. 기본은 연 구역. 화면 안에서 다른 구역의 내용으로 옮겨 가는 화면은 덮어쓴다.
+    /// </summary>
+    protected virtual CCampSlot GetReturnSlot()
+    {
+        return _openSlot;
     }
 
     /// <summary>

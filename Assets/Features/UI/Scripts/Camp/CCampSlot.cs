@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -12,13 +13,15 @@ using UnityEngine.UI;
 - 선택(패드)·마우스 올림을 OnHighlightChanged로 알린다. 윤곽선을 띄우는 일은 CCampHub가 한다.
 - 잠긴 구역의 줄은 목록에서 빠진다(오브젝트를 끔). 해금되면 다시 켜져 목록에 추가된다.
   목록은 VerticalLayoutGroup이라 꺼진 줄의 자리는 자동으로 메워진다.
-- 잠김 여부는 짝인 구역의 IsInteractable을 그대로 따른다. (해금 판단은 UI 몫이 아님, 값만 표시)
+- 잠김 여부는 짝인 구역의 IsInteractable을 그대로 따른다. 허브가 _unlockFeatureId로 해금 정보를 읽어 구역에 적용한다.
+  (해금 판단은 스테이지 진행 매니저 몫이고, 이 줄은 어떤 해금 id를 볼지만 가진다)
 */
 #endregion
 /// <summary>
 /// 캠프 구역 목록의 한 줄. 짝인 3D 구역과 같은 일을 하도록 선택·클릭을 알리고, 잠긴 구역이면 목록에서 빠진다.
 /// 사용 방법
 ///  - 구역 줄 버튼에 붙이고 _zone에 짝인 구역(CHoverZone), 강조 표시 오브젝트를 연결한다. 열 화면이 있으면 _screen에 연결한다.
+///  - 처음부터 열린 구역은 _unlockFeatureId를 비워 둔다. 해금이 필요한 구역은 스테이지 데이터의 해금 id를 적는다.
 ///  - CCampHub가 OnHighlightChanged / OnClicked를 구독하고, SetHighlighted / RefreshLock을 부른다.
 /// </summary>
 [RequireComponent(typeof(Button))]
@@ -28,8 +31,10 @@ public class CCampSlot : MonoBehaviour, ISelectHandler, IDeselectHandler, IPoint
     [SerializeField] private CHoverZone _zone;
     [Tooltip("이 구역을 열 때 띄울 화면 (강화 화면 등). 비어 있으면 허브의 OnSlotOpened 알림만 간다")]
     [SerializeField] private CCampScreen _screen;
-    [Tooltip("화면의 몇 번째 파트로 열지 (강화·편성 화면: 0 편성, 1 강화). 파트가 없는 화면은 0")]
-    [SerializeField] private int _screenPage;
+    [Tooltip("이 구역을 여는 해금 id (스테이지 데이터의 UnlockFeatureId). 비우면 처음부터 열림")]
+    [SerializeField] private string _unlockFeatureId;
+    [Tooltip("구역 이름 글자 (다른 화면의 구역 이동 버튼에도 같은 이름을 쓴다)")]
+    [SerializeField] private TMP_Text _nameLabel;
     [Tooltip("짝인 구역에 마우스를 올렸을 때 켜는 오브젝트 (테두리 등)")]
     [SerializeField] private GameObject _highlightMark;
     #endregion
@@ -43,7 +48,8 @@ public class CCampSlot : MonoBehaviour, ISelectHandler, IDeselectHandler, IPoint
     #region 프로퍼티
     public CHoverZone Zone => _zone;
     public CCampScreen Screen => _screen;
-    public int ScreenPage => _screenPage;
+    public string UnlockFeatureId => _unlockFeatureId;
+    public string ZoneName => _nameLabel != null ? _nameLabel.text : name;
     public bool IsLocked => _zone == null || !_zone.IsInteractable;
     public bool IsSelected => _isSelected;
     // 선택돼 있거나 마우스가 올라가 있으면 강조 대상
@@ -69,7 +75,7 @@ public class CCampSlot : MonoBehaviour, ISelectHandler, IDeselectHandler, IPoint
         }
         #endregion
 
-        _button.onClick.AddListener(OnButtonClicked);
+        _button.onClick.AddListener(OnClickSlot);
         SetHighlighted(false);
     }
 
@@ -137,7 +143,7 @@ public class CCampSlot : MonoBehaviour, ISelectHandler, IDeselectHandler, IPoint
         OnHighlightChanged?.Invoke(this, IsHighlighted);
     }
 
-    private void OnButtonClicked()
+    private void OnClickSlot()
     {
         OnClicked?.Invoke(this);
     }

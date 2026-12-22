@@ -35,27 +35,26 @@ public class CCompanionUpgradeSource : CUpgradeSource
     #endregion
 
     #region 프로퍼티 - 화면 문구
-    public override string Title => "동료 강화";
     public override string ListTitle => "보유 동료";
     public override string KindSortLabel => "속성";
     public override string PieceName => "동료 조각";
     #endregion
 
     #region 프로퍼티 - 정렬 항목 / 속성 필터
-    private static readonly EUpgradeSort[] CompanionSortOptions =
+    private EUpgradeSort[] _companionSortOptions =
     {
         EUpgradeSort.Default, EUpgradeSort.Level, EUpgradeSort.Grade, EUpgradeSort.Acquired, EUpgradeSort.Kind
     };
 
     // 필터 칸 순서 (0 = 전체, 1~ = 팀원 CompanionType)
-    private static readonly string[] KindFilterTexts = { "전체", "힐러", "딜러", "에스퍼", "오퍼레이터" };
-    private static readonly CompanionType[] KindFilterTypes =
+    private string[] _kindFilterTexts = { "전체", "힐러", "딜러", "에스퍼", "오퍼레이터" };
+    private CompanionType[] _kindFilterTypes =
     {
         CompanionType.Healer, CompanionType.Dealer, CompanionType.Esper, CompanionType.Operator
     };
 
-    public override EUpgradeSort[] SortOptions => CompanionSortOptions;
-    public override IList<string> KindFilterNames => KindFilterTexts;
+    public override EUpgradeSort[] SortOptions => _companionSortOptions;
+    public override IList<string> KindFilterNames => _kindFilterTexts;
     #endregion
 
     /// <summary>
@@ -157,12 +156,12 @@ public class CCompanionUpgradeSource : CUpgradeSource
     {
         int index = KindFilter - 1;
 
-        if (sort != EUpgradeSort.Kind || index < 0 || index >= KindFilterTypes.Length)
+        if (sort != EUpgradeSort.Kind || index < 0 || index >= _kindFilterTypes.Length)
         {
             return null;
         }
 
-        return KindFilterTypes[index];
+        return _kindFilterTypes[index];
     }
 
     public override CUpgradeEntry Get(string id)
@@ -281,6 +280,7 @@ public class CCompanionUpgradeSource : CUpgradeSource
         CUpgradeEntry entry = new CUpgradeEntry();
         entry.id = info.companionId;
         entry.displayName = info.displayName;
+        entry.companionType = info.type;
         entry.kindName = CCompanionDetailText.TypeName(info.type);
         entry.grade = info.grade;
         entry.portrait = info.illust;

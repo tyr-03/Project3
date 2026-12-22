@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 #region 상세 설명
 /*
@@ -11,6 +12,8 @@ using UnityEngine.UI;
   아래: [1회 소환] [여러 회 소환] (가격 표시, 코어가 모자라면 누를 수 없음)
 - 동료 ⇄ 총기 버튼과 입력은 강화·편성 공통 화면(CCampManageScreen)과 같다.
 - 단축키는 이 화면이 맨 위 창일 때만 처리한다. 소환 버튼에는 실수를 막으려고 단축키를 두지 않는다.
+- 총기 소환은 해금 id(_gunUnlockFeatureId)가 열려야 보인다. 잠긴 동안은 동료 소환만 있고 전환 버튼을 숨긴다.
+  해금 정보는 스테이지 진행 매니저(CStageProgressManager)에서 읽는다. 매니저가 없는 씬에서는 열린 것으로 본다.
 
 [소환 흐름]
 UI는 소환 버튼과 결과 표시만 맡는다. 재화 차감·확률·지급·조각 변환·저장은 모두 가챠 매니저가 한다.
@@ -65,6 +68,8 @@ public class CGachaScreen : CCampScreen
     [SerializeField] private Button _rateButton;
     [SerializeField] private TMP_Text _rateLabel;
     [SerializeField] private TMP_Text _coreLabel;
+    [Tooltip("총기 소환을 여는 해금 id (스테이지 데이터의 UnlockFeatureId). 비우면 처음부터 열림")]
+    [SerializeField] private string _gunUnlockFeatureId;
 
     [Header("가운데 배너")]
     [SerializeField] private Image _bannerImage;
@@ -85,13 +90,15 @@ public class CGachaScreen : CCampScreen
     [SerializeField] private CConfirmDialog _confirmDialog;
     [SerializeField] private CGachaResultPanel _resultPanel;
     [SerializeField] private CGachaRatePopup _ratePopup;
+    [SerializeField] private RectTransform _focusFrame;
+    [SerializeField] private Sprite[] _gunIcons;   // 개별 이미지가 없을 때 표시할 GunType 순서의 아이콘
     #endregion
 
     #region 내부 변수
     private CGachaManager _gacha;
     private bool _isGunMode;
     private bool _lastIsMulti;          // 마지막으로 소환한 버튼 (다시 소환용)
-    private readonly List<GachaResultData> _results = new List<GachaResultData>();
+    private readonly List<CGachaResult> _results = new List<CGachaResult>();
     #endregion
 
     #region 프로퍼티
@@ -126,6 +133,36 @@ public class CGachaScreen : CCampScreen
         // 바뀌지 않는 글자
         _titleLabel.text = TitleText;
         _rateLabel.text = RateButtonText;
+    }
+
+    // 소환 화면과 하위 창의 버튼이 포커스 테두리 하나를 공유한다.
+    private void LateUpdate()
+    {
+        if (!IsOpen || _focusFrame == null)
+        {
+            return;
+        }
+
+        GameObject current = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        if (current == null || !current.transform.IsChildOf(transform)
+            || !current.TryGetComponent(out Button button) || !button.IsInteractable())
+        {
+            if (_focusFrame.gameObject.activeSelf)
+            {
+                _focusFrame.gameObject.SetActive(false);
+            }
+            return;
+        }
+
+        if (_focusFrame.parent != current.transform)
+        {
+            _focusFrame.SetParent(current.transform, false);
+            _focusFrame.anchoredPosition = Vector2.zero;
+        }
+        if (!_focusFrame.gameObject.activeSelf)
+        {
+            _focusFrame.gameObject.SetActive(true);
+        }
     }
     #endregion
 
@@ -194,6 +231,15 @@ public class CGachaScreen : CCampScreen
             return;
         }
 
+        // 총기 소환이 잠겼으면 동료 소환만
+        bool isGunUnlocked = IsGunUnlocked();
+        _modeButton.gameObject.SetActive(isGunUnlocked);
+
+        if (!isGunUnlocked)
+        {
+            _isGunMode = false;
+        }
+
         _modeLabel.text = string.Format(ModeButtonFormat, ModeName);
         _bannerLabel.text = string.Format(BannerFormat, ModeName);
         _bannerImage.sprite = _isGunMode ? _gunBanner : _companionBanner;
@@ -212,13 +258,24 @@ public class CGachaScreen : CCampScreen
     #region 동료 ⇄ 총기 · 확률 정보
     public void ToggleMode()
     {
-        if (!IsOpen)
+        if (!IsOpen || !IsGunUnlocked())
         {
             return;
         }
 
         _isGunMode = !_isGunMode;
         Refresh();
+    }
+
+    // 해금 id가 비었거나 매니저가 없으면 열린 것으로 봄
+    private bool IsGunUnlocked()
+    {
+        if (string.IsNullOrEmpty(_gunUnlockFeatureId) || CStageProgressManager.Instance == null)
+        {
+            return true;
+        }
+
+        return CStageProgressManager.Instance.IsFeatureUnlocked(_gunUnlockFeatureId);
     }
 
     public void OpenRatePopup()
@@ -328,7 +385,7 @@ public class CGachaScreen : CCampScreen
 
     private void HandleCompanionResult(CCompanionData data, CompanionAddResult result, Grade grade, float pieces)
     {
-        GachaResultData item = new GachaResultData();
+        CGachaResult item = new CGachaResult();
         item.portrait = data.icon;
         item.displayName = data.displayName;
         item.grade = grade;
@@ -339,8 +396,14 @@ public class CGachaScreen : CCampScreen
 
     private void HandleWeaponResult(CEquipmentData data, EquipmentAddResult result, Grade grade, float pieces)
     {
-        GachaResultData item = new GachaResultData();
+        CGachaResult item = new CGachaResult();
         item.portrait = data.icon;
+        int index = (int)data.gunType;
+        if (item.portrait == null && _gunIcons != null && index >= 0 && index < _gunIcons.Length)
+        {
+            item.portrait = _gunIcons[index];
+        }
+
         item.displayName = data.displayName;
         item.grade = grade;
         item.isNew = result == EquipmentAddResult.New;
