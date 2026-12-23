@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -58,7 +58,7 @@ public class CStatTablePopup : CUIWindow
         }
         #endregion
 
-        _closeButton.onClick.AddListener(Close);
+        _closeButton.onClick.AddListener(OnClickClose);
         _root.SetActive(false);
     }
 
@@ -76,7 +76,8 @@ public class CStatTablePopup : CUIWindow
     /// <param name="leftHeader">왼쪽 값 열 이름 (비우면 열 이름 없음)</param>
     /// <param name="rightHeader">오른쪽 값 열 이름</param>
     /// <param name="rows">표에 그릴 줄들</param>
-    public void Open(string title, string subtitle, string leftHeader, string rightHeader, List<CStatRow> rows)
+    /// <param name="compare">두 대상 비교 창이면 true (오른쪽 칸을 좋아짐 초록 / 나빠짐 빨강으로)</param>
+    public void Open(string title, string subtitle, string leftHeader, string rightHeader, List<CStatRow> rows, bool compare = false)
     {
         if (!enabled)
         {
@@ -87,7 +88,7 @@ public class CStatTablePopup : CUIWindow
         _subtitleLabel.text = subtitle;
         _leftHeaderLabel.text = leftHeader;
         _rightHeaderLabel.text = rightHeader;
-        DrawRows(rows);
+        DrawRows(rows, compare);
 
         if (IsOpen)
         {
@@ -96,6 +97,12 @@ public class CStatTablePopup : CUIWindow
 
         _root.SetActive(true);
         OpenWindow(_closeButton.gameObject);
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickClose()
+    {
+        Close();
     }
 
     /// <summary>
@@ -114,16 +121,10 @@ public class CStatTablePopup : CUIWindow
 
     public override bool HandleBack()
     {
-        if (!IsOpen)
-        {
-            return false;
-        }
-
-        Close();
-        return true;
+        return CloseOnBack(Close);
     }
 
-    private void DrawRows(List<CStatRow> rows)
+    private void DrawRows(List<CStatRow> rows, bool compare)
     {
         while (_rows.Count < rows.Count)
         {
@@ -137,7 +138,7 @@ public class CStatTablePopup : CUIWindow
 
             if (isUsed)
             {
-                _rows[i].Setup(rows[i], _changedColor, _normalColor);
+                _rows[i].Setup(rows[i], _changedColor, _normalColor, compare);
             }
         }
     }

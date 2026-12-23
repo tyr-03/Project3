@@ -4,7 +4,6 @@ using UnityEngine;
 /// UI 오브젝트를 Z축으로 계속 돌린다. 자동 시전 테두리(AutoCastRing)의 빛을 돌리는 데 쓴다.
 /// 사용 방법
 ///  - 돌릴 오브젝트에 붙이고 속도를 정한다. 일시정지(Time.timeScale = 0) 중에도 돌게 하려면 _useUnscaledTime을 켠다.
-///  - 나중에 쉐이더로 바꾸면 이 컴포넌트만 빼면 된다.
 /// </summary>
 public class CUIRotator : MonoBehaviour
 {
