@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -7,10 +8,11 @@ using TMPro;
 타이틀 씬의 메뉴. 버튼은 이어하기 / 새 게임 / 설정 / 크레딧 / 종료이고,
 설정 메뉴·확인 창·새 게임 확인 창·크레딧 패널을 열고 닫으며 메뉴와 번갈아 보여 준다.
 
-- 진행 기록 상태는 CTitleProgress.Check로 읽는다.
-  Ready면 [이어하기]를 보이고, Invalid면 안내 문구를 띄운다. (기존 기록은 지우지 않는다)
-- [새 게임]은 진행 기록이 없으면 바로 캠프로 간다.
-  기록이 있으면 새 게임 확인 창을 열고, 확인하면 기록을 백업 폴더로 옮긴 뒤 캠프로 간다.
+- 진행 기록은 저장 매니저(CSaveLoadManager.HasProgress)로 저장된 내용이 있는지 본다.
+  있으면 [이어하기]를 보인다. 저장 매니저가 없는 씬에서는 기록이 없는 것으로 본다.
+- [새 게임]은 진행 기록이 없으면 바로, 있으면 새 게임 확인 창에서 확인한 뒤
+  저장 매니저의 DeleteData(저장 폴더 삭제)를 부르고 캠프로 간다.
+  파일이 잠겨 있으면 폴더 삭제가 예외를 내므로, 그때는 캠프로 가지 않고 안내 문구를 띄운다.
 - 하위 창이 열린 동안 메뉴는 숨기거나(설정·크레딧) 누를 수 없게(확인 창) 만든다.
   하위 창이 닫히면 Restore로 메뉴를 다시 보이고, 그 창을 연 버튼을 선택한다.
 - 하위 창은 모두 CUIWindow라 열리면 뒤로가기 목록에서 이 메뉴보다 위에 올라가 뒤로가기를 먼저 받는다.
@@ -29,15 +31,12 @@ using TMPro;
 public class CTitleMenu : CUIWindow
 {
     #region 상수
-    private const string QuitMessage = "게임을 종료할까요?";
+    private const string QuitTitle = "게임 종료";
+    private const string QuitMessage = "게임을 종료하시겠습니까?";
     private const string QuitConfirmText = "종료";
     private const string CancelText = "취소";
-    private const string InvalidSaveText = "저장 데이터를 읽을 수 없습니다. 기존 기록은 보존됩니다.";
     private const string CampLoadFailedText = "캠프를 불러올 수 없습니다.";
     private const string NewGameFailedText = "새 게임을 시작할 수 없습니다. 저장 공간과 접근 권한을 확인하세요.";
-    private const string MissingReference = "[TitleMenu] 연결되지 않은 참조가 있습니다.";
-    private const string CampLoadFailedLog = "[TitleMenu] 캠프 씬을 불러올 수 없습니다. CSceneManager와 빌드 설정을 확인하세요.";
-    private const string NewGameFailedLog = "[TitleMenu] 진행 기록을 옮기지 못해 새 게임을 시작하지 않았습니다.";
     #endregion
 
     #region 인스펙터
@@ -68,7 +67,7 @@ public class CTitleMenu : CUIWindow
             || _confirmDialog == null || _newGameDialog == null || _creditsPanel == null
             || _statusLabel == null)
         {
-            Debug.LogError(MissingReference, this);
+            Debug.LogError("[TitleMenu] 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
             return;
         }
@@ -150,14 +149,24 @@ public class CTitleMenu : CUIWindow
     }
 
     /// <summary>
-    /// 진행 기록 상태를 다시 읽어 [이어하기]와 안내 문구를 바꾸고, 읽은 상태를 돌려준다.
+    /// 진행 기록이 있는지 다시 읽어 [이어하기]를 바꾸고, 기록이 있는지 돌려준다.
     /// </summary>
-    private ETitleSaveState RefreshProgress()
+    private bool RefreshProgress()
     {
-        ETitleSaveState state = CTitleProgress.Check(Application.persistentDataPath);
-        _resumeButton.gameObject.SetActive(state == ETitleSaveState.Ready);
-        _statusLabel.text = state == ETitleSaveState.Invalid ? InvalidSaveText : string.Empty;
-        return state;
+        bool hasProgress = false;
+
+        if (CSaveLoadManager.Instance != null)
+        {
+            hasProgress = CSaveLoadManager.Instance.HasProgress();
+        }
+        else
+        {
+            Debug.LogWarning("[TitleMenu] CSaveLoadManager가 없어 진행 기록을 확인할 수 없습니다.", this);
+        }
+
+        _resumeButton.gameObject.SetActive(hasProgress);
+        _statusLabel.text = string.Empty;
+        return hasProgress;
     }
 
     private void SetMenu(bool visible)
@@ -178,7 +187,7 @@ public class CTitleMenu : CUIWindow
     #region 버튼
     private void OnClickResume()
     {
-        if (RefreshProgress() == ETitleSaveState.Ready)
+        if (RefreshProgress())
         {
             EnterCamp(false);
         }
@@ -190,9 +199,9 @@ public class CTitleMenu : CUIWindow
 
     private void OnClickStart()
     {
-        if (RefreshProgress() == ETitleSaveState.Empty)
+        if (!RefreshProgress())
         {
-            EnterCamp(false);
+            EnterCamp(true);
             return;
         }
 
@@ -215,7 +224,7 @@ public class CTitleMenu : CUIWindow
     private void OnClickQuit()
     {
         _menuGroup.interactable = false;
-        _confirmDialog.Open(QuitMessage, QuitConfirmText, CancelText, HandleQuitConfirmed, HandleQuitCancelled);
+        _confirmDialog.SetStyle(QuitTitle, EConfirmTone.Danger).Open(QuitMessage, QuitConfirmText, CancelText, HandleQuitConfirmed, HandleQuitCancelled);
     }
     #endregion
 
@@ -255,10 +264,10 @@ public class CTitleMenu : CUIWindow
     #endregion
 
     /// <summary>
-    /// 캠프 씬으로 간다. backupProgress가 true면 먼저 진행 기록을 백업 폴더로 옮긴다(새 게임).
-    /// 씬을 불러올 수 없으면 진행 기록은 옮기지 않는다.
+    /// 캠프 씬으로 간다. isNewGame이 true면 먼저 저장된 진행 기록을 지운다.
+    /// 씬을 불러올 수 없으면 진행 기록은 지우지 않는다.
     /// </summary>
-    private void EnterCamp(bool backupProgress)
+    private void EnterCamp(bool isNewGame)
     {
         if (_loading)
         {
@@ -268,14 +277,14 @@ public class CTitleMenu : CUIWindow
         // CanStreamedLevelBeLoaded: 빌드 설정에 그 씬이 들어 있는지 확인한다.
         if (CSceneManager.Instance == null || !Application.CanStreamedLevelBeLoaded(ESceneName.Camp.ToString()))
         {
-            Debug.LogWarning(CampLoadFailedLog, this);
+            Debug.LogWarning("[TitleMenu] 캠프 씬을 불러올 수 없습니다. CSceneManager와 빌드 설정을 확인하세요.", this);
             _statusLabel.text = CampLoadFailedText;
             return;
         }
 
-        if (backupProgress && !CTitleProgress.Archive(Application.persistentDataPath))
+        if (isNewGame && !TryDeleteProgress())
         {
-            Debug.LogWarning(NewGameFailedLog, this);
+            Debug.LogWarning("[TitleMenu] 진행 기록을 지우지 못해 새 게임을 시작하지 않았습니다.", this);
             _statusLabel.text = NewGameFailedText;
             return;
         }
@@ -283,5 +292,25 @@ public class CTitleMenu : CUIWindow
         _loading = true;
         _menuGroup.interactable = false;
         CSceneManager.Instance.LoadScene(ESceneName.Camp);
+    }
+
+    // 저장 폴더를 지운다. 저장 매니저가 없거나 폴더를 지우지 못하면 false
+    private bool TryDeleteProgress()
+    {
+        if (CSaveLoadManager.Instance == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            CSaveLoadManager.Instance.DeleteData();
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[TitleMenu] 저장 폴더 삭제 실패: " + e.Message, this);
+            return false;
+        }
     }
 }

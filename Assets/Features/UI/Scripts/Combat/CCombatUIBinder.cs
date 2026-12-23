@@ -83,7 +83,7 @@ public class CCombatUIBinder : MonoBehaviour
         _nextFloorPanel.OnNextFloorRequested += HandleNextFloorRequested;
 
         // 전투 설정: 지금 값을 한 번 넘기고, 바뀔 때마다 다시 넘김
-        CCombatSettings.OnChanged += ApplyCombatSettings;
+        CCombatSettings.OnChanged += HandleCombatSettingsChanged;
         ApplyCombatSettings();
     }
 
@@ -98,9 +98,15 @@ public class CCombatUIBinder : MonoBehaviour
         _nextFloorPanel.OnNextFloorRequested -= HandleNextFloorRequested;
 
         // static 이벤트라 꼭 해제 (씬이 바뀌어도 남아 있음)
-        CCombatSettings.OnChanged -= ApplyCombatSettings;
+        CCombatSettings.OnChanged -= HandleCombatSettingsChanged;
     }
     #endregion
+
+    // OnChanged 이벤트를 받았을 때
+    private void HandleCombatSettingsChanged()
+    {
+        ApplyCombatSettings();
+    }
 
     /// <summary>
     /// 전투 설정 값을 전투 매니저에 넘긴다.

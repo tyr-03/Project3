@@ -1,7 +1,7 @@
 using System;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// 대상 설정 팝업의 카드 하나 (슬롯 1~4 또는 "전체"). 카드를 누르면 다음 값, 카드 안 앞·뒤 화살표 버튼은 앞뒤 값
@@ -11,10 +11,6 @@ using UnityEngine.UI;
 /// </summary>
 public class CTargetPriorityCard : MonoBehaviour
 {
-    #region 상수
-    private const float DisabledAlpha = 0.4f;
-    #endregion
-
     #region 인스펙터
     [SerializeField] private Button _button;         // 카드 전체 (누르면 다음 값)
     [SerializeField] private Button _prevButton;     // <
@@ -22,6 +18,8 @@ public class CTargetPriorityCard : MonoBehaviour
     [SerializeField] private TMP_Text _nameLabel;
     [SerializeField] private TMP_Text _valueLabel;
     [SerializeField] private CanvasGroup _canvasGroup;
+    [Tooltip("누를 수 없을 때 카드 투명도")]
+    [SerializeField, Range(0f, 1f)] private float _disabledAlpha = 0.4f;
     [Tooltip("동료 얼굴. 전체 카드처럼 얼굴이 없는 카드는 비워 둔다")]
     [SerializeField] private Image _faceImage;
     #endregion
@@ -50,9 +48,9 @@ public class CTargetPriorityCard : MonoBehaviour
         #endregion
 
         // 자식 버튼이라 한 번만 등록
-        _button.onClick.AddListener(OnCardClicked);
-        _prevButton.onClick.AddListener(OnPrevClicked);
-        _nextButton.onClick.AddListener(OnNextClicked);
+        _button.onClick.AddListener(OnClickCard);
+        _prevButton.onClick.AddListener(OnClickPrev);
+        _nextButton.onClick.AddListener(OnClickNext);
     }
     #endregion
 
@@ -77,7 +75,7 @@ public class CTargetPriorityCard : MonoBehaviour
         _button.interactable = isInteractable;
         _prevButton.gameObject.SetActive(isInteractable);
         _nextButton.gameObject.SetActive(isInteractable);
-        _canvasGroup.alpha = isInteractable ? 1.0f : DisabledAlpha;
+        _canvasGroup.alpha = isInteractable ? 1.0f : _disabledAlpha;
     }
 
     /// <summary>
@@ -91,17 +89,17 @@ public class CTargetPriorityCard : MonoBehaviour
         }
     }
 
-    private void OnCardClicked()
+    private void OnClickCard()
     {
         RequestChange(1);
     }
 
-    private void OnPrevClicked()
+    private void OnClickPrev()
     {
         RequestChange(-1);
     }
 
-    private void OnNextClicked()
+    private void OnClickNext()
     {
         RequestChange(1);
     }

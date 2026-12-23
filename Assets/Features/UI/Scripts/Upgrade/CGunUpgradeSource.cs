@@ -18,13 +18,13 @@ using UnityEngine;
 /// <summary>
 /// 총기 강화 제공자. 보유 총기 목록과 레벨업·성급 강화를 강화 화면에 연결한다.
 /// 사용 방법
-///  - UICampManage 프리팹에 붙이고 CCampManageScreen의 _gunSource에 연결한다. 씬에 CEquipmentManager, CGameDatabase, CCurrencyManager가 있어야 값이 나온다.
+///  - UICampManage 프리팹에 붙이고 CCampManageScreen의 구역(무기고) source에 연결한다. 씬에 CEquipmentManager, CGameDatabase, CCurrencyManager가 있어야 값이 나온다.
 /// </summary>
 public class CGunUpgradeSource : CUpgradeSource
 {
     #region 상수
     private const string PlayerBadge = "장착";
-    private const string CompanionBadge = "동료 장착";
+    private const string EmptyListText = "보유한 총기가 없습니다.";
 
     // 총기 종류 이름
     private const string PistolName = "권총";
@@ -41,6 +41,7 @@ public class CGunUpgradeSource : CUpgradeSource
     public override string ListTitle => "보유 총기";
     public override string KindSortLabel => "총기 종류";
     public override string PieceName => "총기 조각";
+    public override string EmptyText => EmptyListText;
     #endregion
 
     #region 프로퍼티 - 총기 종류 필터
@@ -67,8 +68,8 @@ public class CGunUpgradeSource : CUpgradeSource
 
         if (_subscribedManager != null)
         {
-            _subscribedManager.Inventory.OnChanged -= NotifyChanged;
-            _subscribedManager.Inventory.OnChanged += NotifyChanged;
+            _subscribedManager.Inventory.OnChanged -= HandleInventoryChanged;
+            _subscribedManager.Inventory.OnChanged += HandleInventoryChanged;
         }
     }
 
@@ -78,9 +79,15 @@ public class CGunUpgradeSource : CUpgradeSource
 
         if (_subscribedManager != null)
         {
-            _subscribedManager.Inventory.OnChanged -= NotifyChanged;
+            _subscribedManager.Inventory.OnChanged -= HandleInventoryChanged;
             _subscribedManager = null;
         }
+    }
+
+    // 보유 목록 OnChanged 이벤트를 받았을 때: 화면에 바뀜 알림
+    private void HandleInventoryChanged()
+    {
+        NotifyChanged();
     }
 
     public override List<CUpgradeEntry> GetList(EUpgradeSort sort, bool isAscending)
@@ -230,7 +237,7 @@ public class CGunUpgradeSource : CUpgradeSource
         entry.portrait = data.icon;
         entry.icon = data.icon;
         entry.previewModel = data.previewModel;
-        entry.badge = item.IsEquipped ? PlayerBadge : (item.IsEquippedByCompanion ? CompanionBadge : string.Empty);
+        entry.badge = item.IsEquipped ? PlayerBadge : (item.IsEquippedByCompanion ? CFormationReader.OtherCompanionBadge : string.Empty);
         entry.level = item.Level;
         entry.levelCap = CEquipmentUpgradeService.GetLevelCap(id);
         entry.star = item.Star;

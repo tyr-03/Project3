@@ -1,20 +1,23 @@
-using TMPro;
+using System.Collections;
 using UnityEngine;
+using TMPro;
 
 #region 상세 설명
 /*
-- 켜질 때 현재 값을 한 번 그린다. 값이 바뀔 때 다시 그리려면 재화 담당의 변경 이벤트가 필요하다.
-TODO: [요청 · 재화 담당 · CCurrencyManager.cs] 재화 변경 이벤트
-      예: public event Action OnCurrencyChanged;  → 재화 값이 바뀔 때 OnCurrencyChanged?.Invoke();
-      연결: 아래 OnEnable / OnDisable의 TODO 자리
-TODO: [확인 · 전투·재화 담당] 전투 중 얻은 골드가 복제 물질에 언제 더해지는지
+- 켜질 때와 Start에서 현재 값을 그리고, 재화가 바뀔 때마다 다시 그린다.
+- 재화 변경 신호는 CCurrencyManager.OnSaveRequested를 쓴다. 재화 값이 실제로 바뀔 때마다 불리는 이벤트다.
+  저장 파일을 불러올 때는 불리지 않는다. 불러오기는 재화 저장 컨트롤러의 Start에서 하고 Start끼리는 순서가 정해져 있지 않아,
+  Start에서 한 번 그리고 한 프레임 뒤에 한 번 더 그린다.
+- 재화 매니저가 이 컴포넌트보다 늦게 생기면 OnEnable에서 구독하지 못하므로 Start에서 한 번 더 구독한다.
+- 전투 중 얻은 골드는 전투 중에는 물질에 더해지지 않는다. 클리어·패배·후퇴 때 CCurrencyControllerStage가
+  그 층에서 모은 골드를 한 번에 물질에 더하고 저장한다. (전투 중 게임을 끄면 그 층의 골드는 들어가지 않는다)
 */
 #endregion
 /// <summary>
-/// 전투 HUD 왼쪽 위 재화 표시(복제 물질, 복제 코어). CCurrencyManager.Instance의 값을 읽어 그린다.
+/// 재화 표시(복제 물질, 복제 코어). CCurrencyManager.Instance의 값을 읽어 그린다.
 /// 사용 방법
-///  - CombatHUD 프리팹에 있고 글자 두 개만 연결한다. 다른 코드에서 부를 것은 없다.
-///  - 지금은 켜질 때만 갱신된다. (재화 변경 이벤트가 생기면 자동 갱신, 위 TODO)
+///  - CombatHUD(왼쪽 위)와 UICampHub(오른쪽 위) 프리팹에 있고 글자 두 개만 연결한다.
+///  - 재화가 바뀌면 스스로 다시 그린다. 다른 코드에서 부를 것은 없다.
 /// </summary>
 public class CCurrencyView : MonoBehaviour
 {
@@ -27,6 +30,7 @@ public class CCurrencyView : MonoBehaviour
     // 화면에 보여 주는 값 (-1로 시작해 첫 Refresh에서 반드시 그림)
     private int _shownMaterial = -1;
     private int _shownCore = -1;
+    private CCurrencyManager _subscribed;   // 구독 중인 재화 매니저 (중복 구독 방지)
     #endregion
 
     #region 이벤트 함수
@@ -44,15 +48,57 @@ public class CCurrencyView : MonoBehaviour
 
     private void OnEnable()
     {
+        Subscribe();
         Refresh();
-        // TODO: CCurrencyManager.Instance.OnCurrencyChanged += Refresh;
+    }
+
+    // 코루틴 Start: 한 번 그리고, 모든 Start가 끝난 다음 프레임에 다시 그린다.
+    private IEnumerator Start()
+    {
+        Subscribe();
+        Refresh();
+
+        yield return null;
+
+        Subscribe();
+        Refresh();
     }
 
     private void OnDisable()
     {
-        // TODO: CCurrencyManager.Instance.OnCurrencyChanged -= Refresh;
+        Unsubscribe();
     }
     #endregion
+
+    private void Subscribe()
+    {
+        CCurrencyManager manager = CCurrencyManager.Instance;
+
+        if (manager == null || manager == _subscribed)
+        {
+            return;
+        }
+
+        Unsubscribe();
+        manager.OnSaveRequested += HandleCurrencyChanged;
+        _subscribed = manager;
+    }
+
+    private void Unsubscribe()
+    {
+        if (_subscribed == null)
+        {
+            return;
+        }
+
+        _subscribed.OnSaveRequested -= HandleCurrencyChanged;
+        _subscribed = null;
+    }
+
+    private void HandleCurrencyChanged()
+    {
+        Refresh();
+    }
 
     /// <summary>
     /// 재화 값을 읽어 바뀐 것만 글자를 다시 쓴다.

@@ -10,7 +10,6 @@ using UnityEngine;
 - 창이 떠 있는 동안 전투 키를 막고, 닫히면 푼다. (CCombatInputHandler.AddInputBlock)
 - 일시정지 중에는 카운트다운을 멈추고 버튼을 막는다. (CPauseMenu.OnPauseChanged → SetPaused)
 - 뒤로가기는 확인 창이 스스로 취소로 처리한다. (CBackKeyStack)
-- 일시정지 메뉴는 아직 전투용(CPauseMenu)뿐이다. 캠프 일시정지 창이 생겨도 결과 창은 전투에만 뜬다.
 */
 #endregion
 /// <summary>
@@ -24,6 +23,9 @@ public abstract class CCombatResultPanel : MonoBehaviour
     #region 인스펙터
     [SerializeField] private CConfirmDialog _confirmDialog;
     #endregion
+
+    /// <summary>자식이 OpenDialog 전에 제목·색조·남은 시간 줄을 정할 때 쓴다.</summary>
+    protected CConfirmDialog Dialog => _confirmDialog;
 
     #region 내부 변수
     // OpenDialog에서 받은 함수 (창이 닫힐 때 입력을 푼 뒤 실행)
@@ -130,8 +132,8 @@ public abstract class CCombatResultPanel : MonoBehaviour
 
         if (pauseMenu != null)
         {
-            pauseMenu.OnPauseChanged -= OnPauseChanged;
-            pauseMenu.OnPauseChanged += OnPauseChanged;
+            pauseMenu.OnPauseChanged -= HandlePauseChanged;
+            pauseMenu.OnPauseChanged += HandlePauseChanged;
         }
     }
 
@@ -141,8 +143,14 @@ public abstract class CCombatResultPanel : MonoBehaviour
 
         if (pauseMenu != null)
         {
-            pauseMenu.OnPauseChanged -= OnPauseChanged;
+            pauseMenu.OnPauseChanged -= HandlePauseChanged;
         }
+    }
+
+    // OnPauseChanged 이벤트를 받았을 때
+    private void HandlePauseChanged(bool isPaused)
+    {
+        OnPauseChanged(isPaused);
     }
 
     // 일시정지 중에는 카운트다운을 멈추고 버튼을 막음

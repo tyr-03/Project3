@@ -27,6 +27,7 @@ public abstract class CListSource : MonoBehaviour
     #region 프로퍼티 - 화면 문구
     public abstract string ListTitle { get; }       // 예: 보유 동료
     public abstract string KindSortLabel { get; }   // 종류 정렬 이름 (속성 / 총기 종류)
+    public abstract string EmptyText { get; }       // 목록이 비었을 때 안내
     #endregion
 
     #region 프로퍼티 - 정렬 항목 / 종류 필터

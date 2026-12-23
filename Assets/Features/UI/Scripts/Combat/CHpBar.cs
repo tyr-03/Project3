@@ -1,6 +1,6 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -9,22 +9,42 @@ Image의 Image Type을 Filled로 두면 fillAmount(0 ~ 1)만큼만 그려진다.
 체력 비율(현재 / 최대)을 fillAmount에 넣으면 그대로 체력 바가 된다.
 잔상 바는 체력 바 뒤에 겹쳐 두고, 체력이 준 뒤 잠깐 기다렸다가 천천히 따라 줄어들게 해서 "얼마나 맞았는지"를 보여 준다.
 
-- 쉴드가 있으면 쉴드 바를 체력 바 위에 겹쳐 보여 준다.
+- 쉴드가 있으면 쉴드 바(체력 바 위의 얇은 줄)와 쉴드 수치를 보여 준다.
+- 잔상 바는 "지연 피해" 구간(주황)이다. 맞은 만큼 잠깐 남았다가 줄어든다.
+- 체력 비율이 _lowRatio 이하이면 체력 바와 숫자를 위험 색으로 바꾼다.
 */
 #endregion
 /// <summary>
 /// 전투 HUD 왼쪽 아래 플레이어 체력 바(체력, 잔상, 쉴드, 숫자).
 /// 사용 방법
 ///  - CombatHUD 프리팹에 있다. CCombatUIBinder가 Bind(플레이어)로 넘겨 주면 체력·쉴드 변경을 구독해 스스로 그린다.
-///  - 쉴드 바는 현재 구현되어 있지 않기 때문에 현재 코드에서 필수가 아님
+///  - 쉴드 바·수치·아이콘은 없어도 된다. 쉴드 바가 연결돼 있을 때만 쉴드를 그린다.
 /// </summary>
 public class CHpBar : MonoBehaviour
 {
+    #region 상수
+    // 최대 체력은 작고 흐리게 (예: 1,170 / 1,500)
+    private const string ValueFormat = "{0:N0} <size=16><color=#BAD0E0>/ {1:N0}</color></size>";
+    #endregion
+
     #region 인스펙터
     [SerializeField] private Image _hpFill;         // Image Type: Filled
     [SerializeField] private Image _trailFill;      // 잔상, Image Type: Filled
-    [SerializeField] private Image _shieldFill;     // 임시 항목
+    [SerializeField] private Image _shieldFill;     // 쉴드, Image Type: Filled (없어도 됨)
     [SerializeField] private TMP_Text _valueLabel;  // 예시: "70 / 100"
+    [Tooltip("쉴드 수치 글자 (없어도 됨)")]
+    [SerializeField] private TMP_Text _shieldLabel;
+    [Tooltip("쉴드 아이콘 (없어도 됨). 쉴드가 0이면 회색")]
+    [SerializeField] private Graphic _shieldIcon;
+    [SerializeField] private Color _shieldColor = new Color(0.475f, 0.851f, 1.0f);        // #79D9FF
+    [SerializeField] private Color _shieldEmptyColor = new Color(0.55f, 0.62f, 0.68f);    // #8C9EAD
+
+    [Header("위험 표시 (체력이 적을 때)")]
+    [SerializeField, Range(0.0f, 1.0f)] private float _lowRatio = 0.3f;
+    [SerializeField] private Color _hpColor = new Color(0.894f, 0.384f, 0.341f);        // #E46257
+    [SerializeField] private Color _lowHpColor = new Color(0.957f, 0.325f, 0.286f);     // #F45349
+    [SerializeField] private Color _valueColor = new Color(0.937f, 0.965f, 1.0f);       // #EFF6FF
+    [SerializeField] private Color _lowValueColor = new Color(1.0f, 0.537f, 0.490f);    // #FF897D
 
     [Header("잔상")]
     [SerializeField] private float _trailDelay = 0.4f;  // 줄어들기 시작하기 전 기다리는 시간(초)
@@ -41,7 +61,7 @@ public class CHpBar : MonoBehaviour
     private void Awake()
     {
         #region NullCheck
-        // _shieldFill은 구현 시 추가
+        // 쉴드 항목은 없어도 되므로 제외
         if (_hpFill == null || _trailFill == null || _valueLabel == null)
         {
             Debug.LogError("[HpBar] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
@@ -141,6 +161,7 @@ public class CHpBar : MonoBehaviour
         _maxHp = max;
         _hpFill.fillAmount = ratio;
         _valueLabel.text = FormatValue(current, max);
+        ApplyLowColor(ratio);
     }
 
     /// <summary>
@@ -155,6 +176,20 @@ public class CHpBar : MonoBehaviour
 
         // 최대 체력 기준 비율 (체력 바와 같은 눈금)
         _shieldFill.fillAmount = GetRatio(shield, _maxHp);
+
+        // 쉴드가 없으면 아이콘·수치를 회색으로
+        Color shieldColor = shield > 0.0f ? _shieldColor : _shieldEmptyColor;
+
+        if (_shieldLabel != null)
+        {
+            _shieldLabel.text = Mathf.CeilToInt(shield).ToString("N0");
+            _shieldLabel.color = shieldColor;
+        }
+
+        if (_shieldIcon != null)
+        {
+            _shieldIcon.color = shieldColor;
+        }
     }
 
     /// <summary>
@@ -166,6 +201,15 @@ public class CHpBar : MonoBehaviour
         _hpFill.fillAmount = ratio;
         _trailFill.fillAmount = ratio;
         _valueLabel.text = FormatValue(current, max);
+        ApplyLowColor(ratio);
+    }
+
+    // 체력이 적으면 체력 바와 현재 체력 숫자를 위험 색으로
+    private void ApplyLowColor(float ratio)
+    {
+        bool isLow = ratio <= _lowRatio;
+        _hpFill.color = isLow ? _lowHpColor : _hpColor;
+        _valueLabel.color = isLow ? _lowValueColor : _valueColor;
     }
 
     /// <summary>
@@ -177,10 +221,10 @@ public class CHpBar : MonoBehaviour
     }
 
     /// <summary>
-    /// "70 / 100" 형태. 0.3 남았을 때 "0"으로 보이지 않게 올림
+    /// "70 / 100" 형태 (최대 체력은 작고 흐리게). 0.3 남았을 때 "0"으로 보이지 않게 올림
     /// </summary>
     private string FormatValue(float current, float max)
     {
-        return Mathf.CeilToInt(current).ToString("N0") + " / " + Mathf.CeilToInt(max).ToString("N0");
+        return string.Format(ValueFormat, Mathf.CeilToInt(current), Mathf.CeilToInt(max));
     }
 }

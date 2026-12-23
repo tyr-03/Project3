@@ -103,16 +103,16 @@ public class CSelectOnNavigate : MonoBehaviour
 
     private void OnEnable()
     {
-        _navigateAction.action.performed += OnNavigatePerformed;
-        _submitAction.action.performed += OnSubmitPerformed;
-        SceneManager.sceneUnloaded += OnSceneUnloaded;
+        _navigateAction.action.performed += HandleNavigatePerformed;
+        _submitAction.action.performed += HandleSubmitPerformed;
+        SceneManager.sceneUnloaded += HandleSceneUnloaded;
     }
 
     private void OnDisable()
     {
-        _navigateAction.action.performed -= OnNavigatePerformed;
-        _submitAction.action.performed -= OnSubmitPerformed;
-        SceneManager.sceneUnloaded -= OnSceneUnloaded;
+        _navigateAction.action.performed -= HandleNavigatePerformed;
+        _submitAction.action.performed -= HandleSubmitPerformed;
+        SceneManager.sceneUnloaded -= HandleSceneUnloaded;
         _isPending = false;
         RestoreAll();
     }
@@ -183,6 +183,12 @@ public class CSelectOnNavigate : MonoBehaviour
     }
     #endregion
 
+    // sceneUnloaded 이벤트를 받았을 때
+    private void HandleSceneUnloaded(Scene scene)
+    {
+        OnSceneUnloaded(scene);
+    }
+
     /// <summary>
     /// 씬이 내려가면 함께 지워진 창의 "마지막 선택" 기억을 버린다.
     /// 이 오브젝트는 씬이 바뀌어도 남으므로, 지우지 않으면 씬을 오갈 때마다 기억이 쌓인다.
@@ -229,7 +235,7 @@ public class CSelectOnNavigate : MonoBehaviour
         _baseFallbacks = fallbacks;
     }
 
-    private void OnNavigatePerformed(InputAction.CallbackContext context)
+    private void HandleNavigatePerformed(InputAction.CallbackContext context)
     {
         Vector2 move = context.ReadValue<Vector2>();
 
@@ -384,7 +390,7 @@ public class CSelectOnNavigate : MonoBehaviour
         }
     }
 
-    private void OnSubmitPerformed(InputAction.CallbackContext context)
+    private void HandleSubmitPerformed(InputAction.CallbackContext context)
     {
         _isPending = true;
     }

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 - 창이 열려 있어도 전투는 멈추지 않는다.
 - 동료 줄: 값은 파티 매니저에 동료별로 읽고 쓴다. (CPartyManager.GetTargetPriority / SetTargetPriority)
   캠프 편성 화면의 대상 설정 팝업과 같은 값이고, 동료 사격(CCompanionCombatSpawner)이 바로 이 값으로 대상을 고른다.
-TODO: [요청 · 전투 담당] ALPHA(주인공) 우선순위를 받을 함수 (줄 번호 -1)
+TODO: [요청 · 전투 담당 · CCombatManager.cs] ALPHA(주인공) 우선순위를 받을 함수 (줄 번호 -1)
       예: public void SetTargetPriority(int slotIndex, ETargetPriority priority);
       연결: _targetPriorityPanel.OnPriorityChanged += _combatManager.SetTargetPriority;
 저장: 동료 값은 CPartyManager가 파티 저장 데이터(CPartySaveData.targetPriorities)에 함께 저장한다. ALPHA 값은 지금 화면에만 남는다.
@@ -42,9 +42,6 @@ public class CTargetPriorityPanel : CUIWindow
     [SerializeField] private CTargetPriorityRow[] _companionRows;
     #endregion
 
-    #region 내부 변수
-    private bool _isStarted;    // Start가 불렸는지 (입력 구독 시점 판단용)
-    #endregion
 
     #region 이벤트
     // OnPriorityChanged: (대상 번호, 우선순위). PlayerIndex(-1) = ALPHA, 0 ~ 3 = 동료 슬롯
@@ -65,7 +62,7 @@ public class CTargetPriorityPanel : CUIWindow
         #endregion
 
         // 자식 UI라 한 번만 등록
-        _toggleButton.onClick.AddListener(Toggle);
+        _toggleButton.onClick.AddListener(OnClickToggle);
         // 모든 줄을 같은 함수에 등록하고 함수 안에서 줄 구분
         _allRow.OnValueChanged += HandleRowChanged;
         _playerRow.OnValueChanged += HandleRowChanged;
@@ -90,18 +87,10 @@ public class CTargetPriorityPanel : CUIWindow
         _window.SetActive(false);
     }
 
-    private void Start()
-    {
-        _isStarted = true;
-        SubscribeInput();
-    }
-
+    // 입력 처리기는 실행 순서가 앞서 있어 OnEnable에서 바로 구독할 수 있다
     private void OnEnable()
     {
-        if (_isStarted)
-        {
-            SubscribeInput();
-        }
+        SubscribeInput();
     }
 
     private void OnDisable()
@@ -145,6 +134,18 @@ public class CTargetPriorityPanel : CUIWindow
 
         Close();
         return true;
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickToggle()
+    {
+        Toggle();
+    }
+
+    // OnTarget 이벤트를 받았을 때
+    private void HandleTarget()
+    {
+        Toggle();
     }
 
     /// <summary>
@@ -285,8 +286,8 @@ public class CTargetPriorityPanel : CUIWindow
 
         if (combatInput != null)
         {
-            combatInput.OnTarget -= Toggle;
-            combatInput.OnTarget += Toggle;
+            combatInput.OnTarget -= HandleTarget;
+            combatInput.OnTarget += HandleTarget;
         }
     }
 
@@ -296,7 +297,7 @@ public class CTargetPriorityPanel : CUIWindow
 
         if (combatInput != null)
         {
-            combatInput.OnTarget -= Toggle;
+            combatInput.OnTarget -= HandleTarget;
         }
     }
 }

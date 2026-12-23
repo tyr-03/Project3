@@ -26,7 +26,8 @@ using UnityEngine.UI;
 public class CCampMenu : CUIWindow
 {
     #region 상수
-    private const string QuitMessage = "게임을 종료할까요?";
+    private const string QuitTitle = "게임 종료";
+    private const string QuitMessage = "게임을 종료하시겠습니까?";
     private const string QuitConfirmText = "종료";
     private const string QuitCancelText = "취소";
     #endregion
@@ -70,17 +71,17 @@ public class CCampMenu : CUIWindow
         {
             if (_openButtons[i] != null)
             {
-                _openButtons[i].onClick.AddListener(Toggle);
+                _openButtons[i].onClick.AddListener(OnClickOpen);
             }
         }
 
-        _closeButton.onClick.AddListener(Close);
-        _resumeButton.onClick.AddListener(Close);
-        _settingsButton.onClick.AddListener(OpenSettings);
-        _quitButton.onClick.AddListener(OnQuitClicked);
+        _closeButton.onClick.AddListener(OnClickClose);
+        _resumeButton.onClick.AddListener(OnClickClose);
+        _settingsButton.onClick.AddListener(OnClickSettings);
+        _quitButton.onClick.AddListener(OnClickQuit);
 
-        _settingsMenu.OnBackRequested += ShowMenu;
-        _settingsMenu.OnCloseRequested += Close;
+        _settingsMenu.OnBackRequested += HandleBackRequested;
+        _settingsMenu.OnCloseRequested += HandleCloseRequested;
         #endregion
     }
 
@@ -108,6 +109,18 @@ public class CCampMenu : CUIWindow
 
         SetBlocked(true);
         ShowMenu();
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickClose()
+    {
+        Close();
+    }
+
+    // OnCloseRequested 이벤트를 받았을 때
+    private void HandleCloseRequested()
+    {
+        Close();
     }
 
     /// <summary>
@@ -141,17 +154,11 @@ public class CCampMenu : CUIWindow
     /// </summary>
     public override bool HandleBack()
     {
-        if (!IsOpen)
-        {
-            return false;
-        }
-
-        Close();
-        return true;
+        return CloseOnBack(Close);
     }
 
     // 메뉴 버튼 (구역 목록의 메뉴 줄)
-    private void Toggle()
+    private void OnClickOpen()
     {
         if (IsOpen)
         {
@@ -163,6 +170,12 @@ public class CCampMenu : CUIWindow
         }
     }
 
+    // OnBackRequested 이벤트를 받았을 때
+    private void HandleBackRequested()
+    {
+        ShowMenu();
+    }
+
     private void ShowMenu()
     {
         _overlay.SetActive(true);
@@ -170,15 +183,15 @@ public class CCampMenu : CUIWindow
     }
 
     // 설정 화면은 메뉴 패널 자리에 뜸
-    private void OpenSettings()
+    private void OnClickSettings()
     {
         _menuPanel.SetActive(false);
         _settingsMenu.Open();
     }
 
-    private void OnQuitClicked()
+    private void OnClickQuit()
     {
-        _confirmDialog.Open(QuitMessage, QuitConfirmText, QuitCancelText, QuitGame, null);
+        _confirmDialog.SetStyle(QuitTitle, EConfirmTone.Danger).Open(QuitMessage, QuitConfirmText, QuitCancelText, QuitGame, null);
     }
 
     private void QuitGame()

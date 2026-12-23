@@ -28,19 +28,36 @@ public class CAlphaUpgradePart : CCampManagePart
     private const string PartTitle = "알파";
     private const string TitleText = "알파 강화";
     private const string AlphaName = "알파";
-    private const string SummaryCaption = "현재 능력치 (기본 + 강화 + 장착 총기)";
+    private const string SummaryCaption = "현재 능력치   ·   기본 + 강화 + 장착 총기";
+    // 알파 강화 화면 문구
+    private const string CenterFormat = "<size=55%><color=#BFD1E0>{0}</color></size>\n{1}\n<size=45%><color=#BFD1E0>▼</color></size>\n<size=140%><style=Accent>{2}</style></size>";
+    private const string CenterMaxFormat = "<size=55%><color=#BFD1E0>{0}</color></size>\n<size=140%><style=Accent>{1}</style></size>";
+    private const string GunNameFormat = "{0}  <size=65%>Lv. {1}</size>";
+    private const string PreviewStepFormat = "<b>{0}</b>    <color=#9FB3C3><size=85%>Lv. {1} → Lv. {2}</size></color>";
+    private const string PreviewMaxFormat = "<b>{0}</b>    <color=#9FB3C3><size=85%>Lv. {1} (최대)</size></color>";
+    private const string EffectFormat = "<color=#9FB3C3><size=85%>강화 효과</size></color>   <style=Accent><b><size=120%>{0}</size></b></style>";
+    private const string PlusFormat = "+{0}";
+    private const string PercentFormat = "{0}%";
+    private const string PercentPointFormat = "{0}%p";
+    private const string TimesFormat = "{0}배";
     private const string GunCaption = "장착 총기";
     private const string GunInfoFormat = "{0} · Lv. {1}";
     private const string GunHintText = "무기고 알파 탭에서 변경";
     private const string NoGunText = "장착한 총기 없음";
     private const string HoneycombTitle = "스탯 강화";
     private const string LevelFormat = "Lv. {0}";
-    private const string PreviewFormat = "{0} · 기본 {1} · 단계당 +{2}";
+    private const string MaxText = "최대";
     private const string OwnedTitleText = "보유 복제 물질";
     private const string NeedTitleText = "필요 복제 물질";
     private const string BackText = "뒤로";
     private const string LevelUpText = "레벨업";
-    private const string NoValueText = "-";
+    // 강화 사유 상자 문구
+    private const string NoDataTitle = "강화 데이터 없음";
+    private const string NoDataHint = "이 능력치는 아직 강화할 수 없습니다.";
+    private const string MaxStepTitle = "최대 레벨 달성";
+    private const string MaxStepHint = "더 이상 레벨을 올릴 수 없습니다.";
+    private const string NotReadyTitle = "지금은 강화할 수 없음";
+    private const string NotReadyHint = "강화 정보를 불러오지 못했습니다.";
 
     private const string HpName = "체력";
     private const string HpRegenName = "체력 재생";
@@ -61,6 +78,8 @@ public class CAlphaUpgradePart : CCampManagePart
     [SerializeField] private TMP_Text _honeycombTitle;
     [SerializeField] private CAlphaStatCell[] _cells;
     [SerializeField] private TMP_Text _previewLabel;
+    [Tooltip("가운데 칸 글자 (고른 스탯의 지금 값 → 다음 값)")]
+    [SerializeField] private TMP_Text _centerLabel;
 
     [Header("아래")]
     [SerializeField] private TMP_Text _ownedTitle;
@@ -68,6 +87,7 @@ public class CAlphaUpgradePart : CCampManagePart
     [SerializeField] private TMP_Text _needTitle;
     [SerializeField] private TMP_Text _needValue;
     [SerializeField] private TMP_Text _reasonLabel;
+    [SerializeField] private CUpgradeReasonBox _reasonBox;      // 있으면 사유를 상자로 (없어도 됨)
     [SerializeField] private Button _backButton;
     [SerializeField] private TMP_Text _backLabel;
     [SerializeField] private Button _levelUpButton;
@@ -75,13 +95,27 @@ public class CAlphaUpgradePart : CCampManagePart
     [Tooltip("레벨업 버튼을 누르면 뜨는 창 (올릴 레벨 수 고르기)")]
     [SerializeField] private CLevelUpPopup _levelUpPopup;
 
+    [Header("스탯 아이콘·강조 (없어도 됨)")]
+    [Tooltip("스탯 아이콘 (StatType 순서: 체력, 체력 재생, 공격력, 공격 속도, 관통력, 치명타 확률, 치명타 배율). 강화 데이터 icon이 있으면 그걸 씀")]
+    [SerializeField] private Sprite[] _statIcons;
+    [Tooltip("왼쪽 능력치 줄 아이콘 (_summaryRows와 같은 순서)")]
+    [SerializeField] private Image[] _summaryIcons;
+    [Tooltip("왼쪽 능력치 줄 강조 (고른 스탯 줄만 켬)")]
+    [SerializeField] private GameObject[] _summaryHighlights;
+    [SerializeField] private TMP_Text _previewEffect;
+    [SerializeField] private TMP_Text _gunGradeLabel;
+    [SerializeField] private Image _gunArtBack;
+    [SerializeField] private Image _gunArt;
+
     [Header("능력치 글자 색")]
     [SerializeField] private Color _textColor = new Color(0.91f, 0.93f, 0.95f, 1.0f);
+    [Tooltip("왼쪽 능력치 제목·고르지 않은 아이콘 색")]
+    [SerializeField] private Color _captionColor = new Color(0.75f, 0.82f, 0.88f, 1f);
     #endregion
 
     #region 내부 변수
-    private CCompanionUpgradeStyle _style;
     private CAlphaStatCell _selectedCell;
+    private CCurrencyManager _currency;             // 알림을 켜 둔 재화 매니저 (끌 때 같은 대상에서 끄기 위해)
     private CUpgradeTableData _costTable;            // 레벨업 창에 넘길 비용 표 (고른 스탯의 비용으로 채움)
     private StatType[] _summaryStats =
     {
@@ -99,7 +133,7 @@ public class CAlphaUpgradePart : CCampManagePart
         #region NullCheck
         if (_alphaNameLabel == null || _summaryCaptionLabel == null || _summaryRows == null || _summaryRows.Length < _summaryStats.Length
             || _gunCaptionLabel == null || _gunNameLabel == null || _gunHintLabel == null
-            || _honeycombTitle == null || _cells == null || _cells.Length == 0 || _previewLabel == null
+            || _honeycombTitle == null || _cells == null || _cells.Length == 0 || _previewLabel == null || _centerLabel == null
             || _ownedTitle == null || _ownedValue == null || _needTitle == null || _needValue == null || _reasonLabel == null
             || _backButton == null || _backLabel == null || _levelUpButton == null || _levelUpLabel == null || _levelUpPopup == null)
         {
@@ -132,35 +166,29 @@ public class CAlphaUpgradePart : CCampManagePart
         _levelUpLabel.text = LevelUpText;
 
         _selectedCell = _cells[0];
-        _style = Screen.GetComponentInChildren<CCompanionUpgradeStyle>(true);
-        if (_style != null)
-        {
-            _style.PreparePanel(_alphaNameLabel.transform.parent);
-            _style.PreparePanel(_honeycombTitle.transform.parent);
-            _style.PreparePanel(_gunNameLabel.transform.parent);
-            _style.PreparePartButtons(_levelUpButton, _backButton);
-            _summaryCaptionLabel.color = _gunCaptionLabel.color = _previewLabel.color = _style.Accent;
-            _alphaNameLabel.fontStyle = _gunNameLabel.fontStyle = _honeycombTitle.fontStyle = FontStyles.Bold;
-            _levelUpLabel.color = _textColor;
-        }
     }
 
     protected override void OnEnter()
     {
-        _style?.Apply(Screen.ListPanel, Screen.ZoneName);
         CPlayerUpgradeService.OnUpgraded += HandleUpgraded;
+
+        _currency = CCurrencyManager.Instance;
+
+        if (_currency != null)
+        {
+            _currency.OnSaveRequested += HandleCurrencyChanged;
+        }
     }
 
     protected override void OnExit()
     {
-        CPlayerUpgradeService.OnUpgraded -= HandleUpgraded;
+        Unsubscribe();
         _levelUpPopup.Close();
-        _style?.Restore();
     }
 
     private void OnDestroy()
     {
-        CPlayerUpgradeService.OnUpgraded -= HandleUpgraded;
+        Unsubscribe();
 
         if (_costTable != null)
         {
@@ -168,9 +196,15 @@ public class CAlphaUpgradePart : CCampManagePart
         }
     }
 
-    private void LateUpdate()
+    private void Unsubscribe()
     {
-        _style?.RefreshFocus();
+        CPlayerUpgradeService.OnUpgraded -= HandleUpgraded;
+
+        if (_currency != null)
+        {
+            _currency.OnSaveRequested -= HandleCurrencyChanged;
+            _currency = null;
+        }
     }
 
     public override string GetTitle(bool isGunMode)
@@ -189,7 +223,6 @@ public class CAlphaUpgradePart : CCampManagePart
     /// </summary>
     public override void Refresh()
     {
-        DrawSummary();
         DrawGun();
 
         for (int i = 0; i < _cells.Length; i++)
@@ -201,68 +234,248 @@ public class CAlphaUpgradePart : CCampManagePart
     }
 
     #region 그리기
-    // 알파 최종 능력치 (기본 + 강화 + 장착 총기)
+    // 알파 최종 능력치 (기본 + 강화 + 장착 총기). 고른 스탯 줄은 강조한다
     private void DrawSummary()
     {
-        StatBlock stat = CPlayerUpgradeService.GetFinalStat();
+        StatBlock finalStat = CPlayerUpgradeService.GetFinalStat();
 
         for (int i = 0; i < _summaryStats.Length; i++)
         {
-            string value = FormatValue(GetStatValue(stat, _summaryStats[i]));
-            CStatRow row = new CStatRow(GetStatName(_summaryStats[i]), value, string.Empty);
+            StatType stat = _summaryStats[i];
+            CStatUpgradeData data = GetData(stat);
+            bool selected = _selectedCell.Stat == stat;
+            string value = data != null ? FormatStat(stat, GetStatValue(finalStat, stat)) : NoValueText;
+            CStatRow row = new CStatRow(GetStatName(stat), string.Empty, value);
             _summaryRows[i].Setup(row, _textColor, _textColor);
+
+            if (_summaryIcons != null && i < _summaryIcons.Length && _summaryIcons[i] != null)
+            {
+                _summaryIcons[i].sprite = GetIcon(stat, data);
+                _summaryIcons[i].enabled = _summaryIcons[i].sprite != null;
+                _summaryIcons[i].color = selected && Style != null ? Style.Accent : _captionColor;
+            }
+
+            if (_summaryHighlights != null && i < _summaryHighlights.Length && _summaryHighlights[i] != null)
+            {
+                _summaryHighlights[i].SetActive(selected);
+            }
         }
     }
 
     private void DrawGun()
     {
         CEquipmentManager equipment = CEquipmentManager.Instance;
+        GunListItem gun = equipment != null && equipment.HasEquippedGun ? equipment.GetGun(equipment.EquippedGunId) : new GunListItem();
+        bool hasGun = gun.Data != null;
 
-        if (equipment == null || !equipment.HasEquippedGun)
+        if (_gunGradeLabel != null)
+        {
+            _gunGradeLabel.transform.parent.gameObject.SetActive(hasGun);
+        }
+        if (_gunArtBack != null)
+        {
+            _gunArtBack.gameObject.SetActive(hasGun && Style != null);
+        }
+
+        if (!hasGun)
         {
             _gunNameLabel.text = NoGunText;
             return;
         }
 
-        GunListItem gun = equipment.GetGun(equipment.EquippedGunId);
-        _gunNameLabel.text = gun.Data != null ? string.Format(GunInfoFormat, gun.Data.displayName, gun.Level) : NoGunText;
+        if (_gunGradeLabel == null || Style == null)
+        {
+            _gunNameLabel.text = string.Format(GunInfoFormat, gun.Data.displayName, gun.Level);
+            return;
+        }
+
+        // 등급 배지 + 종류 이름 + Lv, 오른쪽에 등급 바탕과 총기 그림
+        CEquipmentData data = gun.Data;
+        Color gradeColor = Style.GetGradeColor(data.grade);
+        _gunGradeLabel.text = data.grade.ToString();
+        _gunGradeLabel.color = gradeColor;
+        Outline outline = _gunGradeLabel.transform.parent.GetComponent<Outline>();
+        if (outline != null)
+        {
+            outline.effectColor = gradeColor;
+        }
+
+        string gunName = CNameText.RemoveGrade(data.displayName, data.grade);
+        _gunNameLabel.text = string.Format(GunNameFormat, gunName, gun.Level);
+        _gunArtBack.sprite = Style.GetGradeBackground(data.grade);
+        _gunArt.sprite = Style.GetGunThumb(data.gunType, data.isTutorial);
+        _gunArt.enabled = _gunArt.sprite != null;
     }
 
-    // 칸: 이름, 레벨, 값 (기본 + 강화)
+    // 칸: 아이콘, 이름, 레벨, 단계당 증가량 (최대 레벨이면 "최대")
     private void DrawCell(CAlphaStatCell cell)
     {
         CStatUpgradeData data = GetData(cell.Stat);
         string levelText = string.Format(LevelFormat, GetLevel(cell.Stat));
-        string valueText = data != null ? FormatValue(data.GetValue(CPlayerUpgradeService.GetStep(cell.Stat))) : NoValueText;
+        string valueText = NoValueText;
 
-        cell.Draw(GetStatName(cell.Stat), levelText, valueText);
+        if (data != null)
+        {
+            bool isMax = data.IsMaxStep(CPlayerUpgradeService.GetStep(cell.Stat));
+            valueText = isMax ? MaxText : FormatStep(cell.Stat, data.valuePerStep);
+        }
+
+        cell.Draw(GetStatName(cell.Stat), levelText, valueText, GetIcon(cell.Stat, data));
     }
 
-    // 고른 칸의 설명 줄과 아래 비용·버튼
+    // 고른 칸에 따라 바뀌는 것: 칸 강조, 왼쪽 능력치, 가운데 칸, 설명 줄, 아래 비용·버튼
     private void DrawSelected()
     {
-        if (_style != null)
+        if (Style != null)
         {
             foreach (CAlphaStatCell cell in _cells)
             {
-                cell.DrawSelection(cell == _selectedCell, _style.Accent);
+                cell.DrawSelection(cell == _selectedCell, Style.Accent);
             }
         }
 
-        CStatUpgradeData data = GetData(_selectedCell.Stat);
-        string statName = GetStatName(_selectedCell.Stat);
-
-        _previewLabel.text = data != null ? string.Format(PreviewFormat, statName, FormatValue(data.baseValue), FormatValue(data.valuePerStep)) : statName;
+        DrawSummary();
+        DrawPreview(GetData(_selectedCell.Stat));
 
         CCurrencyManager currency = CCurrencyManager.Instance;
         _ownedValue.text = currency != null ? currency.GetMaterial().ToString("N0") : NoValueText;
 
+        // 다음 레벨이 있을 때만 비용을 보여 준다
         PlayerUpgradeResult result = CPlayerUpgradeService.CheckUpgrade(_selectedCell.Stat);
         bool hasNext = result == PlayerUpgradeResult.Success || result == PlayerUpgradeResult.NotEnoughMaterial;
+        int cost = CPlayerUpgradeService.GetCost(_selectedCell.Stat);
 
-        _needValue.text = hasNext ? CPlayerUpgradeService.GetCost(_selectedCell.Stat).ToString("N0") : NoValueText;
-        _reasonLabel.text = CPlayerUpgradeService.ResultText(result);
+        _needValue.text = hasNext ? cost.ToString("N0") : NoValueText;
         _levelUpButton.interactable = result == PlayerUpgradeResult.Success;
+        DrawReason(result, cost);
+    }
+
+    // 가운데 칸(지금 값 → 다음 값)과 아래 설명 줄. 최대 레벨이면 지금 값만 보여 준다
+    private void DrawPreview(CStatUpgradeData data)
+    {
+        StatType stat = _selectedCell.Stat;
+        string statName = GetStatName(stat);
+        string effect = string.Empty;
+
+        if (data == null)
+        {
+            _centerLabel.text = statName;
+            _previewLabel.text = statName;
+        }
+        else
+        {
+            int step = CPlayerUpgradeService.GetStep(stat);
+            int level = GetLevel(stat);
+            string value = FormatStat(stat, data.GetValue(step));
+
+            if (data.IsMaxStep(step))
+            {
+                _centerLabel.text = string.Format(CenterMaxFormat, statName, value);
+                _previewLabel.text = string.Format(PreviewMaxFormat, statName, level);
+            }
+            else
+            {
+                _centerLabel.text = string.Format(CenterFormat, statName, value, FormatStat(stat, data.GetValue(step + 1)));
+                _previewLabel.text = string.Format(PreviewStepFormat, statName, level, level + 1);
+                effect = string.Format(EffectFormat, FormatStep(stat, data.valuePerStep));
+            }
+        }
+
+        if (_previewEffect != null)
+        {
+            _previewEffect.text = effect;
+        }
+    }
+
+    // 강화할 수 없는 사유. 상자가 있으면 톤에 맞는 두 줄로, 없으면 글로 보여 준다
+    private void DrawReason(PlayerUpgradeResult result, int cost)
+    {
+        if (_reasonBox == null)
+        {
+            _reasonLabel.text = CPlayerUpgradeService.ResultText(result);
+            return;
+        }
+
+        _reasonLabel.text = string.Empty;
+
+        _reasonBox.RestoreOwned();
+
+        switch (result)
+        {
+            case PlayerUpgradeResult.Success:
+                _reasonBox.Hide();
+                break;
+
+            case PlayerUpgradeResult.NotEnoughMaterial:
+                int shortage = Mathf.Max(0, cost - CCurrencyManager.Instance.GetMaterial());
+                _reasonBox.Show(CUpgradeReasonBox.ETone.Shortage, string.Format(CUpgradeReasonBox.MaterialShortFormat, shortage.ToString("N0")), CUpgradeReasonBox.MaterialShortHint);
+                _reasonBox.TintOwned(_ownedValue);
+                break;
+
+            case PlayerUpgradeResult.MaxStep:
+                _reasonBox.Show(CUpgradeReasonBox.ETone.Done, MaxStepTitle, MaxStepHint);
+                break;
+
+            case PlayerUpgradeResult.NoData:
+                _reasonBox.Show(CUpgradeReasonBox.ETone.Blocked, NoDataTitle, NoDataHint);
+                break;
+
+            default:
+                _reasonBox.Show(CUpgradeReasonBox.ETone.Blocked, NotReadyTitle, NotReadyHint);
+                break;
+        }
+    }
+
+    private Sprite GetIcon(StatType stat, CStatUpgradeData data)
+    {
+        if (data != null && data.icon != null)
+        {
+            return data.icon;
+        }
+
+        int index = (int)stat;
+        return _statIcons != null && index >= 0 && index < _statIcons.Length ? _statIcons[index] : null;
+    }
+
+    // 스탯 값 → 화면 글자. 치명타 확률은 0.3 → 30%
+    private static string FormatStat(StatType stat, float value)
+    {
+        switch (stat)
+        {
+            case StatType.CritChance:
+                return string.Format(PercentFormat, FormatValue(value * 100f));
+
+            case StatType.CritDamage:
+                return string.Format(TimesFormat, value.ToString("0.0#"));
+
+            case StatType.AttackSpeed:
+                return value.ToString("0.00");
+
+            case StatType.HpRegen:
+                return value.ToString("0.0#");
+
+            default:
+                return FormatValue(value);
+        }
+    }
+
+    // 단계당 증가량 → 화면 글자. 치명타 확률은 0.01 → +1%p
+    private static string FormatStep(StatType stat, float value)
+    {
+        string text = FormatValue(value);
+
+        switch (stat)
+        {
+            case StatType.CritChance:
+                text = string.Format(PercentPointFormat, FormatValue(value * 100f));
+                break;
+
+            case StatType.CritDamage:
+                text = string.Format(TimesFormat, text);
+                break;
+        }
+
+        return string.Format(PlusFormat, text);
     }
     #endregion
 
@@ -299,13 +512,19 @@ public class CAlphaUpgradePart : CCampManagePart
 
         if (result != PlayerUpgradeResult.Success)
         {
-            _reasonLabel.text = CPlayerUpgradeService.ResultText(result);
+            DrawReason(result, CPlayerUpgradeService.GetCost(stat, count));
         }
     }
 
     private void HandleUpgraded(StatType stat)
     {
         Refresh();
+    }
+
+    // 재화가 바뀌면 보유 수치, 버튼, 사유를 다시 그림
+    private void HandleCurrencyChanged()
+    {
+        DrawSelected();
     }
 
     // 레벨업 창이 읽는 값. 창은 강화 표(레벨 1 비용 = baseLevelUpCost)로 비용을 세므로 스탯 비용을 같은 표로 옮긴다.

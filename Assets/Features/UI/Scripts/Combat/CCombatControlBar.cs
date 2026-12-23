@@ -1,7 +1,17 @@
-using TMPro;
+using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
+#region 상세 설명
+/*
+[배속]
+- 실제 게임 속도는 CCombatTimeScale이 바꾼다. 이 바는 버튼 표시와 저장(CCombatSettings.BattleSpeed)을 맡는다.
+- 씬 전환은 로딩 동안 Time.timeScale을 0으로 두었다가 1로 되돌리므로, Start에서 로딩이 끝나기(시간이 다시 흐르기)를 기다린 뒤 저장된 배속을 적용한다.
+- 바가 없어질 때(전투를 떠날 때) 보통 속도로 되돌린다.
+*/
+#endregion
 /// <summary>
 /// 전투 HUD 오른쪽 위 AUTO · 배속 버튼을 관리하는 스크립트
 /// 사용 방법
@@ -12,7 +22,6 @@ using UnityEngine.UI;
 public class CCombatControlBar : MonoBehaviour
 {
     #region 상수
-    private const float NormalSpeed = 1.0f;
     private const float FastSpeed = 2.0f;
 
     // 배속 버튼 글자
@@ -28,13 +37,13 @@ public class CCombatControlBar : MonoBehaviour
     [Header("배속")]
     [SerializeField] private Button _speedButton;
     [SerializeField] private TMP_Text _speedLabel;       // "x1" / "x2"
+    [SerializeField] private GameObject _speedOnVisual;  // x2일 때 보이는 채워진 배경 (AUTO와 같은 모양)
     #endregion
 
     #region 내부 변수
     private CCompanionAutoCaster _autoCaster;   // Binder가 넘겨 줌 (씬 참조는 Binder 한 곳에서 연결)
     private bool _isFast;      // 지금 x2 배속인지
     private bool _shownAuto;    // 화면에 AUTO 켜짐으로 그리고 있는지
-    private bool _isStarted;    // Start가 불렸는지 (입력 구독 시점 판단용)
     #endregion
 
     #region 프로퍼티
@@ -44,7 +53,7 @@ public class CCombatControlBar : MonoBehaviour
 
     #region 이벤트
     // 배속이 바뀌었을 때 호출 (배속 값)
-    public event System.Action<float> OnSpeedChanged;
+    public event Action<float> OnSpeedChanged;
     #endregion
 
     #region 이벤트 함수
@@ -52,7 +61,7 @@ public class CCombatControlBar : MonoBehaviour
     {
         #region NullCheck
         if (_autoButton == null || _autoOnVisual == null
-            || _speedButton == null || _speedLabel == null)
+            || _speedButton == null || _speedLabel == null || _speedOnVisual == null)
         {
             Debug.LogError("[CombatControlBar] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -61,28 +70,26 @@ public class CCombatControlBar : MonoBehaviour
         #endregion
 
         // 자식 버튼이라 한 번만 등록
-        _autoButton.onClick.AddListener(ToggleAuto);
-        _speedButton.onClick.AddListener(ToggleSpeed);
+        _autoButton.onClick.AddListener(OnClickAuto);
+        _speedButton.onClick.AddListener(OnClickSpeed);
     }
 
     private void Start()
     {
-        _isStarted = true;
-        SubscribeInput();
-        SubscribeAutoCaster();
-
-        DrawAuto(_autoCaster != null && _autoCaster.IsAutoCasting);
+        // 저장된 배속을 표시하고, 로딩이 끝나면 적용
+        _isFast = CCombatSettings.BattleSpeed > CCombatTimeScale.NormalSpeed;
         DrawSpeed();
+        StartCoroutine(ApplySpeedAfterLoading());
     }
 
     private void OnEnable()
     {
-        if (_isStarted)
-        {
-            SubscribeInput();
-            SubscribeAutoCaster();
-            DrawAuto(_autoCaster != null && _autoCaster.IsAutoCasting);
-        }
+        // 입력 처리기는 실행 순서가 앞서 있어 OnEnable에서 바로 구독할 수 있다
+        SubscribeInput();
+
+        // Binder가 Bind로 넘겨 준 참조를 구독하고 지금 상태를 그림
+        SubscribeAutoCaster();
+        DrawAuto(_autoCaster != null && _autoCaster.IsAutoCasting);
     }
 
     private void OnDisable()
@@ -90,25 +97,34 @@ public class CCombatControlBar : MonoBehaviour
         UnsubscribeInput();
         UnsubscribeAutoCaster();
     }
+
+    private void OnDestroy()
+    {
+        // 전투를 떠나면 캠프 등 다른 씬은 보통 속도로
+        CCombatTimeScale.Clear();
+    }
     #endregion
 
     /// <summary>
-    /// AUTO를 켜고 끌 자동 시전을 정한다. (CCombatUIBinder가 부름)
+    /// AUTO를 켜고 끌 자동 시전을 정한다. (CCombatUIBinder가 이 부품의 OnEnable보다 먼저 부름)
     /// </summary>
     /// <param name="autoCaster">씬의 자동 시전</param>
     public void Bind(CCompanionAutoCaster autoCaster)
     {
-        // 이전 자동 시전의 알림은 끊고, 새 자동 시전의 알림을 받는다
-        UnsubscribeAutoCaster();
+        // 참조만 저장, 구독은 OnEnable에서
         _autoCaster = autoCaster;
+    }
 
-        // Start 전이면 Start에서 구독하므로 여기서는 하지 않는다 (꺼져 있을 때도 마찬가지)
-        if (_isStarted && isActiveAndEnabled)
-        {
-            SubscribeAutoCaster();
-        }
+    // 버튼을 눌렀을 때
+    private void OnClickAuto()
+    {
+        ToggleAuto();
+    }
 
-        DrawAuto(_autoCaster != null && _autoCaster.IsAutoCasting);
+    // OnAuto 이벤트를 받았을 때
+    private void HandleAuto()
+    {
+        ToggleAuto();
     }
 
     /// <summary>
@@ -128,6 +144,18 @@ public class CCombatControlBar : MonoBehaviour
         Debug.Log("[CombatControlBar] AUTO " + (isOn ? "켜짐" : "꺼짐"));
     }
 
+    // 버튼을 눌렀을 때
+    private void OnClickSpeed()
+    {
+        ToggleSpeed();
+    }
+
+    // OnSpeed 이벤트를 받았을 때
+    private void HandleSpeed()
+    {
+        ToggleSpeed();
+    }
+
     /// <summary>
     /// 배속 변경 토글
     /// </summary>
@@ -136,20 +164,38 @@ public class CCombatControlBar : MonoBehaviour
         _isFast = !_isFast;
         DrawSpeed();
 
-        float speed = _isFast ? FastSpeed : NormalSpeed;
-        ApplySpeed(speed);
+        float speed = GetSpeed();
+        CCombatTimeScale.SetSpeed(speed);
+
+        // 다음 전투도 같은 배속으로 시작하도록 저장
+        CCombatSettings.BattleSpeed = speed;
+        CCombatSettings.Save();
+
         OnSpeedChanged?.Invoke(speed);
         Debug.Log("[CombatControlBar] 배속 x" + speed);
     }
 
-    /// <summary>
-    /// 실제 게임 속도에 배속을 적용하는 자리 (담당 코드가 정해지면 채움)
-    /// </summary>
-    private void ApplySpeed(float speed)
+    private float GetSpeed()
     {
-        // TODO: [요청 · 전투 담당 · CCombatManager.cs] 배속 적용 방법
-        //       예: public void SetBattleSpeed(float speed);  → 연결: _combatManager.SetBattleSpeed(speed);
-        //       또는 Time.timeScale을 쓰기로 하면 일시정지(CPauseTimeScale)와 겹치지 않는지 확인한다.
+        return _isFast ? FastSpeed : CCombatTimeScale.NormalSpeed;
+    }
+
+    // 씬 로딩 중에는 Time.timeScale이 0이다. 시간이 다시 흐르면 저장된 배속을 적용
+    private IEnumerator ApplySpeedAfterLoading()
+    {
+        while (Time.timeScale <= 0.0f && !CCombatTimeScale.IsPaused)
+        {
+            yield return null;
+        }
+
+        CCombatTimeScale.SetSpeed(GetSpeed());
+        Debug.Log("[CombatControlBar] 저장된 배속 적용 x" + GetSpeed());
+    }
+
+    // OnAutoCastChanged 이벤트를 받았을 때
+    private void HandleAutoCastChanged(bool isOn)
+    {
+        DrawAuto(isOn);
     }
 
     private void DrawAuto(bool isOn)
@@ -161,6 +207,7 @@ public class CCombatControlBar : MonoBehaviour
     private void DrawSpeed()
     {
         _speedLabel.text = _isFast ? FastSpeedText : NormalSpeedText;
+        _speedOnVisual.SetActive(_isFast);
     }
 
     private void SubscribeInput()
@@ -174,10 +221,10 @@ public class CCombatControlBar : MonoBehaviour
         }
 
         // 중복 등록 방지
-        input.OnAuto -= ToggleAuto;
-        input.OnAuto += ToggleAuto;
-        input.OnSpeed -= ToggleSpeed;
-        input.OnSpeed += ToggleSpeed;
+        input.OnAuto -= HandleAuto;
+        input.OnAuto += HandleAuto;
+        input.OnSpeed -= HandleSpeed;
+        input.OnSpeed += HandleSpeed;
     }
 
     // 다른 곳(BeginBattle / EndBattle 등)에서 AUTO가 바뀌어도 표시가 따라가도록 구독
@@ -190,8 +237,8 @@ public class CCombatControlBar : MonoBehaviour
         }
 
         // 중복 등록 방지
-        _autoCaster.OnAutoCastChanged -= DrawAuto;
-        _autoCaster.OnAutoCastChanged += DrawAuto;
+        _autoCaster.OnAutoCastChanged -= HandleAutoCastChanged;
+        _autoCaster.OnAutoCastChanged += HandleAutoCastChanged;
     }
 
     private void UnsubscribeAutoCaster()
@@ -201,7 +248,7 @@ public class CCombatControlBar : MonoBehaviour
             return;
         }
 
-        _autoCaster.OnAutoCastChanged -= DrawAuto;
+        _autoCaster.OnAutoCastChanged -= HandleAutoCastChanged;
     }
 
     private void UnsubscribeInput()
@@ -213,7 +260,7 @@ public class CCombatControlBar : MonoBehaviour
             return;
         }
 
-        input.OnAuto -= ToggleAuto;
-        input.OnSpeed -= ToggleSpeed;
+        input.OnAuto -= HandleAuto;
+        input.OnSpeed -= HandleSpeed;
     }
 }
