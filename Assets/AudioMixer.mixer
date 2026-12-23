@@ -105,8 +105,8 @@ AudioMixerGroupController:
   m_Pitch: 672572e671c2ee347a084cbcdda1eedc
   m_Send: 00000000000000000000000000000000
   m_Effects:
-  - {fileID: 24400004}
   - {fileID: -1562199933208759579}
+  - {fileID: 24400004}
   m_UserColorIndex: 0
   m_Mute: 0
   m_Solo: 0
@@ -136,9 +136,11 @@ AudioMixerSnapshotController:
   m_SnapshotID: c855dea6f59b69c4b87fb426ba1ba314
   m_FloatValues:
     9ef27d90eee81dd4195c662d1b88c7db: 1
-    8c414c42bc0f85d4fa3b3ae48dc18017: -25
-    817f517366432ee49a36656c3ea64511: 4
+    ae4ba212a05471f469c4e39c32950c7f: 100
+    8c414c42bc0f85d4fa3b3ae48dc18017: -20
+    817f517366432ee49a36656c3ea64511: 2
     b3315646a34dd2044a442b632aacdbc4: 0.307
+    cf69715e38507b34f96f3f49a16e9199: 20
   m_TransitionOverrides: {}
 --- !u!244 &2992093677272796177
 AudioMixerEffectController:
