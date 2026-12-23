@@ -20,6 +20,8 @@ using UnityEngine.UI;
   CSceneManager가 없으면 복귀 버튼이 막힌다.
 - 캠프 확인 창의 획득 재화는 전투 흐름 채널이 알려 준 값을 기억해 두었다가 창을 열 때 넘긴다.
   물질은 적을 잡을 때마다, 코어는 클리어했을 때만 들어온다. 새 전투가 시작되면 둘 다 0으로 돌아간다.
+- 게임 종료는 메뉴 위에 공용 확인 창(CConfirmDialog)을 띄워 한 번 더 묻는다. 확인하면 캠프 복귀와 같은 방법으로
+  이번 전투에서 번 재화를 정산한 뒤 게임을 끈다. 전투 결과가 이미 나왔으면 정산이 끝난 상태라 안내 문구 없이 묻기만 한다.
 */
 #endregion
 /// <summary>
@@ -43,6 +45,16 @@ public class CPauseMenu : CUIWindow
         CampConfirm     // 캠프 복귀 확인 창
     }
 
+    #region 상수
+    private const string QuitTitle = "게임 종료";
+    private const string QuitMessage = "게임을 종료하시겠습니까?";
+    private const string QuitConfirmText = "종료";
+    private const string QuitCancelText = "취소";
+    private const string QuitEarnedName = "이번 전투에서 획득한 복제 물질";
+    private const string QuitEarnedFormat = "<color=#79D9FF>{0:N0}개</color>";
+    private const string QuitNoticeText = "획득한 재화는 저장됩니다. 이번 층은 클리어로 기록되지 않습니다.";
+    #endregion
+
     #region 싱글톤
     public static CPauseMenu Instance { get; private set; }
     #endregion
@@ -54,6 +66,7 @@ public class CPauseMenu : CUIWindow
     [SerializeField] private CSettingsMenu _settingsMenu;   // 게임 설정 · 키 설정 (캠프와 공용)
     [SerializeField] private CCombatSettingsPanel _combatSettingsPanel;
     [SerializeField] private CCampConfirmPanel _campConfirmPanel;
+    [SerializeField] private CConfirmDialog _confirmDialog; // 게임 종료 확인 창 (설정 화면과 같은 창을 씀)
 
     [Header("메뉴 버튼")]
     [SerializeField] private Button _pauseOpenButton;   // 화면의 일시정지 버튼 (없어도 된다)
@@ -62,6 +75,7 @@ public class CPauseMenu : CUIWindow
     [SerializeField] private Button _openGameSettingsButton;
     [SerializeField] private Button _openCombatSettingsButton;
     [SerializeField] private Button _openCampConfirmButton;
+    [SerializeField] private Button _quitButton;
 
     [Header("전투 흐름")]
     [Tooltip("캠프 복귀 때 전투 이탈을 알리고, 이번 전투의 획득 재화를 받는 이벤트 채널 (EventChannel_StageFlow)")]
@@ -73,6 +87,7 @@ public class CPauseMenu : CUIWindow
     private bool _isPaused;                          // 일시정지 중인지
     private int _earnedMatter;                       // 이번 전투에서 획득한 복제 물질
     private int _earnedCore;                         // 이번 전투에서 획득한 복제 코어
+    private bool _isBattleRunning;                   // 전투가 진행 중인지 (결과가 나오면 false)
     #endregion
 
     #region 프로퍼티
@@ -103,7 +118,7 @@ public class CPauseMenu : CUIWindow
         if (_pauseOverlay == null || _menuPanel == null || _settingsMenu == null
             || _combatSettingsPanel == null || _campConfirmPanel == null || _pauseCloseButton == null || _resumeButton == null
             || _openGameSettingsButton == null || _openCombatSettingsButton == null || _openCampConfirmButton == null
-            || _flowEvents == null)
+            || _confirmDialog == null || _quitButton == null || _flowEvents == null)
         {
             Debug.LogError("[PauseMenu] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -123,6 +138,7 @@ public class CPauseMenu : CUIWindow
         _openGameSettingsButton.onClick.AddListener(OnClickOpenGameSettings);
         _openCombatSettingsButton.onClick.AddListener(OnClickOpenCombatSettings);
         _openCampConfirmButton.onClick.AddListener(OnClickOpenCampConfirm);
+        _quitButton.onClick.AddListener(OnClickQuit);
 
         // 패널 요청을 어떤 화면 전환으로 처리할지 정함
         _settingsMenu.OnBackRequested += HandleBackRequested;
@@ -195,6 +211,12 @@ public class CPauseMenu : CUIWindow
         if (!_isPaused)
         {
             return;
+        }
+
+        // 종료 확인 창이 떠 있으면 취소로 닫음 (열린 채로 부모가 꺼지면 다음에 메뉴를 열 때 다시 보임)
+        if (_view == EPauseView.Menu && _confirmDialog.IsOpen)
+        {
+            _confirmDialog.Cancel();
         }
 
         ShowView(EPauseView.Closed);
@@ -292,6 +314,7 @@ public class CPauseMenu : CUIWindow
     {
         _earnedMatter = 0;
         _earnedCore = 0;
+        _isBattleRunning = true;
     }
 
     private void HandleSessionGoldChanged(int gold)
@@ -304,6 +327,7 @@ public class CPauseMenu : CUIWindow
     {
         _earnedMatter = result.EarnedGold;
         _earnedCore = result.ClearCoreReward;
+        _isBattleRunning = false;
     }
 
     /// <summary>
@@ -349,6 +373,20 @@ public class CPauseMenu : CUIWindow
         ShowView(EPauseView.CampConfirm);
     }
 
+    // 메뉴 위에 확인 창을 띄운다. 취소하면 확인 창이 스스로 닫히고 선택이 종료 버튼으로 돌아온다
+    private void OnClickQuit()
+    {
+        _confirmDialog.SetStyle(QuitTitle, EConfirmTone.Danger);
+
+        // 전투 중일 때만 획득 재화와 층 기록 안내를 보여 줌
+        if (_isBattleRunning)
+        {
+            _confirmDialog.SetDetail(QuitEarnedName, string.Format(QuitEarnedFormat, _earnedMatter)).SetSubText(QuitNoticeText);
+        }
+
+        _confirmDialog.Open(QuitMessage, QuitConfirmText, QuitCancelText, QuitGame, null);
+    }
+
     // OnBackRequested 이벤트를 받았을 때
     private void HandleBackRequested()
     {
@@ -380,6 +418,16 @@ public class CPauseMenu : CUIWindow
         // 씬 전환 페이드가 배속 영향 없이 진행되도록 보통 속도로 되돌린다 (저장된 배속 설정은 그대로)
         CCombatTimeScale.Clear();
         CSceneManager.Instance.LoadScene(ESceneName.Camp);
+    }
+
+    /// <summary>
+    /// 이번 전투에서 번 재화를 정산하고 게임을 끈다. (정산은 캠프 복귀와 같은 알림을 쓴다)
+    /// </summary>
+    private void QuitGame()
+    {
+        ClosePause();
+        _flowEvents.RaiseRetreatToCampRequested();
+        CGameQuit.Quit();
     }
 
     // 패널 표시는 여기서만 바꾼다. 지금 패널을 먼저 끄고 새 패널을 켠다.
