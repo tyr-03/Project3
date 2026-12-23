@@ -1,6 +1,6 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// 확률 정보 창의 한 줄 (등급, 이름, 계열, 개별 확률).
@@ -19,6 +19,11 @@ public class CGachaRateRow : MonoBehaviour
     [SerializeField] private TMP_Text _nameLabel;
     [SerializeField] private TMP_Text _kindLabel;
     [SerializeField] private TMP_Text _rateLabel;
+
+    [Header("저채도 등급 배지 (없어도 됨)")]
+    [Tooltip("채우면 배지는 이 색, 등급 글자만 등급별 색 (C, R, SR, SSR 순서)")]
+    [SerializeField] private Color[] _gradeTexts;
+    [SerializeField] private Color _badgeColor = new Color(0.12f, 0.2f, 0.27f, 1f);
     #endregion
 
     #region 이벤트 함수
@@ -43,6 +48,13 @@ public class CGachaRateRow : MonoBehaviour
     {
         _gradeBadge.color = CGradeColors.Get(grade);
         _gradeLabel.text = grade.ToString();
+
+        int index = (int)grade;
+        if (_gradeTexts != null && index < _gradeTexts.Length)
+        {
+            _gradeBadge.color = _badgeColor;
+            _gradeLabel.color = _gradeTexts[index];
+        }
         _nameLabel.text = displayName;
         _kindLabel.text = kindName;
         _rateLabel.text = string.Format(RateFormat, rate);

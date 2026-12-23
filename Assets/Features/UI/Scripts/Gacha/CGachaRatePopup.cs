@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -9,13 +9,12 @@ using UnityEngine.UI;
 뽑을 수 있는 대상마다 개별 확률을 보여 주는 창. 위에는 등급별 합계, 아래에는 대상별 줄을 스크롤로 보여 준다.
 확률형 아이템은 대상마다 개별 확률을 게임 안에서 공개해야 한다.
 
-- 확률 계산은 가챠 매니저가 한다. 이 창은 매니저의 확률 데이터(Probability)를 받아 그리기만 한다.
+- 이 창은 매니저의 확률 데이터(Probability)를 받아 그린다. 등급별 합계는 매니저가 계산한 값을 쓴다.
 - 줄은 등급이 높은 순서로 그리고, 같은 등급 안에서는 매니저 목록 순서를 따른다.
 - 데이터가 비었거나 가중치가 0인 칸은 뽑히지 않으므로 줄을 만들지 않는다.
-- 아래 안내 문구의 여러 회 소환 확정 규칙은 매니저 안에 고정된 규칙이라 문구를 상수로 둔다.
-
-TODO: [가챠 매니저] 여러 회 소환 확정 등급 조회 요청
-      확정 등급(지금은 SR)을 돌려주는 함수가 있으면 문구의 등급을 그 값으로 채운다.
+- 개별 확률은 그 칸의 가중치 ÷ 받은 목록의 전체 가중치로 계산한다. 칸에 저장된 확률 값(Probability)은 쓰지 않는다.
+  한정 배너 목록은 상시 목록의 칸을 함께 써서, 저장된 값은 상시 기준이기 때문이다.
+- 아래 안내 문구의 여러 회 소환 확정 규칙(SR 1회)은 매니저 안에 고정된 규칙이라 문구를 상수로 둔다.
 */
 #endregion
 /// <summary>
@@ -27,16 +26,18 @@ TODO: [가챠 매니저] 여러 회 소환 확정 등급 조회 요청
 public class CGachaRatePopup : CUIWindow
 {
     #region 상수
-    private const string CompanionTitleText = "동료 소환 · 확률 정보";
-    private const string GunTitleText = "총기 소환 · 확률 정보";
-    private const string NoteText = "1회 소환 기준 · 모든 확률의 합 100%";
-    private const string MultiNoteFormat = "{0}회 소환 시 1회는 SR 등급에서 확정으로 뽑습니다.";
+    // 확률 창 문구
+    private const string CompanionTitleText = "동료 소환 확률 정보";
+    private const string GunTitleText = "총기 소환 확률 정보";
+    private const string NoteText = "1회 소환 기준 · 합계 100%";
+    private const string MultiNoteFormat = "{0}회 소환 중 <style=Accent>1회는 SR 등급 확정</style> · 나머지 {1}회는 위 확률 적용";
     private const string CloseText = "닫기";
     private const string EmptyText = "확률 정보가 없습니다.";
-    private static readonly string[] HeaderTexts = { "등급", "이름", "계열", "개별 확률" };
-    private const string GradeRateFormat = "{0}\n{1:0.000}%";
+
+    // 등급 칸: 작은 기울임 등급, 큰 숫자 + 작은 %
+    private const string GradeRateFormat = "<size=60%><i>{0}</i></size>\n{1:0.000}<size=60%>%</size>";
     private const float PercentScale = 100f;
-    private static readonly Grade[] GradeOrder = { Grade.SSR, Grade.SR, Grade.R, Grade.C };
+
     #endregion
 
     #region 인스펙터
@@ -55,6 +56,8 @@ public class CGachaRatePopup : CUIWindow
     #endregion
 
     #region 내부 변수
+    private readonly string[] _headerTexts = { "등급", "이름", "계열", "개별 확률" };
+    private readonly Grade[] _gradeOrder = { Grade.SSR, Grade.SR, Grade.R, Grade.C };
     private readonly List<CGachaRateRow> _rows = new List<CGachaRateRow>();
     private int _rowCount;      // 지금 쓰는 줄 수 (뒤의 줄은 꺼 둠)
     #endregion
@@ -68,8 +71,8 @@ public class CGachaRatePopup : CUIWindow
     {
         #region NullCheck
         if (_root == null || _titleLabel == null || _noteLabel == null || _multiNoteLabel == null
-            || _gradeLabels == null || _gradeLabels.Length != GradeOrder.Length
-            || _headerLabels == null || _headerLabels.Length != HeaderTexts.Length
+            || _gradeLabels == null || _gradeLabels.Length != _gradeOrder.Length
+            || _headerLabels == null || _headerLabels.Length != _headerTexts.Length
             || _rowParent == null || _rowPrefab == null || _closeButton == null || _closeLabel == null)
         {
             Debug.LogError("[GachaRatePopup] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
@@ -78,13 +81,13 @@ public class CGachaRatePopup : CUIWindow
         }
         #endregion
 
-        _closeButton.onClick.AddListener(Close);
+        _closeButton.onClick.AddListener(OnClickClose);
 
         _closeLabel.text = CloseText;
 
-        for (int i = 0; i < HeaderTexts.Length; i++)
+        for (int i = 0; i < _headerTexts.Length; i++)
         {
-            _headerLabels[i].text = HeaderTexts[i];
+            _headerLabels[i].text = _headerTexts[i];
         }
 
         _root.SetActive(false);
@@ -110,7 +113,7 @@ public class CGachaRatePopup : CUIWindow
         }
 
         _titleLabel.text = isGunMode ? GunTitleText : CompanionTitleText;
-        _multiNoteLabel.text = string.Format(MultiNoteFormat, multiNum);
+        _multiNoteLabel.text = string.Format(MultiNoteFormat, multiNum, multiNum - 1);
 
         Draw(probability);
 
@@ -121,6 +124,12 @@ public class CGachaRatePopup : CUIWindow
         {
             CCampInputHandler.Instance.OnSpeed += HandleCloseKey;
         }
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickClose()
+    {
+        Close();
     }
 
     /// <summary>
@@ -144,13 +153,7 @@ public class CGachaRatePopup : CUIWindow
 
     public override bool HandleBack()
     {
-        if (!IsOpen)
-        {
-            return false;
-        }
-
-        Close();
-        return true;
+        return CloseOnBack(Close);
     }
 
     // Speed 입력: 확률 버튼과 같은 입력으로 닫기 (위에 다른 창이 있으면 무시)
@@ -167,17 +170,17 @@ public class CGachaRatePopup : CUIWindow
     {
         _rowCount = 0;
 
-        for (int i = 0; i < GradeOrder.Length; i++)
+        for (int i = 0; i < _gradeOrder.Length; i++)
         {
             float gradeRate = 0f;
 
             if (probability != null)
             {
-                gradeRate = GetGradeProb(probability, GradeOrder[i]) * PercentScale;
-                DrawGradeRows(probability, GradeOrder[i]);
+                gradeRate = GetGradeProb(probability, _gradeOrder[i]) * PercentScale;
+                DrawGradeRows(probability, _gradeOrder[i]);
             }
 
-            _gradeLabels[i].text = string.Format(GradeRateFormat, GradeOrder[i], gradeRate);
+            _gradeLabels[i].text = string.Format(GradeRateFormat, _gradeOrder[i], gradeRate);
         }
 
         // 그릴 대상이 없으면 안내 문구 자리에 알린다
@@ -193,6 +196,7 @@ public class CGachaRatePopup : CUIWindow
     private void DrawGradeRows(Probability probability, Grade grade)
     {
         List<ProDatas> datas = probability.ProDatas;
+        int totalWeight = GetTotalWeight(datas);
 
         for (int i = 0; i < datas.Count; i++)
         {
@@ -203,10 +207,26 @@ public class CGachaRatePopup : CUIWindow
                 continue;
             }
 
-            float rate = datas[i].Probability * PercentScale;
+            float rate = (float)datas[i].Weight / totalWeight * PercentScale;
             GetRow(_rowCount).Setup(grade, data.displayName, GetKindName(data), rate);
             _rowCount++;
         }
+    }
+
+    // 뽑힐 수 있는 칸(데이터가 있는 칸)의 가중치 합
+    private int GetTotalWeight(List<ProDatas> datas)
+    {
+        int total = 0;
+
+        for (int i = 0; i < datas.Count; i++)
+        {
+            if (datas[i].Data != null)
+            {
+                total += datas[i].Weight;
+            }
+        }
+
+        return total;
     }
 
     private float GetGradeProb(Probability probability, Grade grade)
