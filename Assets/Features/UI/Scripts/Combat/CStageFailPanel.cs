@@ -1,6 +1,6 @@
 using System;
-using TMPro;
 using UnityEngine;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -20,7 +20,12 @@ using UnityEngine;
 public class CStageFailPanel : CCombatResultPanel
 {
     #region 상수
-    private const string MessageFormat = "B{0}F에서 쓰러졌습니다";   // {0}에 층 번호가 들어간다
+    private const string DefeatTitle = "패배";
+    private const string MessageFormat = "B{0}F에서 쓰러졌습니다.";   // {0}에 층 번호가 들어간다
+    private const string RewardText = "이번 전투에서 획득한 재화";
+    private const string AutoMoveText = "이전 스테이지로 자동 이동";
+    private const string ManualText = "다시 도전하거나 이전 스테이지로 이동할 수 있습니다.";
+    private const string AmountFormat = "{0:N0}";
     private const string PreviousText = "이전 스테이지로";
     private const string RetryText = "다시 도전";
     #endregion
@@ -66,12 +71,13 @@ public class CStageFailPanel : CCombatResultPanel
     /// <param name="delaySeconds">카운트다운 초. 0이면 카운트다운 없이 기다림</param>
     public void ShowDefeat(int floorIndex, int matter, int core, int delaySeconds)
     {
-        _matterAmountLabel.text = matter.ToString();
-        _coreAmountLabel.text = core.ToString();
+        _matterAmountLabel.text = string.Format(AmountFormat, matter);
+        _coreAmountLabel.text = string.Format(AmountFormat, core);
 
         string message = string.Format(MessageFormat, floorIndex);
 
         // 확인 = 이전 스테이지로, 취소 = 다시 도전 (시간이 끝나면 이전 스테이지로)
+        Dialog.SetStyle(DefeatTitle, EConfirmTone.Danger).SetSubText(RewardText).SetInfoRow(AutoMoveText, ManualText);
         OpenDialog(message, PreviousText, RetryText, OnPreviousSelected, OnRetrySelected, delaySeconds, true);
     }
 

@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using UnityEngine;
+using Cysharp.Threading.Tasks;
 
 #region 상세 설명
 /*
@@ -12,7 +12,7 @@ using UnityEngine;
 (두 토큰은 CreateLinkedTokenSource로 하나로 합친다. 예제 CPauseUIBinder_UniTask와 같은 방식)
 
 - 전투 쪽 CCombatManager.OnHordeStarted(호드 지속 초)가 오면 배너를 띄운다. 지속 시간은 배너에 쓰지 않는다.
-- 시간은 Time.deltaTime 기준이다. (배속·일시정지 방식이 정해지면 다시 확인)
+- 시간은 Time.deltaTime 기준이다. 배속이면 같이 빨라지고, 일시정지면 멈춘다. (CCombatTimeScale)
 */
 #endregion
 /// <summary>

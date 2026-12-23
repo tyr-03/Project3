@@ -1,7 +1,7 @@
 using System;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -25,9 +25,10 @@ public class CCombatSettingsPanel : MonoBehaviour
     private const string SecondsFormat = "{0}초";
 
     // 설정에 따른 승리 후 동작 설명
-    private const string RepeatDescription = "승리하면 현재 스테이지를 반복합니다.";
-    private const string ImmediateDescription = "승리하면 바로 다음 스테이지로 이동합니다.";
-    private const string DelayDescriptionFormat = "승리하면 확인 창을 보여 주고 {0}초 후 다음 스테이지로 이동합니다.";
+    // 바뀌는 부분은 하늘색으로 강조
+    private const string RepeatDescription = "승리하면 <style=Accent>현재 스테이지를 반복</style>합니다.";
+    private const string ImmediateDescription = "승리하면 <style=Accent>바로 다음 스테이지</style>로 이동합니다.";
+    private const string DelayDescriptionFormat = "승리하면 확인 창이 열리고 <style=Accent>{0}초 후</style> 다음 스테이지로 이동합니다.";
     #endregion
 
     #region 인스펙터
@@ -42,6 +43,10 @@ public class CCombatSettingsPanel : MonoBehaviour
     [SerializeField] private Button _delayValueButton;      // 가운데 값 자체도 누르면 다음 값으로 넘어간다
     [SerializeField] private TMP_Text _delayValue;
     [SerializeField] private TMP_Text _delayDescription;
+    [Tooltip("자동 진행이 꺼지면 흐리게 만들 대기 시간 줄. 없어도 된다")]
+    [SerializeField] private CanvasGroup _delayRowGroup;
+    [Tooltip("자동 진행이 꺼졌을 때 대기 시간 줄의 투명도")]
+    [SerializeField, Range(0f, 1f)] private float _disabledRowAlpha = 0.45f;
     #endregion
 
     #region 내부 변수
@@ -68,12 +73,12 @@ public class CCombatSettingsPanel : MonoBehaviour
         #endregion
 
         #region BindEvents
-        _backButton.onClick.AddListener(OnBackClicked);
-        _closeButton.onClick.AddListener(OnCloseClicked);
+        _backButton.onClick.AddListener(OnClickBack);
+        _closeButton.onClick.AddListener(OnClickClose);
         _autoAdvanceToggle.onValueChanged.AddListener(OnAutoAdvanceChanged);
-        _previousDelayButton.onClick.AddListener(OnPreviousDelayClicked);
-        _nextDelayButton.onClick.AddListener(OnNextDelayClicked);
-        _delayValueButton.onClick.AddListener(OnNextDelayClicked);
+        _previousDelayButton.onClick.AddListener(OnClickPreviousDelay);
+        _nextDelayButton.onClick.AddListener(OnClickNextDelay);
+        _delayValueButton.onClick.AddListener(OnClickNextDelay);
         #endregion
     }
 
@@ -94,12 +99,12 @@ public class CCombatSettingsPanel : MonoBehaviour
     }
     #endregion
 
-    private void OnBackClicked()
+    private void OnClickBack()
     {
         OnBackRequested?.Invoke();
     }
 
-    private void OnCloseClicked()
+    private void OnClickClose()
     {
         OnCloseRequested?.Invoke();
     }
@@ -113,12 +118,12 @@ public class CCombatSettingsPanel : MonoBehaviour
         RefreshDelayRow();
     }
 
-    private void OnPreviousDelayClicked()
+    private void OnClickPreviousDelay()
     {
         SelectDelay(-1);
     }
 
-    private void OnNextDelayClicked()
+    private void OnClickNextDelay()
     {
         SelectDelay(1);
     }
@@ -147,6 +152,12 @@ public class CCombatSettingsPanel : MonoBehaviour
         _previousDelayButton.interactable = isOn;
         _nextDelayButton.interactable = isOn;
         _delayValueButton.interactable = isOn;
+
+        if (_delayRowGroup != null)
+        {
+            _delayRowGroup.alpha = isOn ? 1f : _disabledRowAlpha;
+        }
+
         _delayValue.text = delay == 0 ? ImmediateText : string.Format(SecondsFormat, delay);
 
         // 설정에 따라 승리 후 동작 설명
