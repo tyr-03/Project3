@@ -19,7 +19,8 @@ using TMPro;
 
 모양
 - 머리: 제목 + 색조 띠. 색조(EConfirmTone)는 안내·주의·위험 3가지이고, 머리 띠·확인 버튼·강조 글자 색이 함께 바뀐다.
-- 본문 아래에 부가 문구 한 줄, 또는 "현재 → 이후" 상세 줄을 넣을 수 있다. 내용에 따라 본문 위치를 다시 잡는다.
+- 본문 아래에 부가 문구 한 줄, 또는 상세 줄("현재 → 이후"나 값 하나)을 넣을 수 있다. 내용에 따라 본문 위치를 다시 잡는다.
+  둘을 함께 쓰면 부가 문구가 상세 줄 아래로 가고 창 높이를 _subWithDetailGrow만큼 늘린다. (상세 줄이 둘이면 부가 문구는 보이지 않는다)
 - 상세 줄은 SetSecondDetail로 한 줄 더 넣을 수 있다. 두 번째 줄을 쓰면 창 높이를 _secondDetailGrow만큼 늘리고(버튼은 아래에 붙어 따라 내려감), 닫히면 원래 높이로 돌린다.
 - 본문에 <hl>강조</hl>를 쓰면 그 부분이 색조 색으로 보인다.
 - 고른 버튼에 모서리 테두리(_focusFrame)를 옮겨 단다.
@@ -90,6 +91,9 @@ public class CConfirmDialog : CUIWindow
     [SerializeField] private float _messageWithSubY = 110.0f;   // 부가 문구 있음
     [SerializeField] private float _subY = 160.0f;
     [SerializeField] private float _messageWithDetailY = 100.0f; // 상세 줄 있음
+    [SerializeField] private float _subWithDetailY = 210.0f;     // 상세 줄과 함께 쓸 때 부가 문구
+    [Tooltip("상세 줄과 부가 문구를 함께 쓸 때 창이 늘어나는 높이")]
+    [SerializeField] private float _subWithDetailGrow = 40.0f;
     #endregion
 
     #region 내부 타입
@@ -303,7 +307,7 @@ public class CConfirmDialog : CUIWindow
         return this;
     }
 
-    /// <summary>본문 아래 회색 부가 문구 한 줄. (상세 줄과 함께 쓰지 않는다)</summary>
+    /// <summary>본문 아래 회색 부가 문구 한 줄. 상세 줄이 하나 있으면 그 아래에 놓인다.</summary>
     public CConfirmDialog SetSubText(string text)
     {
         _subText = text;
@@ -315,6 +319,14 @@ public class CConfirmDialog : CUIWindow
     {
         _detailName = name;
         _detailText = string.Format(DetailFormat, before, after);
+        return this;
+    }
+
+    /// <summary>"이름 · 값" 상세 줄. 예) 획득한 복제 물질 120개</summary>
+    public CConfirmDialog SetDetail(string name, string value)
+    {
+        _detailName = name;
+        _detailText = value;
         return this;
     }
 
@@ -364,7 +376,8 @@ public class CConfirmDialog : CUIWindow
         _confirmButton.colors = tone.confirmColors;
 
         bool hasDetail = _detailRoot != null && !string.IsNullOrEmpty(_detailText);
-        bool hasSub = !hasDetail && _subLabel != null && !string.IsNullOrEmpty(_subText);
+        bool hasSecond = hasDetail && !string.IsNullOrEmpty(_detailText2);
+        bool hasSub = !hasSecond && _subLabel != null && !string.IsNullOrEmpty(_subText);
 
         if (_detailRoot != null)
         {
@@ -378,13 +391,14 @@ public class CConfirmDialog : CUIWindow
             _detailValue.color = tone.main;
         }
 
-        ApplySecondDetail(hasDetail, tone);
+        ApplySecondDetail(hasSecond, tone);
+        ApplyWindowHeight(hasSecond, hasDetail && hasSub);
 
         if (_subLabel != null)
         {
             _subLabel.gameObject.SetActive(hasSub);
             _subLabel.text = hasSub ? _subText : string.Empty;
-            PlaceFromTop(_subLabel.rectTransform, _subY);
+            PlaceFromTop(_subLabel.rectTransform, hasDetail ? _subWithDetailY : _subY);
         }
 
         // 남은 시간 줄: 카운트다운이면 글자 + 초, 아니면 가운데 안내 문구
@@ -413,27 +427,19 @@ public class CConfirmDialog : CUIWindow
         }
 
         bool isCrowded = hasDetail || _hasInfoRow;
-        float messageY = hasSub ? _messageWithSubY : isCrowded ? _messageWithDetailY : _messageY;
+        float messageY = hasSub && !hasDetail ? _messageWithSubY : isCrowded ? _messageWithDetailY : _messageY;
         PlaceFromTop(_messageLabel.rectTransform, messageY);
     }
 
-    // 두 번째 상세 줄을 켜고 끄며 창 높이를 맞춘다
-    private void ApplySecondDetail(bool hasDetail, ToneStyle tone)
+    // 두 번째 상세 줄을 켜고 끈다
+    private void ApplySecondDetail(bool hasSecond, ToneStyle tone)
     {
         if (_detailRoot2 == null || _detailLabel2 == null || _detailValue2 == null)
         {
             return;
         }
 
-        if (_window == null)
-        {
-            _window = (RectTransform)_detailRoot2.transform.parent;
-            _windowHeight = _window.sizeDelta.y;
-        }
-
-        bool hasSecond = hasDetail && !string.IsNullOrEmpty(_detailText2);
         _detailRoot2.SetActive(hasSecond);
-        _window.sizeDelta = new Vector2(_window.sizeDelta.x, hasSecond ? _windowHeight + _secondDetailGrow : _windowHeight);
 
         if (hasSecond)
         {
@@ -441,6 +447,24 @@ public class CConfirmDialog : CUIWindow
             _detailValue2.text = _detailText2;
             _detailValue2.color = tone.main;
         }
+    }
+
+    // 내용이 한 줄 늘어난 만큼 창 높이를 늘리고, 아니면 원래 높이로 되돌린다 (버튼은 아래에 붙어 따라 내려감)
+    private void ApplyWindowHeight(bool hasSecond, bool hasSubUnderDetail)
+    {
+        if (_detailRoot == null)
+        {
+            return;
+        }
+
+        if (_window == null)
+        {
+            _window = (RectTransform)_detailRoot.transform.parent;
+            _windowHeight = _window.sizeDelta.y;
+        }
+
+        float grow = hasSecond ? _secondDetailGrow : hasSubUnderDetail ? _subWithDetailGrow : 0.0f;
+        _window.sizeDelta = new Vector2(_window.sizeDelta.x, _windowHeight + grow);
     }
 
     // 창 아래 시간 게이지 = 남은 시간 비율 (막대 오른쪽 끝을 비율만큼 당긴다. 이미지 없이 단색으로 그리고 앵커로 길이를 정한다)
