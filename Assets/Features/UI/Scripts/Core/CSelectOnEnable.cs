@@ -1,5 +1,5 @@
-﻿using UnityEngine;
-using System.Collections;
+﻿using System.Collections;
+using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -10,14 +10,7 @@ using UnityEngine.UI;
 선택이 하나도 없으면 패드로는 메뉴를 전혀 조작할 수 없으므로, 창이 열릴 때 하나를 골라 둔다.
 
 - 같은 프레임에 켜진 자식 UI가 준비되도록 한 프레임 기다린 뒤 선택한다.
-
-[한 프레임 대기를 코루틴으로 두는 이유]
-프로젝트 기본은 UniTask지만, 여기는 코루틴이 더 단순하고 문제가 없다.
-- 창이 꺼지면 코루틴이 저절로 멈춘다. → 닫힌 창에서 뒤늦게 선택하는 일이 없다.
-  UniTask로 같은 동작을 하려면 꺼질 때 취소할 CancellationTokenSource를 따로 만들고 정리해야 한다.
-- yield return null은 게임 시간(Time.timeScale = 0 일시정지)과 상관없이 다음 프레임에 이어진다.
-- 대기가 한 프레임뿐이라 예외 처리·여러 단계 연결이 필요 없다.
-대기가 길어지거나 여러 단계를 이어야 하면 UniTask로 바꾼다.
+  코루틴이라 창이 꺼지면 저절로 멈추고(닫힌 창에서 뒤늦게 선택하지 않음), 일시정지 중에도 다음 프레임에 이어진다.
 */
 #endregion
 /// <summary>

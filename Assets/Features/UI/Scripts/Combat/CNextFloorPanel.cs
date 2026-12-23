@@ -21,11 +21,19 @@ public class CNextFloorPanel : MonoBehaviour
     [SerializeField] private GameObject _panelRoot;     // "반복 중" + 버튼 묶음 (이 오브젝트의 자식)
     [SerializeField] private CHoldButton _holdButton;   // "다음 층 도전" 버튼 (확정 모드, 1.2초 — 입력 액션의 Hold 시간과 맞춘다)
     [SerializeField] private CHoldGauge _holdGauge;     // 버튼 테두리 게이지
+
+    [Header("도전 확정 표시 (없어도 됨)")]
+    [SerializeField] private TMPro.TMP_Text _buttonLabel;
+    [SerializeField] private GameObject _confirmedFrame;    // 확정되면 켜지는 밝은 테두리
+    #endregion
+
+    #region 상수
+    private const string NextFloorText = "다음 층 도전 ›";
+    private const string ConfirmedText = "도전 확정 ›";
     #endregion
 
     #region 내부 변수
     private CCombatManager _combatManager;  // Binder가 넘겨 줌 (반복 모드를 읽고 구독)
-    private bool _isStarted;                // Start가 불렸는지 (입력 구독 시점 판단용)
     #endregion
 
     #region 이벤트
@@ -45,15 +53,9 @@ public class CNextFloorPanel : MonoBehaviour
         #endregion
 
         // 자식 버튼이라 한 번만 등록
-        _holdButton.OnHoldCompleted += RequestNextFloor;
+        _holdButton.OnHoldCompleted += HandleNextFloor;
     }
 
-    private void Start()
-    {
-        // 입력 핸들러 Instance가 준비된 뒤 Start에서 첫 구독
-        _isStarted = true;
-        SubscribeInput();
-    }
 
     private void OnEnable()
     {
@@ -65,10 +67,8 @@ public class CNextFloorPanel : MonoBehaviour
             HandleRepeatChanged(_combatManager.IsRepeating);
         }
 
-        if (_isStarted)
-        {
-            SubscribeInput();
-        }
+        // 입력 처리기는 실행 순서가 앞서 있어 OnEnable에서 바로 구독할 수 있다
+        SubscribeInput();
     }
 
     private void OnDisable()
@@ -85,7 +85,7 @@ public class CNextFloorPanel : MonoBehaviour
     {
         if (_holdButton != null)
         {
-            _holdButton.OnHoldCompleted -= RequestNextFloor;
+            _holdButton.OnHoldCompleted -= HandleNextFloor;
         }
     }
 
@@ -118,12 +118,28 @@ public class CNextFloorPanel : MonoBehaviour
     private void HandleRepeatChanged(bool isRepeating)
     {
         _panelRoot.SetActive(isRepeating);
+        SetConfirmed(false);
+    }
+
+    // 길게 눌러 도전을 확정하면 "도전 확정"으로 바꾸고 테두리를 밝힌다
+    // 도전이 시작되면 반복이 꺼지면서 HandleRepeatChanged가 원래 문구로 되돌린다
+    private void SetConfirmed(bool confirmed)
+    {
+        if (_buttonLabel != null)
+        {
+            _buttonLabel.text = confirmed ? ConfirmedText : NextFloorText;
+        }
+
+        if (_confirmedFrame != null)
+        {
+            _confirmedFrame.SetActive(confirmed);
+        }
     }
 
     /// <summary>
     /// 다음 층 도전 요청. 키 입력(OnNextFloor)과 버튼 길게 누르기 완료가 모두 여기로 온다.
     /// </summary>
-    private void RequestNextFloor()
+    private void HandleNextFloor()
     {
         // 반복 중이 아니면 무시
         if (_combatManager == null || !_combatManager.IsRepeating)
@@ -132,7 +148,14 @@ public class CNextFloorPanel : MonoBehaviour
         }
 
         Debug.Log("[NextFloorPanel] 다음 층 도전 요청");
+        SetConfirmed(true);
         OnNextFloorRequested?.Invoke();
+
+        // 아직 반복 중이면 도전이 시작되지 않은 것 (다음 층이 없음)
+        if (_combatManager.IsRepeating)
+        {
+            SetConfirmed(false);
+        }
     }
 
     /// <summary>
@@ -147,8 +170,8 @@ public class CNextFloorPanel : MonoBehaviour
             return;
         }
 
-        input.OnNextFloor -= RequestNextFloor;
-        input.OnNextFloor += RequestNextFloor;
+        input.OnNextFloor -= HandleNextFloor;
+        input.OnNextFloor += HandleNextFloor;
     }
 
     private void UnsubscribeInput()
@@ -160,6 +183,6 @@ public class CNextFloorPanel : MonoBehaviour
             return;
         }
 
-        input.OnNextFloor -= RequestNextFloor;
+        input.OnNextFloor -= HandleNextFloor;
     }
 }

@@ -18,7 +18,7 @@ using UnityEngine.UI;
     확인 입력 = 다음 값, 방향 = 카드 이동 ("전체" 카드는 방향키로)
   · 카드 왼쪽 위에 슬롯 키 아이콘(번호 글자는 없음). 아래 안내 줄은 두지 않는다.
   · 확인 버튼 · 뒤로가기 = 닫기 (취소가 없음)
-- ALPHA는 편성 화면에 없어서 여기서 고르지 않는다. (전투 대상 설정 창, 나중에 ALPHA 화면)
+- ALPHA는 편성 화면에 없어서 여기서 고르지 않는다. (전투의 대상 설정 창 CTargetPriorityPanel에서 고른다)
 */
 #endregion
 /// <summary>
@@ -32,7 +32,7 @@ public class CTargetPriorityPopup : CUIWindow
     #region 상수
     private const string AllCardName = "전체";
     private const string EmptySlotName = "빈 슬롯";
-    private const string MixedText = "섞임";
+    private const string MixedText = "<style=Gold>섞임</style>";     // 섞임은 금색
     private const string NoValueText = "-";
     #endregion
 
@@ -69,7 +69,7 @@ public class CTargetPriorityPopup : CUIWindow
             _slotCards[i].OnChangeRequested += HandleChangeRequested;
         }
 
-        _confirmButton.onClick.AddListener(Close);
+        _confirmButton.onClick.AddListener(OnClickConfirm);
         #endregion
 
         _root.SetActive(false);
@@ -97,6 +97,12 @@ public class CTargetPriorityPopup : CUIWindow
         OpenWindow(FindFirstCard());
     }
 
+    // 버튼을 눌렀을 때
+    private void OnClickConfirm()
+    {
+        Close();
+    }
+
     public void Close()
     {
         if (!IsOpen)
@@ -111,13 +117,7 @@ public class CTargetPriorityPopup : CUIWindow
 
     public override bool HandleBack()
     {
-        if (!IsOpen)
-        {
-            return false;
-        }
-
-        Close();
-        return true;
+        return CloseOnBack(Close);
     }
 
     // 편성과 고른 값으로 카드 5장을 그림

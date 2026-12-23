@@ -1,14 +1,15 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
 #region 상세 설명
 /*
-[창의 공통 부모 (창마다 따로 있던 여닫기 코드를 모음)]
+[창의 공통 부모]
 창(팝업, 메뉴, 전체 화면, 펼치는 목록)은 열고 닫을 때 하는 일이 같다.
   열 때 : 열기 전에 선택돼 있던 UI를 기억한다 → 뒤로가기 목록(CBackKeyStack)에 올린다 → 처음 고를 UI를 선택한다
   닫을 때: 뒤로가기 목록에서 내린다 → 기억해 둔 UI로 선택을 되돌린다 (패드 조작이 끊기지 않게)
-이 순서를 창 10개가 각자 복사해 쓰고 있어서, 한 곳이라도 빠뜨리면(예: 되돌리기를 잊음) 패드 조작이 끊겼다.
-그래서 이 순서만 여기 모으고, "무엇을 켜고 끌지"(창 오브젝트, 배경, 내용 채우기)는 창마다 그대로 둔다.
+하나라도 빠뜨리면(예: 되돌리기를 잊음) 패드 조작이 끊기므로 이 순서는 여기서만 맡는다.
+"무엇을 켜고 끌지"(창 오브젝트, 배경, 내용 채우기)는 창마다 정한다.
 
 - 상속한 창은 열 때 OpenWindow(처음 고를 UI), 닫을 때 CloseWindow(선택 되돌릴지)를 부른다.
 - 이미 열려 있으면 OpenWindow는 아무것도 하지 않고 false를 돌려준다. (닫기도 같음) → 두 번 열기·두 번 닫기 걱정이 없다.
@@ -89,6 +90,22 @@ public abstract class CUIWindow : MonoBehaviour, IBackHandler
         }
 
         _previousSelected = null;
+        return true;
+    }
+
+    /// <summary>
+    /// 뒤로가기로 창 하나를 그대로 닫기만 하는 창이 HandleBack에서 쓴다.
+    /// </summary>
+    /// <param name="close">창을 닫는 함수 (보통 Close)</param>
+    /// <returns>열려 있어 닫았으면 true, 닫혀 있었으면 false</returns>
+    protected bool CloseOnBack(Action close)
+    {
+        if (!_isOpen)
+        {
+            return false;
+        }
+
+        close();
         return true;
     }
 

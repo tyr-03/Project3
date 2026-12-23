@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -30,9 +29,11 @@ using UnityEngine.UI;
 public class CLevelUpPopup : CUIWindow
 {
     #region 상수
-    private const string LevelFormat = "Lv. {0}  →  Lv. {1}";
+    // 작은 "Lv." + 큰 숫자, 바뀐 뒤 레벨은 하늘색
+    private const string LevelFormat = "<size=60%>Lv.</size> {0}<space=1.4em><size=80%>→</size><space=1.4em><style=Accent><size=60%>Lv.</size> {1}</style>";
     private const string CountFormat = "+{0}";
-    private const string CostFormat = "필요 복제 물질 {0}   /   보유 {1}";
+    // 필요량(하늘색)과 보유량을 한 줄에 칸을 맞춰 표시
+    private const string CostFormat = "필요 복제 물질<pos=46%><style=Accent><size=130%>{0}</size></style><pos=58%>보유<pos=78%><size=130%>{1}</size>";
     #endregion
 
     #region 인스펙터
@@ -78,13 +79,13 @@ public class CLevelUpPopup : CUIWindow
         #region BindEvents
         _slider.wholeNumbers = true;
         _slider.onValueChanged.AddListener(OnValueChanged);
-        _slider.OnSubmitted += Confirm;
-        _minusButton.OnRepeat += StepDown;
-        _plusButton.OnRepeat += StepUp;
-        _minButton.onClick.AddListener(SetMin);
-        _maxButton.onClick.AddListener(SetMax);
-        _cancelButton.onClick.AddListener(Close);
-        _confirmButton.onClick.AddListener(Confirm);
+        _slider.OnSubmitted += HandleSliderSubmitted;
+        _minusButton.OnRepeat += HandleMinusRepeat;
+        _plusButton.OnRepeat += HandlePlusRepeat;
+        _minButton.onClick.AddListener(OnClickMin);
+        _maxButton.onClick.AddListener(OnClickMax);
+        _cancelButton.onClick.AddListener(OnClickCancel);
+        _confirmButton.onClick.AddListener(OnClickConfirm);
         #endregion
 
         _root.SetActive(false);
@@ -133,6 +134,12 @@ public class CLevelUpPopup : CUIWindow
         OpenWindow(_slider.interactable ? _slider.gameObject : _confirmButton.gameObject);
     }
 
+    // 버튼을 눌렀을 때
+    private void OnClickCancel()
+    {
+        Close();
+    }
+
     /// <summary>
     /// 강화하지 않고 닫는다.
     /// </summary>
@@ -152,13 +159,19 @@ public class CLevelUpPopup : CUIWindow
 
     public override bool HandleBack()
     {
-        if (!IsOpen)
-        {
-            return false;
-        }
+        return CloseOnBack(Close);
+    }
 
-        Close();
-        return true;
+    // 버튼을 눌렀을 때
+    private void OnClickConfirm()
+    {
+        Confirm();
+    }
+
+    // OnSubmitted 이벤트를 받았을 때
+    private void HandleSliderSubmitted()
+    {
+        Confirm();
     }
 
     // 닫고 나서 할 일을 부름 (할 일이 화면을 다시 그리므로 창이 먼저 닫혀 있어야 함)
@@ -235,19 +248,31 @@ public class CLevelUpPopup : CUIWindow
         _plusButton.GetComponent<Button>().interactable = count < _slider.maxValue;
     }
 
-    private void StepDown()
+    private void HandleMinusRepeat()
     {
         _slider.Step(-1);
     }
 
-    private void StepUp()
+    private void HandlePlusRepeat()
     {
         _slider.Step(1);
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickMin()
+    {
+        SetMin();
     }
 
     private void SetMin()
     {
         _slider.value = _slider.minValue;
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickMax()
+    {
+        SetMax();
     }
 
     private void SetMax()

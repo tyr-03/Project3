@@ -1,11 +1,11 @@
-﻿using TMPro;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
-TODO: [요청 · 사운드 담당] 음량을 실제 소리에 반영할 함수 (지금은 CGameSettings에 저장만 한다)
-      예: public void ApplyVolumes(float master, float bgm, float sfx);  → 연결: 각 OnXxxChanged에서 호출
+- 저장과 적용은 CGameSettings가 맡는다. 배경음·효과음은 CSoundManager로 전달되고, 효과음 슬라이더는 UI 소리도 함께 조절한다.
+- 씬에 CSoundManager가 없으면 배경음·효과음은 값만 저장된다.
 */
 #endregion
 /// <summary>

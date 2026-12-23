@@ -1,14 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
 [펼쳐지는 목록 (드롭다운)]
-버튼을 누르면 아래로 항목 목록이 펼쳐지고, 하나를 고르면 닫히면서 고른 번호를 알린다. (정렬 기준, 나중에 해상도 등)
+버튼을 누르면 아래로 항목 목록이 펼쳐지고, 하나를 고르면 닫히면서 고른 번호를 알린다. (정렬 기준, 종류 필터 등)
 Unity 기본 드롭다운(TMP_Dropdown)은 우리 뒤로가기(CBackKeyStack)와 선택 복구(CSelectOnNavigate)를 몰라서,
 공용 버튼(UIButton)으로 같은 동작을 직접 만들었다.
 
@@ -36,6 +36,8 @@ public class CDropdownList : CUIWindow
     [SerializeField] private TMP_Text _valueLabel;
     [Tooltip("펼치기 버튼 글자 모양. {0}에 고른 항목 이름이 들어간다 (예: 정렬: {0}  ▼)")]
     [SerializeField] private string _valueFormat = "{0}  ▼";
+    [Tooltip("열리면 뒤집히는 화살표 (비어도 됨)")]
+    [SerializeField] private Image _arrow;
 
     [Header("펼쳐지는 목록 (처음엔 꺼 둠)")]
     [Tooltip("Canvas(덮어쓰기 정렬)와 GraphicRaycaster가 붙은 목록 루트")]
@@ -60,8 +62,6 @@ public class CDropdownList : CUIWindow
     private readonly List<Button> _items = new List<Button>();
     private int _value;
     private Canvas _listCanvas;
-    private Image _arrow;
-    private string _arrowFormat;
     #endregion
 
     #region 프로퍼티
@@ -86,8 +86,8 @@ public class CDropdownList : CUIWindow
         _listRoot.SetActive(false);
 
         // 자식 버튼이라 처음 한 번만 등록
-        _toggleButton.onClick.AddListener(Toggle);
-        _blocker.onClick.AddListener(Close);
+        _toggleButton.onClick.AddListener(OnClickToggle);
+        _blocker.onClick.AddListener(OnClickBlocker);
     }
 
     private void OnDisable()
@@ -123,6 +123,12 @@ public class CDropdownList : CUIWindow
     {
         _value = Mathf.Clamp(index, 0, Mathf.Max(0, _options.Count - 1));
         Redraw();
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickToggle()
+    {
+        Toggle();
     }
 
     /// <summary>
@@ -163,6 +169,12 @@ public class CDropdownList : CUIWindow
         SelectNow(_items[_value].gameObject);
     }
 
+    // 버튼을 눌렀을 때
+    private void OnClickBlocker()
+    {
+        Close();
+    }
+
     /// <summary>
     /// 고르지 않고 목록을 닫는다. 선택은 펼치기 버튼으로 돌아간다.
     /// </summary>
@@ -193,21 +205,6 @@ public class CDropdownList : CUIWindow
         return true;
     }
 
-    public void SetArrow(Image arrow, string format = null)
-    {
-        if (_arrow != null)
-        {
-            _arrow.gameObject.SetActive(false);
-        }
-        _arrow = arrow;
-        _arrowFormat = format;
-        if (_arrow != null)
-        {
-            _arrow.gameObject.SetActive(true);
-        }
-        Redraw();
-    }
-
     private void Hide()
     {
         _listRoot.SetActive(false);
@@ -234,7 +231,7 @@ public class CDropdownList : CUIWindow
     // 펼치기 버튼 글자와 (열려 있으면) 항목 색
     private void Redraw()
     {
-        _valueLabel.text = _options.Count > 0 ? string.Format(_arrowFormat ?? _valueFormat, _options[_value]) : string.Empty;
+        _valueLabel.text = _options.Count > 0 ? string.Format(_valueFormat, _options[_value]) : string.Empty;
 
         if (IsOpen)
         {

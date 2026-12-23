@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 #region 상세 설명
@@ -11,6 +12,7 @@ Screen(CCampManageScreen)은 지금 파트만 켜 두고(Enter) 나머지는 꺼
 
 - 파트 오브젝트는 처음에 꺼져 있을 수 있어 Awake가 늦게 불린다. 그래서 준비(버튼 연결 등)는 Awake 대신
   Screen이 Awake에서 불러 주는 OnSetup에서 한다.
+- 여러 파트가 똑같이 쓰는 것(Style, NoValueText, 총기 비교 줄 FillGunCompareRows)도 여기에 둔다.
 - 다른 파트로 넘어가거나 화면을 닫기 전에 RequestLeave를 부른다. 편성처럼 적용하지 않은 변경이 있으면 묻고, 괜찮을 때 leave를 실행한다.
 */
 #endregion
@@ -22,9 +24,17 @@ Screen(CCampManageScreen)은 지금 파트만 켜 두고(Enter) 나머지는 꺼
 /// </summary>
 public abstract class CCampManagePart : MonoBehaviour
 {
+    #region 상수
+    // 보여 줄 값이 없을 때 글자
+    protected const string NoValueText = "-";
+    #endregion
+
     #region 프로퍼티
     // 이 파트를 가진 Screen 화면
     protected CCampManageScreen Screen { get; private set; }
+
+    // 강화·편성 화면이 같이 쓰는 색·그림 모음 (화면에 없으면 null)
+    protected CCompanionUpgradeStyle Style { get; private set; }
 
     // 다음 탭 버튼에 보일 이름 ("알파", "편성", "강화")
     public abstract string PartName { get; }
@@ -39,6 +49,7 @@ public abstract class CCampManagePart : MonoBehaviour
     public void Setup(CCampManageScreen screen)
     {
         Screen = screen;
+        Style = screen.GetComponentInChildren<CCompanionUpgradeStyle>(true);
         gameObject.SetActive(false);
         OnSetup();
     }
@@ -116,5 +127,29 @@ public abstract class CCampManagePart : MonoBehaviour
 
     protected virtual void OnExit()
     {
+    }
+
+    /// <summary>
+    /// 총기 두 개의 스탯을 비교하는 줄 5개를 채운다. (공격력, 연사 배율, 관통력, 치명타 확률, 치명타 배율 순)
+    /// </summary>
+    /// <param name="rows">채울 목록 (비우고 다시 채움)</param>
+    /// <param name="current">왼쪽 총기. 비어 있으면 "-"</param>
+    /// <param name="candidate">오른쪽 총기. 비어 있으면 "-"</param>
+    protected static void FillGunCompareRows(List<CStatRow> rows, GunListItem current, GunListItem candidate)
+    {
+        bool hasCurrent = current.Data != null;
+        bool hasCandidate = candidate.Data != null;
+        StatBlock left = hasCurrent ? current.Stat : new StatBlock();
+        StatBlock right = hasCandidate ? candidate.Stat : new StatBlock();
+
+        // 한쪽이라도 총기가 없으면 비교하지 않음 (차이 0)
+        bool canCompare = hasCurrent && hasCandidate;
+
+        rows.Clear();
+        rows.Add(new CStatRow(CStatText.AttackLabel, hasCurrent ? CStatText.Attack(left) : NoValueText, hasCandidate ? CStatText.Attack(right) : NoValueText, canCompare ? right.attack - left.attack : 0f));
+        rows.Add(new CStatRow(CStatText.FireRateLabel, hasCurrent ? CStatText.FireRate(left) : NoValueText, hasCandidate ? CStatText.FireRate(right) : NoValueText, canCompare ? right.attackSpeed - left.attackSpeed : 0f));
+        rows.Add(new CStatRow(CStatText.PenetrationLabel, hasCurrent ? CStatText.Penetration(left) : NoValueText, hasCandidate ? CStatText.Penetration(right) : NoValueText, canCompare ? right.penetration - left.penetration : 0f));
+        rows.Add(new CStatRow(CStatText.CritChanceLabel, hasCurrent ? CStatText.CritChance(left) : NoValueText, hasCandidate ? CStatText.CritChance(right) : NoValueText, canCompare ? right.critChance - left.critChance : 0f));
+        rows.Add(new CStatRow(CStatText.CritDamageLabel, hasCurrent ? CStatText.CritDamage(left) : NoValueText, hasCandidate ? CStatText.CritDamage(right) : NoValueText, canCompare ? right.critDamage - left.critDamage : 0f));
     }
 }

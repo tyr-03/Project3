@@ -47,6 +47,8 @@ public class CCampManageScreen : CCampScreen
 
     [Header("위")]
     [SerializeField] private TMP_Text _titleLabel;
+    [Tooltip("제목 줄 왼쪽의 지금 구역 이름")]
+    [SerializeField] private TMP_Text _currentZoneLabel;
     [Tooltip("구역 이동 버튼")]
     [SerializeField] private Button _zoneButton;
     [SerializeField] private TMP_Text _zoneLabel;
@@ -80,7 +82,6 @@ public class CCampManageScreen : CCampScreen
     private CCampManagePart Part => Zone.parts[_partIndex];
 
     // 동료(false) / 총기(true) 구역
-    public string ZoneName => Zone.slot.ZoneName;
     public bool IsGunMode => Zone.isGunMode;
     // 지금 목록을 채우는 제공자
     public CUpgradeSource Source => Zone.source;
@@ -100,7 +101,7 @@ public class CCampManageScreen : CCampScreen
 
         #region NullCheck
         if (_zones == null || _zones.Length == 0 || !AreZonesReady()
-            || _titleLabel == null || _zoneButton == null || _zoneLabel == null || _tabButton == null || _tabLabel == null
+            || _titleLabel == null || _currentZoneLabel == null || _zoneButton == null || _zoneLabel == null || _tabButton == null || _tabLabel == null
             || _detailPanel == null || _portrait == null || _nameLabel == null || _infoLabel == null
             || _listPanel == null || _confirmDialog == null || _statPopup == null)
         {
@@ -113,7 +114,7 @@ public class CCampManageScreen : CCampScreen
         #region BindEvents
         _zoneButton.onClick.AddListener(OnClickZone);
         _tabButton.onClick.AddListener(OnClickTab);
-        _listPanel.OnSortChanged += Refresh;
+        _listPanel.OnSortChanged += HandleListChanged;
         #endregion
 
         SetupParts();
@@ -185,6 +186,12 @@ public class CCampManageScreen : CCampScreen
     }
     #endregion
 
+    // OnSortChanged 이벤트를 받았을 때
+    private void HandleListChanged()
+    {
+        Refresh();
+    }
+
     /// <summary>
     /// 제목·위 버튼을 그리고, 파트가 쓰면 목록·그림 칸을 켜서 채운 뒤 지금 파트를 다시 그린다.
     /// </summary>
@@ -196,6 +203,7 @@ public class CCampManageScreen : CCampScreen
         }
 
         _titleLabel.text = Part.GetTitle(IsGunMode);
+        _currentZoneLabel.text = Zone.slot.ZoneName;
 
         // 파트가 전환을 막으면(스킬 편성 중) 위 버튼을 숨김
         int nextZone = FindNextZone();
@@ -410,7 +418,7 @@ public class CCampManageScreen : CCampScreen
     private void WatchSource()
     {
         _watchingSource = Source;
-        _watchingSource.OnChanged += Refresh;
+        _watchingSource.OnChanged += HandleListChanged;
         _watchingSource.StartWatching();
     }
 
@@ -421,7 +429,7 @@ public class CCampManageScreen : CCampScreen
             return;
         }
 
-        _watchingSource.OnChanged -= Refresh;
+        _watchingSource.OnChanged -= HandleListChanged;
         _watchingSource.StopWatching();
         _watchingSource = null;
     }

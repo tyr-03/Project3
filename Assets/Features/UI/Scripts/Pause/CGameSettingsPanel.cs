@@ -59,11 +59,11 @@ public class CGameSettingsPanel : MonoBehaviour
 
         #region BindEvents
         // 자식 버튼이라 한 번만 등록
-        _backButton.onClick.AddListener(OnBackClicked);
-        _closeButton.onClick.AddListener(OnCloseClicked);
-        _audioButton.onClick.AddListener(OnAudioClicked);
-        _displayButton.onClick.AddListener(OnDisplayClicked);
-        _keyBindingButton.onClick.AddListener(OnKeyBindingClicked);
+        _backButton.onClick.AddListener(OnClickBack);
+        _closeButton.onClick.AddListener(OnClickClose);
+        _audioButton.onClick.AddListener(OnClickAudio);
+        _displayButton.onClick.AddListener(OnClickDisplay);
+        _keyBindingButton.onClick.AddListener(OnClickKeyBinding);
         #endregion
     }
 
@@ -109,7 +109,7 @@ public class CGameSettingsPanel : MonoBehaviour
     /// 화면의 뒤로가기 버튼. 패널 안에서 한 단계 돌아가고, 더 갈 곳이 없으면 메뉴에 알린다.
     /// (키보드·패드 뒤로가기는 CSettingsMenu가 Back()을 직접 부름)
     /// </summary>
-    private void OnBackClicked()
+    private void OnClickBack()
     {
         if (!Back())
         {
@@ -117,22 +117,22 @@ public class CGameSettingsPanel : MonoBehaviour
         }
     }
 
-    private void OnCloseClicked()
+    private void OnClickClose()
     {
         OnCloseRequested?.Invoke();
     }
 
-    private void OnAudioClicked()
+    private void OnClickAudio()
     {
         ShowSection(_audioSection);
     }
 
-    private void OnDisplayClicked()
+    private void OnClickDisplay()
     {
         ShowSection(_displaySection);
     }
 
-    private void OnKeyBindingClicked()
+    private void OnClickKeyBinding()
     {
         OnKeyBindingRequested?.Invoke();
     }

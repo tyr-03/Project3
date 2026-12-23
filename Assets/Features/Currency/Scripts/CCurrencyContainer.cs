@@ -15,6 +15,13 @@ public class CCurrencyContainer
     //마지막 접속 시간
     public long LastTime;
 
+    //방치 보상 (마지막 수령 시각, 지금 구간 시작 시각, 모아 둔 분·물질·코어). CAFKRewardController가 쓴다
+    public long AFKClaimTime;
+    public long AFKSegmentTime;
+    public int AFKMinutes;
+    public int AFKMaterial;
+    public float AFKCore;
+
     //가챠 시 중복이 나왔을 때 나오는 조각들
 
     //게임 내에서 Dictionary 사용됨 

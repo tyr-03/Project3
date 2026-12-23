@@ -1,6 +1,6 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -16,8 +16,6 @@ using UnityEngine.InputSystem;
 public class CInputPromptLabel : MonoBehaviour
 {
     #region 상수
-    // '{'와 '}'에서 자름
-    private static readonly char[] BraceSeparators = { '{', '}' };
 
     // {액션:방향}의 구분 문자
     private const char PartSeparator = ':';
@@ -34,6 +32,7 @@ public class CInputPromptLabel : MonoBehaviour
     #endregion
 
     #region 내부 변수
+    private readonly char[] _braceSeparators = { '{', '}' };    // '{'와 '}'에서 자름
     private string _group = string.Empty;   // 아이콘에 넘길 장치 그룹. 비어 있으면 지금 장치를 따른다.
     private bool _isBuilt;                   // 이미 한 번 만들었는지. Start에서 중복으로 만들지 않으려고.
     #endregion
@@ -105,7 +104,7 @@ public class CInputPromptLabel : MonoBehaviour
         }
 
         // "{Menu/Back} 취소" → ["", "Menu/Back", " 취소"] : 짝수 번째는 글자, 홀수 번째는 액션 이름
-        string[] parts = _format.Split(BraceSeparators);
+        string[] parts = _format.Split(_braceSeparators);
 
         for (int i = 0; i < parts.Length; i++)
         {

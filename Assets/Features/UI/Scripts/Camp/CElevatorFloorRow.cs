@@ -1,8 +1,8 @@
 using System;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -41,6 +41,8 @@ public class CElevatorFloorRow : MonoBehaviour, ISelectHandler, ISubmitHandler, 
     [SerializeField] private Color _clearedColor = Color.white;
     [SerializeField] private Color _nextColor = Color.gray;
     [SerializeField] private GameObject _selectedMark;
+    [Tooltip("고른 줄의 색 바꾸기 (고른 줄은 하늘색 바탕 + 어두운 글자). 없어도 됨")]
+    [SerializeField] private CUIRowStateView _stateView;
     #endregion
 
     #region 내부 변수
@@ -103,6 +105,11 @@ public class CElevatorFloorRow : MonoBehaviour, ISelectHandler, ISubmitHandler, 
     public void SetSelected(bool isSelected)
     {
         _selectedMark.SetActive(isSelected);
+
+        if (_stateView != null)
+        {
+            _stateView.SetHighlighted(isSelected);
+        }
     }
 
     public void OnSelect(BaseEventData eventData)

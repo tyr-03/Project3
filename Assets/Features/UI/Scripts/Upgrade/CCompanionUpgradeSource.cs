@@ -6,7 +6,6 @@ using UnityEngine;
 [팀원 코드에서 읽는 곳]
 - 보유 목록·정렬: CPartyManager.Inventory.GetList (레벨·등급 정렬은 팀원 정렬을 그대로 씀)
   획득순: 팀원 보유 목록(Inventory.owned)은 새로 얻을 때마다 맨 뒤에 붙으므로, 그 순서를 거꾸로 읽으면 최근 것이 앞이다.
-  속성 정렬은 팀원 정렬에 없다. 고를 수는 있게 두고 지금은 레벨 순으로 받는다. (팀원 정렬이 생기면 한 곳만 바꾸면 됨)
 - 정렬: 기본 / 레벨 / 등급 / 획득순 / 속성. 기본·레벨·등급은 팀원 CCompanionInventory.GetList의 정렬 그대로
 - 속성: 오른쪽 필터(전체 / 힐러 / 딜러 / 에스퍼 / 오퍼레이터)로 그 속성 동료만 보인다. (팀원 GetList의 filterType, 정렬은 레벨 순)
 - 표시 값(레벨 상한, 비용, 보유 조각·복제 물질)과 강화 미리보기(현재·강화 후 스탯, 스킬 수치 변화): CCompanionDetailInfo.Build
@@ -17,17 +16,17 @@ using UnityEngine;
 /// <summary>
 /// 동료 강화 제공자. 보유 동료 목록과 레벨업·성급 강화를 강화 화면에 연결한다.
 /// 사용 방법
-///  - UICampManage 프리팹에 붙이고 CCampManageScreen의 _companionSource에 연결한다. 씬에 CPartyManager, CGameDatabase, CCurrencyManager가 있어야 값이 나온다.
+///  - UICampManage 프리팹에 붙이고 CCampManageScreen의 구역(연구실) source에 연결한다. 씬에 CPartyManager, CGameDatabase, CCurrencyManager가 있어야 값이 나온다.
 /// </summary>
 public class CCompanionUpgradeSource : CUpgradeSource
 {
     #region 상수
-    private const string PartyBadgeFormat = "편성 {0}";
     private const string NoValueText = "-";         // 스킬 변화 줄: 새 효과라 현재 값이 없음
     private const string NewEffectText = "해금";    // 스킬 변화 줄: 수치 없는 새 효과
     private const string NewEffectPrefix = "[신규] ";
     private const string SkillMultiplierLabel = "스킬 효과 배율";
     private const string MultiplierSuffix = "배";
+    private const string EmptyListText = "보유한 동료가 없습니다.\n<size=19><color=#9DB3C6>소환에서 동료를 획득할 수 있습니다.</color></size>";
     #endregion
 
     #region 내부 변수
@@ -36,6 +35,7 @@ public class CCompanionUpgradeSource : CUpgradeSource
 
     #region 프로퍼티 - 화면 문구
     public override string ListTitle => "보유 동료";
+    public override string EmptyText => EmptyListText;
     public override string KindSortLabel => "속성";
     public override string PieceName => "동료 조각";
     #endregion
@@ -70,8 +70,8 @@ public class CCompanionUpgradeSource : CUpgradeSource
 
         if (_subscribedParty != null)
         {
-            _subscribedParty.Inventory.OnChanged -= NotifyChanged;
-            _subscribedParty.Inventory.OnChanged += NotifyChanged;
+            _subscribedParty.Inventory.OnChanged -= HandleInventoryChanged;
+            _subscribedParty.Inventory.OnChanged += HandleInventoryChanged;
         }
     }
 
@@ -81,9 +81,15 @@ public class CCompanionUpgradeSource : CUpgradeSource
 
         if (_subscribedParty != null)
         {
-            _subscribedParty.Inventory.OnChanged -= NotifyChanged;
+            _subscribedParty.Inventory.OnChanged -= HandleInventoryChanged;
             _subscribedParty = null;
         }
+    }
+
+    // 보유 목록 OnChanged 이벤트를 받았을 때: 화면에 바뀜 알림
+    private void HandleInventoryChanged()
+    {
+        NotifyChanged();
     }
 
     public override List<CUpgradeEntry> GetList(EUpgradeSort sort, bool isAscending)
@@ -237,29 +243,82 @@ public class CCompanionUpgradeSource : CUpgradeSource
 
         rows.Add(new CStatRow(LevelRowLabel, now.level + " / " + now.levelCap, hasAfter ? after.level + " / " + after.levelCap : string.Empty));
         rows.Add(new CStatRow(StarRowLabel, now.star + StarSuffix, hasAfter ? after.star + StarSuffix : string.Empty));
-        AddStatRows(rows, now.stat, hasAfter ? after.stat : now.stat, hasAfter, false);
+        AddStatRows(rows, now.stat, hasAfter ? after.stat : now.stat, hasAfter, false, false);
 
-        // 동료만: 스킬 효과 배율
-        rows.Add(new CStatRow(SkillMultiplierLabel, now.skillMultiplier.ToString("0.##") + MultiplierSuffix, hasAfter ? after.skillMultiplier.ToString("0.##") + MultiplierSuffix : string.Empty));
-
-        AddSkillChangeRows(rows, isLevelUp ? now.nextLevelChanges : now.nextStarChanges);
+        // 스킬 효과 배율·스킬 피해량 줄은 강화 미리보기에 넣지 않는다. (기본 스탯 6줄만)
+        // 스킬 줄은 스킬 변경 화면의 "스킬 성장" 창(CSkillGrowthPopup)에서 GetSkillGrowthRows로 보여 준다.
     }
 
-    // 스킬 수치 변화 한 줄씩 (바뀌는 것만). 새로 해금되는 효과는 현재 칸에 "-"
-    private static void AddSkillChangeRows(List<CStatRow> rows, List<SkillValueChange> changes)
+    /// <summary>
+    /// "스킬 성장" 창 줄: 레벨업은 스킬 효과 배율 + 스킬 수치, 성급 강화는 스킬 수치만.
+    /// 바뀌지 않는 수치도 같은 값으로 보여 준다. 더 강화할 수 없으면 강화 후 칸을 비운다.
+    /// 스킬 변경 화면의 "스킬 성장" 버튼 → CSkillGrowthPopup이 부른다.
+    /// </summary>
+    public static void GetSkillGrowthRows(OwnedCompanion owned, CCompanionData data, EUpgradeMode mode, List<CStatRow> rows)
+    {
+        rows.Clear();
+        CCompanionDetailInfo now = owned != null && data != null ? CCompanionDetailInfo.Build(owned) : null;
+
+        if (now == null)
+        {
+            return;
+        }
+
+        bool isLevelUp = mode == EUpgradeMode.LevelUp;
+        bool hasAfter = isLevelUp ? !now.isAtLevelCap : !now.isMaxStar;
+        int nextLevel = isLevelUp && hasAfter ? now.level + 1 : now.level;
+        int nextStar = !isLevelUp && hasAfter ? now.star + 1 : now.star;
+        CCompanionDetailInfo after = null;
+
+        if (hasAfter)
+        {
+            UpgradeState next = new UpgradeState(data.Id, data.StartStar);
+            next.level = nextLevel;
+            next.star = nextStar;
+            after = CCompanionDetailInfo.Build(data, next);
+            hasAfter = after != null;
+        }
+
+        if (isLevelUp)
+        {
+            rows.Add(new CStatRow(SkillMultiplierLabel, now.skillMultiplier.ToString("0.##") + MultiplierSuffix, hasAfter ? after.skillMultiplier.ToString("0.##") + MultiplierSuffix : string.Empty));
+        }
+
+        if (data.skill == null)
+        {
+            return;
+        }
+
+        // 지금 상태와 강화 후 상태의 스킬 수치를 팀원 계산으로 비교 (강화할 수 없으면 지금 상태끼리)
+        List<SkillValueChange> changes = CSkillValuePreview.Compare(data.skill, data.skillGrowthRate, data.upgradeTable,
+            now.star, now.level, nextStar, nextLevel);
+        AddSkillChangeRows(rows, changes, hasAfter);
+    }
+
+    // 스킬 수치 한 줄씩. 새로 해금되는 효과는 현재 칸에 "-". 강화 후가 없으면 강화 후 칸을 비운다.
+    private static void AddSkillChangeRows(List<CStatRow> rows, List<SkillValueChange> changes, bool hasAfter)
     {
         for (int i = 0; i < changes.Count; i++)
         {
             SkillValueChange change = changes[i];
 
-            if (!change.HasChanged)
+            // 수치가 없는 효과는 새로 해금될 때만 보여 준다
+            if (change.kind == SkillValueKind.None && !change.isNew)
             {
                 continue;
             }
 
-            string label = change.isNew ? NewEffectPrefix + change.effectName : change.effectName + " " + change.valueName;
+            // 증가 버프(+%)는 효과 이름이 이미 "공격력 증가"처럼 끝나므로 수치 이름(증가율)을 붙이지 않는다
+            string name = change.kind == SkillValueKind.Percent ? change.effectName : change.effectName + " " + change.valueName;
+            string label = change.isNew ? NewEffectPrefix + change.effectName : name;
             string left = change.isNew ? NoValueText : CSkillValuePreview.FormatValue(change.kind, change.from);
-            string right = change.kind != SkillValueKind.None ? CSkillValuePreview.FormatValue(change.kind, change.to) : NewEffectText;
+            string right = string.Empty;
+
+            if (hasAfter)
+            {
+                right = change.kind != SkillValueKind.None ? CSkillValuePreview.FormatValue(change.kind, change.to) : NewEffectText;
+            }
+
             rows.Add(new CStatRow(label, left, right));
         }
     }
@@ -286,7 +345,7 @@ public class CCompanionUpgradeSource : CUpgradeSource
         entry.portrait = info.illust;
         entry.icon = data != null ? data.icon : null;
         // 동료 → previewModel은 비워 두고 일러스트(portrait)로 보여 줌
-        entry.badge = GetPartyBadge(info.companionId);
+        entry.badge = CFormationReader.GetPartyBadge(info.companionId);
         entry.level = info.level;
         entry.levelCap = info.levelCap;
         entry.star = info.star;
@@ -298,14 +357,6 @@ public class CCompanionUpgradeSource : CUpgradeSource
         entry.ownedPieces = info.ownedPieces;
         entry.upgradeTable = data != null ? data.upgradeTable : null;
         return entry;
-    }
-
-    // 편성 중이면 "편성 n" (슬롯 번호는 1부터)
-    private string GetPartyBadge(string companionId)
-    {
-        CPartyManager party = CPartyManager.Instance;
-        int slot = party != null ? party.Party.FindSlot(companionId) : -1;
-        return slot >= 0 ? string.Format(PartyBadgeFormat, slot + 1) : string.Empty;
     }
 
     private void HandleUpgraded(string companionId)

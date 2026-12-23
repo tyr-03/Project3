@@ -4,7 +4,7 @@ using UnityEngine;
 #region 상세 설명
 /*
 [동료 강화와 총기 강화를 화면 하나로 그리는 방법]
-시안에서 동료 강화와 총기 강화는 배치·조작이 같고, 이름·정렬 이름·조각 이름과 데이터를 가져오는 곳만 다르다.
+동료 강화와 총기 강화는 배치·조작이 같고, 이름·정렬 이름·조각 이름과 데이터를 가져오는 곳만 다르다.
 그래서 강화 파트(CUpgradePart)는 이 부모 타입만 알고, 데이터는 "제공자"가 팀원 코드에서 읽어 CUpgradeEntry로 넘긴다.
 목록·정렬·바뀜 알림은 부모 CListSource에 있고, 여기에는 강화에 필요한 것(사유, 실행, 미리보기, 조각 이름)만 있다.
   - CCompanionUpgradeSource: CPartyManager + CCompanionUpgradeService
@@ -24,13 +24,14 @@ using UnityEngine;
 public abstract class CUpgradeSource : CListSource
 {
     #region 상수
-    protected const string NotReadyText = "강화 정보를 불러오지 못했습니다.";
-    protected const string NotOwnedText = "보유하지 않은 대상입니다.";
-    protected const string NoTableText = "강화 데이터가 없습니다.";
-    protected const string AtLevelCapText = "레벨 상한입니다. 성급 강화가 필요합니다.";
-    protected const string MaxStarText = "이미 최대 성급입니다.";
-    protected const string NotEnoughMaterialText = "복제 물질이 부족합니다.";
-    protected const string NotEnoughPiecesText = "강화 조각이 부족합니다.";
+    // 사유 문구 (CUpgradePart가 사유 상자의 색·문구를 고를 때도 비교하므로 public)
+    public const string NotReadyText = "강화 정보를 불러오지 못했습니다.";
+    public const string NotOwnedText = "보유하지 않은 대상입니다.";
+    public const string NoTableText = "강화 데이터가 없습니다.";
+    public const string AtLevelCapText = "레벨 상한입니다. 성급 강화가 필요합니다.";
+    public const string MaxStarText = "이미 최대 성급입니다.";
+    public const string NotEnoughMaterialText = "복제 물질이 부족합니다.";
+    public const string NotEnoughPiecesText = "강화 조각이 부족합니다.";
 
     // 미리보기 표 공통 줄
     protected const string LevelRowLabel = "레벨 / 상한";
@@ -54,7 +55,7 @@ public abstract class CUpgradeSource : CListSource
 
     /// <summary>
     /// 레벨을 count만큼 올린다. 성공하면 빈 문자열, 실패하면 사유.
-    /// 기본은 TryUpgrade(레벨업)를 count번 반복하고 중간에 실패하면 멈춘다. 한 번에 올리는 함수가 있는 제공자(동료)는 덮어쓴다.
+    /// 기본은 TryUpgrade(레벨업)를 count번 반복하고 중간에 실패하면 멈춘다. 한 번에 올리는 함수가 있는 제공자(동료, 총기)는 덮어쓴다.
     /// </summary>
     public virtual string TryLevelUp(string id, int count)
     {
@@ -94,7 +95,7 @@ public abstract class CUpgradeSource : CListSource
         rows.Add(new CStatRow(StarRowLabel, star + StarSuffix, string.Empty));
 
         StatBlock now = CStatCalculator.GetStat(baseStat, table, level, star);
-        AddStatRows(rows, now, now, false, isGun);
+        AddStatRows(rows, now, now, false, isGun, isGun);
     }
 
     /// <summary>
@@ -105,7 +106,8 @@ public abstract class CUpgradeSource : CListSource
     /// <param name="after">강화 후 스탯 (hasAfter가 false면 안 씀)</param>
     /// <param name="hasAfter">강화 후 값을 보여 줄지</param>
     /// <param name="isGun">공격 속도 표시 방식 (AddCurrentRows와 같음)</param>
-    protected static void AddStatRows(List<CStatRow> rows, StatBlock now, StatBlock after, bool hasAfter, bool isGun)
+    /// <param name="withPenetration">관통력 줄을 넣을지 (동료 자체 강화에는 관통력 제외)</param>
+    protected static void AddStatRows(List<CStatRow> rows, StatBlock now, StatBlock after, bool hasAfter, bool isGun, bool withPenetration = true)
     {
         rows.Add(new CStatRow(CStatText.AttackLabel, CStatText.Attack(now), hasAfter ? CStatText.Attack(after) : string.Empty));
 
@@ -118,7 +120,10 @@ public abstract class CUpgradeSource : CListSource
             rows.Add(new CStatRow(CStatText.AttackSpeedLabel, CStatText.AttackSpeedBonus(now), hasAfter ? CStatText.AttackSpeedBonus(after) : string.Empty));
         }
 
-        rows.Add(new CStatRow(CStatText.PenetrationLabel, CStatText.Penetration(now), hasAfter ? CStatText.Penetration(after) : string.Empty));
+        if (withPenetration)
+        {
+            rows.Add(new CStatRow(CStatText.PenetrationLabel, CStatText.Penetration(now), hasAfter ? CStatText.Penetration(after) : string.Empty));
+        }
         rows.Add(new CStatRow(CStatText.CritChanceLabel, CStatText.CritChance(now), hasAfter ? CStatText.CritChance(after) : string.Empty));
         rows.Add(new CStatRow(CStatText.CritDamageLabel, CStatText.CritDamage(now), hasAfter ? CStatText.CritDamage(after) : string.Empty));
     }

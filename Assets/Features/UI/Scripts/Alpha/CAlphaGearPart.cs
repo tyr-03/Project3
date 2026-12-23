@@ -10,6 +10,7 @@ using TMPro;
 - 오른쪽 보유 총기 카드를 누르면 바로 장착한다. (편성처럼 누를 때마다 팀원 함수가 저장)
 - 동료가 든 총기를 누르면 확인 창으로 묻는다. 옮기면 그 동료는 총 없이(기본 총기로) 싸운다.
 - 알파는 언제나 총을 든다. 그래서 빼기 버튼이 없다.
+- 그림 칸을 줄이고 아래에 "총기 비교" 표(▲▼), "현재 장착 → 교체 후보" 카드, 자동 장착 / 닫기 버튼을 둔다.
 - 장착 규칙(동료 총기 가져오기 등)은 팀원 CEquipmentManager.Equip이 정한다. UI는 부른 뒤 다시 그린다.
 
 [카드 표시]
@@ -27,18 +28,22 @@ public class CAlphaGearPart : CCampManagePart
     #region 상수
     private const string PartTitle = "알파";
     private const string TitleText = "알파 장비";
-    private const string EquippedCaptionText = "알파 장착 총기";
-    private const string CompareTitleFormat = "고른 총기와 비교 ({0})";
-    private const string CompareSameText = "지금 장착 중인 총기입니다.";
-    private const string AlphaBadge = "알파";
-    private const string PartyBadgeFormat = "편성 {0}";
-    private const string OtherCompanionBadge = "동료 장착";
+    private const string EquippedCaptionText = "<style=Accent>✓</style> 현재 장착";
+    private const string CompareTitleText = "총기 비교";
+    private const string CurrentHeaderText = "현재 장착";
+    private const string CandidateHeaderText = "교체 후보";
+    private const string CloseText = "닫기";
+    private const string AutoText = "자동 장착";
+    private const string AutoSameText = "가장 좋은 총기를 장착합니다.";
+    private const string AlphaBadge = "✓ 알파 장착";
     private const string AlreadyEquippedText = "이미 알파가 들고 있는 총기입니다.";
     private const string EquippedFormat = "{0}을(를) 장착했습니다.";
-    private const string TakeQuestionFormat = "{0}이(가) 들고 있는 총기입니다.\n알파에게 옮길까요?\n({0}은(는) 기본 총기로 싸웁니다)";
+    private const string TakeTitle = "총기 장착 변경";
+    private const string TakeQuestionFormat = "{0}의 <hl>{1}</hl>을(를) 알파에게 옮길까요?";
+    private const string TakeDetailFormat = "{0} 장착 총기";
+    private const string BasicGunText = "기본 총기";
     private const string TakeConfirmText = "옮기기";
     private const string CancelText = "취소";
-    private const string NoValueText = "-";
     #endregion
 
     #region 인스펙터
@@ -48,6 +53,20 @@ public class CAlphaGearPart : CCampManagePart
     [SerializeField] private CStatRowView[] _compareRows;
     [SerializeField] private TMP_Text _messageLabel;
     [SerializeField] private Button _confirmButton;
+
+    [Header("총기 비교·교체 카드 (없어도 됨)")]
+    [Tooltip("비교 표 머리의 \"현재 장착\" / \"교체 후보\"")]
+    [SerializeField] private TMP_Text _currentHeader;
+    [SerializeField] private TMP_Text _candidateHeader;
+    [Tooltip("이름 줄 아래 등급색 줄")]
+    [SerializeField] private Image _nameLine;
+    [Tooltip("아래 \"현재 장착 → 교체 후보\" 작은 카드")]
+    [SerializeField] private CAlphaSwapCard _currentCard;
+    [SerializeField] private CAlphaSwapCard _candidateCard;
+    [SerializeField] private GameObject _swapArrow;
+    [SerializeField] private Button _autoButton;
+    [Tooltip("비교 표가 있을 때 그림 칸 높이")]
+    [SerializeField] private float _compactPortraitHeight = 342f;
 
     [Header("비교 오른쪽 값 색 (다름 / 같음)")]
     [SerializeField] private Color _changedColor = new Color(0.31f, 0.70f, 0.91f, 1.0f);
@@ -65,13 +84,6 @@ public class CAlphaGearPart : CCampManagePart
     private CListSource Source => Screen.Source;
     #endregion
 
-    private CCompanionUpgradeStyle _style;
-
-    private void LateUpdate()
-    {
-        _style?.RefreshFocus();
-    }
-
     protected override void OnSetup()
     {
         #region NullCheck
@@ -86,31 +98,47 @@ public class CAlphaGearPart : CCampManagePart
 
         #region BindEvents
         _confirmButton.onClick.AddListener(OnClickConfirm);
+        if (_autoButton != null)
+        {
+            _autoButton.onClick.AddListener(OnClickAuto);
+        }
         #endregion
 
         _captionLabel.text = EquippedCaptionText;
-        _style = Screen.GetComponentInChildren<CCompanionUpgradeStyle>(true);
-        if (_style != null)
+        SetButtonText(_confirmButton, CloseText);
+        SetButtonText(_autoButton, AutoText);
+        bool isTable = _currentHeader != null && _candidateHeader != null;
+        if (isTable)
         {
-            _style.PreparePartButtons(_confirmButton);
-            _style.PreparePanel(_compareTitle.transform.parent);
-            _captionLabel.rectTransform.anchoredPosition = new Vector2(404f, -140f);
-            _captionLabel.alignment = TextAlignmentOptions.Right;
-            _captionLabel.color = _compareTitle.color = _changedColor = _style.Accent;
-            _compareTitle.fontStyle = _captionLabel.fontStyle = FontStyles.Bold;
+            _currentHeader.text = CurrentHeaderText;
+            _candidateHeader.text = CandidateHeaderText;
+        }
+
+        if (Style != null)
+        {
+            _changedColor = Style.Accent;
+        }
+    }
+
+    private static void SetButtonText(Button button, string text)
+    {
+        TMP_Text label = button != null ? button.GetComponentInChildren<TMP_Text>(true) : null;
+        if (label != null)
+        {
+            label.text = text;
         }
     }
 
     protected override void OnEnter()
     {
-        _style?.Apply(Screen.ListPanel, Screen.ZoneName);
+        Style?.SetCompactPortrait(_compactPortraitHeight);
         _messageLabel.text = string.Empty;
         Subscribe();
     }
 
     protected override void OnExit()
     {
-        _style?.Restore();
+        Style?.SetCompactPortrait(0f);
         _pendingGunId = null;
         Unsubscribe();
     }
@@ -155,8 +183,40 @@ public class CAlphaGearPart : CCampManagePart
         Screen.ListPanel.Draw(list, Screen.SelectedId, ShowCompare, OnCardClicked);
         CUpgradeEntry equipped = string.IsNullOrEmpty(equippedId) ? null : Source.Get(equippedId);
         Screen.DrawEntry(equipped);
-        _style?.DrawIdentity(equipped);
+        Style?.DrawIdentity(equipped);
+
+        if (_nameLine != null)
+        {
+            _nameLine.gameObject.SetActive(equipped != null && Style != null);
+            if (equipped != null && Style != null)
+            {
+                _nameLine.color = Style.GetGradeColor(equipped.grade);
+            }
+        }
+
         DrawCompare();
+    }
+
+    // 아래 "현재 장착 → 교체 후보" 카드. 고른 총기가 지금 총기면 후보 카드와 화살표를 끈다
+    private void DrawSwap()
+    {
+        if (_currentCard == null || _candidateCard == null)
+        {
+            return;
+        }
+
+        string equippedId = GetEquippedId();
+        CUpgradeEntry current = string.IsNullOrEmpty(equippedId) ? null : Source.Get(equippedId);
+        bool isOther = !string.IsNullOrEmpty(Screen.SelectedId) && Screen.SelectedId != equippedId;
+        CUpgradeEntry candidate = isOther ? Source.Get(Screen.SelectedId) : null;
+
+        _currentCard.Draw(current, Style);
+        _candidateCard.Draw(candidate, Style);
+
+        if (_swapArrow != null)
+        {
+            _swapArrow.SetActive(current != null && candidate != null);
+        }
     }
 
     #region 비교
@@ -188,17 +248,12 @@ public class CAlphaGearPart : CCampManagePart
             }
         }
 
-        bool hasCurrent = current.Data != null;
         bool hasCandidate = candidate.Data != null;
 
-        _compareTitle.text = hasCandidate ? string.Format(CompareTitleFormat, candidate.Data.displayName) : string.Empty;
+        bool isTable = _currentHeader != null;
+        _compareTitle.text = isTable || hasCandidate ? CompareTitleText : string.Empty;
 
-        _rows.Clear();
-        _rows.Add(new CStatRow(CStatText.AttackLabel, hasCurrent ? CStatText.Attack(current.Stat) : NoValueText, hasCandidate ? CStatText.Attack(candidate.Stat) : NoValueText));
-        _rows.Add(new CStatRow(CStatText.FireRateLabel, hasCurrent ? CStatText.FireRate(current.Stat) : NoValueText, hasCandidate ? CStatText.FireRate(candidate.Stat) : NoValueText));
-        _rows.Add(new CStatRow(CStatText.PenetrationLabel, hasCurrent ? CStatText.Penetration(current.Stat) : NoValueText, hasCandidate ? CStatText.Penetration(candidate.Stat) : NoValueText));
-        _rows.Add(new CStatRow(CStatText.CritChanceLabel, hasCurrent ? CStatText.CritChance(current.Stat) : NoValueText, hasCandidate ? CStatText.CritChance(candidate.Stat) : NoValueText));
-        _rows.Add(new CStatRow(CStatText.CritDamageLabel, hasCurrent ? CStatText.CritDamage(current.Stat) : NoValueText, hasCandidate ? CStatText.CritDamage(candidate.Stat) : NoValueText));
+        FillGunCompareRows(_rows, current, candidate);
 
         for (int i = 0; i < _compareRows.Length; i++)
         {
@@ -207,9 +262,12 @@ public class CAlphaGearPart : CCampManagePart
 
             if (hasRow)
             {
-                _compareRows[i].Setup(_rows[i], _changedColor, _normalColor);
+                // 좋아짐 ▲초록 / 나빠짐 ▼빨강
+                _compareRows[i].Setup(_rows[i], _changedColor, _normalColor, isTable);
             }
         }
+
+        DrawSwap();
     }
     #endregion
 
@@ -238,8 +296,14 @@ public class CAlphaGearPart : CCampManagePart
         if (!string.IsNullOrEmpty(owner))
         {
             _pendingGunId = gunId;
-            string question = string.Format(TakeQuestionFormat, CFormationReader.GetCompanionName(owner));
-            Screen.ConfirmDialog.Open(question, TakeConfirmText, CancelText, EquipPending, null);
+            string ownerName = CFormationReader.GetCompanionName(owner);
+            string gunName = CFormationReader.GetGunName(gunId);
+            string question = string.Format(TakeQuestionFormat, ownerName, gunName);
+            // 옮기면 원래 주인은 기본 총기로 싸운다 (상세 줄: 주인 장착 총기 현재 → 이후)
+            Screen.ConfirmDialog
+                .SetStyle(TakeTitle, EConfirmTone.Info)
+                .SetDetail(string.Format(TakeDetailFormat, ownerName), gunName, BasicGunText)
+                .Open(question, TakeConfirmText, CancelText, EquipPending, null);
             return;
         }
 
@@ -283,14 +347,7 @@ public class CAlphaGearPart : CCampManagePart
 
         CEquipmentManager equipment = CEquipmentManager.Instance;
         string owner = equipment != null ? equipment.GetCompanionUsingGun(gunId) : null;
-
-        if (string.IsNullOrEmpty(owner))
-        {
-            return string.Empty;
-        }
-
-        int slot = CFormationReader.FindPartySlot(owner);
-        return slot >= 0 ? string.Format(PartyBadgeFormat, slot + 1) : OtherCompanionBadge;
+        return CFormationReader.GetGunOwnerBadge(owner);
     }
     #endregion
 
@@ -298,6 +355,46 @@ public class CAlphaGearPart : CCampManagePart
     private void OnClickConfirm()
     {
         Screen.Close();
+    }
+
+    // 편성의 총기 자동 장착과 같은 기준: 레벨이 높은 순, 같으면 등급 순 (동료가 든 총기는 가져오지 않음)
+    private void OnClickAuto()
+    {
+        CEquipmentManager equipment = CEquipmentManager.Instance;
+        if (equipment == null)
+        {
+            _messageLabel.text = CFormationReader.NotReadyText;
+            return;
+        }
+
+        string bestId = null;
+        int bestLevel = 0;
+        Grade bestGrade = default(Grade);
+
+        foreach (GunListItem item in equipment.GetGunList(EquipmentSortType.Level))
+        {
+            if (item.Data == null || (!item.IsEquipped && item.IsEquippedByCompanion))
+            {
+                continue;
+            }
+
+            // 첫 칸이 가장 좋은 총기. 지금 든 총기가 레벨·등급이 같으면 그대로 둔다
+            if (bestId == null || (item.IsEquipped && item.Level == bestLevel && item.Data.grade == bestGrade))
+            {
+                bestId = item.Id;
+                bestLevel = item.Level;
+                bestGrade = item.Data.grade;
+            }
+        }
+
+        if (bestId == null || bestId == equipment.EquippedGunId)
+        {
+            _messageLabel.text = AutoSameText;
+            return;
+        }
+
+        Screen.SelectedId = bestId;
+        Equip(bestId);
     }
     #endregion
 

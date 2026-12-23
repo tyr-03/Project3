@@ -51,8 +51,8 @@ public static class CInputDeviceWatcher
     private static void Init()
     {
         // InputSystem.onActionChange: 어떤 액션이든 상태가 바뀌면 불리는 전역 알림
-        InputSystem.onActionChange -= OnActionChange;
-        InputSystem.onActionChange += OnActionChange;
+        InputSystem.onActionChange -= HandleActionChange;
+        InputSystem.onActionChange += HandleActionChange;
     }
 
     /// <summary>
@@ -89,7 +89,7 @@ public static class CInputDeviceWatcher
     /// </summary>
     /// <param name="target">상태가 바뀐 대상. 액션 변경이면 InputAction이 들어온다.</param>
     /// <param name="change">어떤 변화인지 (켜짐, 실행됨, 취소됨 등)</param>
-    private static void OnActionChange(object target, InputActionChange change)
+    private static void HandleActionChange(object target, InputActionChange change)
     {
         // 실행됨(ActionPerformed) 외의 변화(켜짐/꺼짐 등)는 장치 판단에 필요 없으므로 무시
         if (change != InputActionChange.ActionPerformed)

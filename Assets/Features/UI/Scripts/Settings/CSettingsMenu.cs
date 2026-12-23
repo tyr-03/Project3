@@ -49,10 +49,10 @@ public class CSettingsMenu : CUIWindow
 
         #region BindEvents
         // 자식 패널이라 한 번만 등록
-        _gameSettingsPanel.OnBackRequested += ExitSettings;
-        _gameSettingsPanel.OnCloseRequested += OnCloseClicked;
-        _gameSettingsPanel.OnKeyBindingRequested += ShowKeyBinding;
-        _keyBindingPanel.OnBackRequested += ShowGameSettings;
+        _gameSettingsPanel.OnBackRequested += HandleBackRequested;
+        _gameSettingsPanel.OnCloseRequested += HandleCloseRequested;
+        _gameSettingsPanel.OnKeyBindingRequested += HandleKeyBindingRequested;
+        _keyBindingPanel.OnBackRequested += HandleKeyBindingBackRequested;
         #endregion
     }
 
@@ -111,6 +111,12 @@ public class CSettingsMenu : CUIWindow
         return true;
     }
 
+    // OnBackRequested 이벤트를 받았을 때
+    private void HandleBackRequested()
+    {
+        ExitSettings();
+    }
+
     // 설정에서 나가고 이전 메뉴에 알림
     private void ExitSettings()
     {
@@ -118,9 +124,15 @@ public class CSettingsMenu : CUIWindow
         OnBackRequested?.Invoke();
     }
 
-    private void OnCloseClicked()
+    private void HandleCloseRequested()
     {
         OnCloseRequested?.Invoke();
+    }
+
+    // OnBackRequested 이벤트를 받았을 때
+    private void HandleKeyBindingBackRequested()
+    {
+        ShowGameSettings();
     }
 
     // 지금 패널을 먼저 꺼야 새 패널의 CSelectOnEnable이 선택을 가져감
@@ -130,7 +142,7 @@ public class CSettingsMenu : CUIWindow
         _gameSettingsPanel.Open();
     }
 
-    private void ShowKeyBinding()
+    private void HandleKeyBindingRequested()
     {
         _gameSettingsPanel.Close();
         _keyBindingPanel.Open();
