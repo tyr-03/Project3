@@ -229,7 +229,7 @@ public class CSelectOnNavigate : MonoBehaviour
     /// 장면의 기본 UI를 등록한다. 열린 창이 없을 때, 또는 기억한 선택이 없을 때 앞에서부터 고른다.
     /// 장면을 떠날 때(OnDisable 등) null로 지운다.
     /// </summary>
-    /// <param name="fallbacks">고를 UI 순서 (예: 메뉴 줄, 펴기 버튼)</param>
+    /// <param name="fallbacks">고를 UI 순서 (예: 엘리베이터 줄, 게임 설정 줄, 펴기 버튼)</param>
     public static void SetBaseFallbacks(Selectable[] fallbacks)
     {
         _baseFallbacks = fallbacks;

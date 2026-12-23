@@ -201,12 +201,14 @@ MonoBehaviour:
   _settingsMenu: {fileID: 7134421013531250545}
   _combatSettingsPanel: {fileID: 3624354175805656791}
   _campConfirmPanel: {fileID: 2941311891175557201}
+  _confirmDialog: {fileID: 2347409760703233476}
   _pauseOpenButton: {fileID: 3841163149528933705}
   _pauseCloseButton: {fileID: 8053221210447200009}
   _resumeButton: {fileID: 3214033806749201084}
   _openGameSettingsButton: {fileID: 3573898158081865001}
   _openCombatSettingsButton: {fileID: 428673678796676418}
   _openCampConfirmButton: {fileID: 3213356647816660907}
+  _quitButton: {fileID: 1706816760999938863}
   _flowEvents: {fileID: 11400000, guid: ff7b85a1b8bd9f942b0d234af1d11e05, type: 2}
 --- !u!114 &7471619934261398211
 MonoBehaviour:
@@ -221,8 +223,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _pauseMenu: {fileID: 3910963948128369599}
-  _applyTimeScale: 0
-  _pausedTimeScale: 0
 --- !u!1001 &1300002326809949223
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -320,6 +320,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3e06394ffb315684e9a3ea7c562ca9ce, type: 3}
+--- !u!114 &2347409760703233476 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3645986635112253923, guid: 3e06394ffb315684e9a3ea7c562ca9ce, type: 3}
+  m_PrefabInstance: {fileID: 1300002326809949223}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5eb40445dbcd39749922d7d2e31692fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &7134421013531250545 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8144767786647616342, guid: 3e06394ffb315684e9a3ea7c562ca9ce, type: 3}
@@ -589,6 +600,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 2964022835260616698, guid: f134124eb3ec6154ebe1e2d136362b71, type: 3}
   m_PrefabInstance: {fileID: 4188888746208436933}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1706816760999938863 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3282623661205826026, guid: f134124eb3ec6154ebe1e2d136362b71, type: 3}
+  m_PrefabInstance: {fileID: 4188888746208436933}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &3213356647816660907 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1637567290945971566, guid: f134124eb3ec6154ebe1e2d136362b71, type: 3}
