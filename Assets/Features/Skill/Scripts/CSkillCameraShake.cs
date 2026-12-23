@@ -3,8 +3,10 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// [SK] 고성급 스킬 시전 시 카메라 흔들림
-/// CSkillSystem.OnSkillCast를 구독해서 시전한 동료의 직업 / 스킬 성급이 설정(CSkillCameraShakeSettings) 조건을 만족하면 흔듦
+/// [SK] 스킬 시전 시 카메라 흔들림
+/// CSkillSystem.OnSkillCast를 구독해서 시전한 효과 / 동료 직업 / 스킬 성급이 설정(CSkillCameraShakeSettings) 조건을 만족하면 흔듦
+/// (적에게 피해를 주는 효과 전부 + 고성급 스킬)
+/// 튜토리얼 등 특수 연출: Shake(배율)을 직접 호출하면 조건과 무관하게 흔듦 (배율 1 = 설정 세기)
 /// 연동 방법
 ///  - 전투 씬의 아무 오브젝트(예: CSkillSystem 오브젝트)에 추가하고 _settings에 설정 에셋 연결
 ///  - 프리팹: Skill/Prefabs/SkillCameraShake. 씬에 놓으면 켜지고, 빼면 흔들림이 사라짐
@@ -37,6 +39,8 @@ public class CSkillCameraShake : MonoBehaviour
     private Transform _appliedTransform;
     private Vector3 _appliedOffset;
     private float _appliedRoll;
+    private float _appliedPitch;
+    private float _appliedYaw;
     private bool _hasOffset;
     #endregion
 
@@ -95,9 +99,9 @@ public class CSkillCameraShake : MonoBehaviour
 
     #region 커스텀 (public)
     /// <summary>
-    /// 카메라를 흔든다. strength는 설정 세기에 곱하는 배율. 이미 더 강하게 흔들리는 중이면 무시
+    /// 카메라를 흔든다. strength는 설정 세기에 곱하는 배율, duration은 지속 시간(0이면 설정 값). 이미 더 강하게 흔들리는 중이면 무시
     /// </summary>
-    public void Shake(float strength)
+    public void Shake(float strength, float duration = 0f)
     {
         if (_settings == null || strength <= 0f)
         {
@@ -111,7 +115,7 @@ public class CSkillCameraShake : MonoBehaviour
 
         _peakStrength = strength;
         _elapsed = 0f;
-        _shakeDuration = _settings.Duration;
+        _shakeDuration = duration > 0f ? duration : _settings.Duration;
         _noiseSeed = Random.Range(0f, 100f);
     }
     #endregion
@@ -125,6 +129,7 @@ public class CSkillCameraShake : MonoBehaviour
         if (_boundSkillSystem != null)
         {
             _boundSkillSystem.OnSkillCast += HandleSkillCast;
+            _boundSkillSystem.OnCameraShakeRequested += Shake;
         }
     }
 
@@ -133,6 +138,7 @@ public class CSkillCameraShake : MonoBehaviour
         if (_boundSkillSystem != null)
         {
             _boundSkillSystem.OnSkillCast -= HandleSkillCast;
+            _boundSkillSystem.OnCameraShakeRequested -= Shake;
         }
 
         _boundSkillSystem = null;
@@ -168,7 +174,7 @@ public class CSkillCameraShake : MonoBehaviour
             return;
         }
 
-        if (!_settings.ShouldShake(data.type, unlock.star))
+        if (!_settings.ShouldShake(data.type, unlock.effect, unlock.star))
         {
             return;
         }
@@ -276,16 +282,22 @@ public class CSkillCameraShake : MonoBehaviour
         float x = (Mathf.PerlinNoise(_noiseSeed, time) * 2f - 1f);
         float y = (Mathf.PerlinNoise(_noiseSeed + 37f, time) * 2f - 1f);
         float r = (Mathf.PerlinNoise(_noiseSeed + 71f, time) * 2f - 1f);
+        float pitchNoise = (Mathf.PerlinNoise(_noiseSeed + 113f, time) * 2f - 1f);
+        float yawNoise = (Mathf.PerlinNoise(_noiseSeed + 157f, time) * 2f - 1f);
 
         Vector3 offset = (t.right * x + t.up * y) * (_settings.Amplitude * strength);
         float roll = r * _settings.RollAngle * strength;
+        float pitch = pitchNoise * _settings.PitchYawAngle * strength;
+        float yaw = yawNoise * _settings.PitchYawAngle * strength;
 
         t.position += offset;
-        t.rotation = t.rotation * Quaternion.Euler(0f, 0f, roll);
+        t.rotation = t.rotation * Quaternion.Euler(pitch, yaw, roll);
 
         _appliedTransform = t;
         _appliedOffset = offset;
         _appliedRoll = roll;
+        _appliedPitch = pitch;
+        _appliedYaw = yaw;
         _hasOffset = true;
     }
 
@@ -306,7 +318,7 @@ public class CSkillCameraShake : MonoBehaviour
             return;
         }
 
-        _appliedTransform.rotation = _appliedTransform.rotation * Quaternion.Euler(0f, 0f, -_appliedRoll);
+        _appliedTransform.rotation = _appliedTransform.rotation * Quaternion.Inverse(Quaternion.Euler(_appliedPitch, _appliedYaw, _appliedRoll));
         _appliedTransform.position -= _appliedOffset;
     }
 

@@ -62,7 +62,8 @@ public class CEquipmentManager : MonoBehaviour
     #endregion
 
     #region 내부 변수
-    private string _equippedGunId;
+    private string _equippedGunId;          // 유저가 장착한 총기 (저장 대상)
+    private OwnedEquipment _tutorialGun;    // 튜토리얼 존 전용 총기 (평소에는 null, 저장하지 않음)
 
     // [CP-05] 동료 ID → 장착 총기 ID
     private readonly Dictionary<string, string> _companionGuns = new Dictionary<string, string>();
@@ -71,11 +72,12 @@ public class CEquipmentManager : MonoBehaviour
     #region 프로퍼티
     public CEquipmentInventory Inventory { get; private set; } = new CEquipmentInventory();
 
-    public string EquippedGunId => _equippedGunId;
+    // 튜토리얼 존(0층)에서는 유저의 장착과 관계없이 전용 총기를 돌려준다
+    public string EquippedGunId => _tutorialGun != null ? _tutorialGun.equipmentId : _equippedGunId;
 
-    public OwnedEquipment EquippedGun => Inventory.Get(_equippedGunId);
+    public OwnedEquipment EquippedGun => _tutorialGun != null ? _tutorialGun : Inventory.Get(_equippedGunId);
 
-    public CEquipmentData EquippedGunData => GetData(_equippedGunId);
+    public CEquipmentData EquippedGunData => GetData(EquippedGunId);
 
     public bool HasEquippedGun => EquippedGun != null;
 
@@ -384,6 +386,40 @@ public class CEquipmentManager : MonoBehaviour
     {
         _playerStat = playerStat;
         PushStat();
+    }
+    #endregion
+
+    #region 커스텀 (public) - 튜토리얼 존
+    /// <summary>
+    /// 튜토리얼 존 시작: 주인공이 전용 총기(레벨 1)를 쓰게 한다. 유저의 장착 / 보유 / 강화 상태와 저장 데이터는 바뀌지 않는다.
+    /// </summary>
+    public void BeginTutorial(CEquipmentData gun)
+    {
+        if (_tutorialGun != null || gun == null)
+        {
+            return;
+        }
+
+        _tutorialGun = new OwnedEquipment(gun);
+        NotifyEquippedChanged();
+    }
+
+    /// <summary>
+    /// 튜토리얼 존 종료: 유저가 장착한 총기로 되돌린다. notify가 false면 변경 알림을 보내지 않는다. (씬을 떠날 때)
+    /// </summary>
+    public void EndTutorial(bool notify = true)
+    {
+        if (_tutorialGun == null)
+        {
+            return;
+        }
+
+        _tutorialGun = null;
+
+        if (notify)
+        {
+            NotifyEquippedChanged();
+        }
     }
     #endregion
 
@@ -724,7 +760,11 @@ public class CEquipmentManager : MonoBehaviour
     private void SetEquipped(string equipmentId)
     {
         _equippedGunId = string.IsNullOrEmpty(equipmentId) ? null : equipmentId;
+        NotifyEquippedChanged();
+    }
 
+    private void NotifyEquippedChanged()
+    {
         OnEquippedGunChanged?.Invoke(EquippedGunData);
         PushStat();
     }

@@ -37,9 +37,16 @@ public class CPartyManager : MonoBehaviour
     /// 전투 중에는 true, 전투 매니저가 SetLocked로 설정
     /// </summary>
     public bool IsLocked { get; private set; }
+
+    /// <summary>
+    /// 튜토리얼 존(0층)에서 전용 동료만 편성된 상태인지. 이 동안 편성은 바꿀 수 없고, 유저의 원래 편성은 따로 보관 / 저장된다.
+    /// </summary>
+    public bool IsTutorial => _userSlotIds != null;
     #endregion
 
     #region 내부 변수
+    private string[] _userSlotIds;  // 튜토리얼 존 동안 보관하는 유저의 원래 편성 (평소에는 null)
+
     private readonly Dictionary<string, ETargetPriority> _targetPriorities = new Dictionary<string, ETargetPriority>();
     #endregion
 
@@ -92,7 +99,7 @@ public class CPartyManager : MonoBehaviour
 
     public PartyEditResult Equip(int slotIndex, string companionId)
     {
-        if (IsLocked)
+        if (IsLocked || IsTutorial)
         {
             return PartyEditResult.Locked;
         }
@@ -113,7 +120,7 @@ public class CPartyManager : MonoBehaviour
 
     public PartyEditResult Unequip(int slotIndex)
     {
-        if (IsLocked)
+        if (IsLocked || IsTutorial)
         {
             return PartyEditResult.Locked;
         }
@@ -129,7 +136,7 @@ public class CPartyManager : MonoBehaviour
 
     public PartyEditResult MoveSlot(int a, int b)
     {
-        if (IsLocked)
+        if (IsLocked || IsTutorial)
         {
             return PartyEditResult.Locked;
         }
@@ -202,6 +209,46 @@ public class CPartyManager : MonoBehaviour
     }
     #endregion
 
+    #region 커스텀 (public) - 튜토리얼 존
+    /// <summary>
+    /// 튜토리얼 존 시작: 파티를 전용 동료 1명으로 바꾼다. 유저의 편성은 보관했다가 EndTutorial에서 되돌리며, 저장 데이터에는 영향이 없다.
+    /// </summary>
+    public void BeginTutorial(CCompanionData companion)
+    {
+        if (IsTutorial || companion == null)
+        {
+            return;
+        }
+
+        _userSlotIds = Party.slotIds;
+        Party.slotIds = new string[CPartyData.SlotCount];
+        Party.slotIds[0] = companion.Id;
+        Inventory.SetTutorialCompanion(new OwnedCompanion(companion));
+
+        NotifyPartyWithoutSave();
+    }
+
+    /// <summary>
+    /// 튜토리얼 존 종료: 유저의 원래 편성으로 되돌린다. notify가 false면 변경 알림을 보내지 않는다. (씬을 떠날 때)
+    /// </summary>
+    public void EndTutorial(bool notify = true)
+    {
+        if (!IsTutorial)
+        {
+            return;
+        }
+
+        Party.slotIds = _userSlotIds;
+        _userSlotIds = null;
+        Inventory.SetTutorialCompanion(null);
+
+        if (notify)
+        {
+            NotifyPartyWithoutSave();
+        }
+    }
+    #endregion
+
     #region 커스텀 (public) - 대상 우선순위
     /// <summary>
     /// 동료가 먼저 노릴 적 (동료 ID 기준이라 슬롯을 옮겨도 따라간다). 정하지 않았으면 가까운 적
@@ -249,7 +296,7 @@ public class CPartyManager : MonoBehaviour
         return new CPartySaveData
         {
             owned = new List<OwnedCompanion>(Inventory.owned),
-            slotIds = (string[])Party.slotIds.Clone(),
+            slotIds = (string[])(IsTutorial ? _userSlotIds : Party.slotIds).Clone(),
             targetPriorities = CreateTargetPrioritySaveData()
         };
     }
@@ -277,8 +324,17 @@ public class CPartyManager : MonoBehaviour
             }
         }
 
+        string[] tutorialSlotIds = IsTutorial ? Party.slotIds : null;
         Party.slotIds = data.slotIds != null ? (string[])data.slotIds.Clone() : new string[CPartyData.SlotCount];
         Party.Sanitize(Inventory);
+
+        // 튜토리얼 존 진행 중에 불러오면 전용 편성은 유지하고, 불러온 편성은 끝난 뒤 되돌릴 값으로 보관
+        if (tutorialSlotIds != null)
+        {
+            _userSlotIds = Party.slotIds;
+            Party.slotIds = tutorialSlotIds;
+        }
+
         ApplyTargetPrioritySaveData(data.targetPriorities);
 
         // 불러오기 중에는 저장 요청을 보내지 않는다
@@ -300,6 +356,16 @@ public class CPartyManager : MonoBehaviour
     }
 
     /// <summary>
+    /// 편성 변경을 알리되 저장 요청은 보내지 않는다. (튜토리얼 존 전환용)
+    /// </summary>
+    private void NotifyPartyWithoutSave()
+    {
+        Party.OnChanged -= RequestSave;
+        Party.NotifyChanged();
+        Party.OnChanged += RequestSave;
+    }
+
+    /// <summary>
     /// 대상 우선순위를 저장용 목록으로 복사한다. (기본값인 가까운 적은 저장하지 않음)
     /// </summary>
     private List<TargetPrioritySaveData> CreateTargetPrioritySaveData()
@@ -308,7 +374,8 @@ public class CPartyManager : MonoBehaviour
 
         foreach (KeyValuePair<string, ETargetPriority> pair in _targetPriorities)
         {
-            if (pair.Value == ETargetPriority.Close)
+            // 튜토리얼 존 전용 동료는 보유 목록에 없으므로 저장하지 않음
+            if (pair.Value == ETargetPriority.Close || !Inventory.owned.Exists(o => o.companionId == pair.Key))
             {
                 continue;
             }

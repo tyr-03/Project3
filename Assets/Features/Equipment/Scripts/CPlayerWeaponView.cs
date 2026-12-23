@@ -18,6 +18,10 @@ public class CPlayerWeaponView : MonoBehaviour
     private const string CameraPath = "camera1";
     private const string MuzzlePath = "Muzzle";
     private const string FireClipSuffix = "-fire";
+
+    // 발사 간격이 길 때 짧은 발사 동작(권총, 돌격소총 0.25초)을 늘리는 정도
+    private const float FireMotionRatio = 0.7f;     // 발사 간격의 70%까지 늘림
+    private const float MaxFireMotionTime = 0.5f;   // 최대 0.5초
     #endregion
 
     #region 내부 변수
@@ -84,7 +88,7 @@ public class CPlayerWeaponView : MonoBehaviour
 
     private void Update()
     {
-        if (_animator.speed > 1f && Time.time >= _fireEndTime)
+        if (!Mathf.Approximately(_animator.speed, 1f) && Time.time >= _fireEndTime)
         {
             _animator.speed = 1f;
         }
@@ -241,14 +245,24 @@ public class CPlayerWeaponView : MonoBehaviour
     }
 
     /// <summary>
-    /// 발사 동작이 발사 간격보다 길면(저격총 등) 다음 발사 전에 끝나도록 그동안만 빠르게 재생한다.
+    /// 발사 간격에 맞춰 발사 동작의 재생 속도를 바꾼다. 동작이 끝나면 Update에서 원래 속도로 되돌린다.
+    ///  - 동작이 간격보다 길면(저격총 등) 다음 발사 전에 끝나도록 빠르게 재생
+    ///  - 동작이 간격에 비해 너무 짧으면(권총 등) 순식간에 끝나 보이지 않도록 느리게 재생
     /// </summary>
     private void HandleFired()
     {
-        float fireRate = Mathf.Max(0.1f, _playerStat.FinalStat.AttackSpeed) * _shooter.FireRateMultiplier;
+        if (_fireClipLength <= 0f)
+        {
+            return;
+        }
 
-        _animator.speed = Mathf.Max(1f, _fireClipLength * fireRate);
-        _fireEndTime = Time.time + 1f / fireRate;
+        float fireRate = Mathf.Max(0.1f, _playerStat.FinalStat.AttackSpeed) * _shooter.FireRateMultiplier;
+        float interval = 1f / fireRate;
+        float slowMotionTime = Mathf.Min(interval * FireMotionRatio, MaxFireMotionTime);
+        float motionTime = Mathf.Min(Mathf.Max(_fireClipLength, slowMotionTime), interval);
+
+        _animator.speed = _fireClipLength / motionTime;
+        _fireEndTime = Time.time + motionTime;
     }
     #endregion
 }
