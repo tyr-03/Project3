@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20d94993ec2cd63428e11213a2fa0473, type: 3}
+  m_Name: Skill_Tutorial
+  m_EditorClassIdentifier: 
+  _skillId: skill_tutorial_01
+  displayName: "\uB300\uD3ED\uACA9"
+  description: "\uC6B4\uC11D\uC744 \uC5F0\uB2EC\uC544 \uB5A8\uC5B4\uB728\uB9B0 \uB4A4
+    \uAC70\uB300\uD55C \uD3ED\uBC1C\uB85C \uC8FC\uBCC0\uC758 \uBAA8\uB4E0 \uC801\uC744
+    \uC4F8\uC5B4\uBC84\uB9B0\uB2E4. (\uD29C\uD1A0\uB9AC\uC5BC \uC804\uC6A9)"
+  cooldown: 10
+  duration: 0
+  value: 2000
+  range: 18
+  isPassive: 0
+  starUnlocks:
+  - star: 1
+    effect: 17
+    value: 2000
+    description: "\uC5F0\uC18D \uD3ED\uACA9 \uD6C4 \uB300\uD3ED\uBC1C"
+    vfx: {fileID: 2457285412779223385, guid: 6795531b2ad890246a47816714b40274, type: 3}
+    vfxScale: 0.9
+    isPassive: 0
+  strikeCount: 4
+  strikeInterval: 0.25
+  strikeImpactDelay: 0.2
+  strikeRadius: 3
+  strikeDamageRatio: 0.03
+  strikeShake: 1.5
+  finalVfx: {fileID: 2457285412779223385, guid: 6795531b2ad890246a47816714b40274, type: 3}
+  finalVfxScale: 3
+  finalImpactVfx: {fileID: 2457285412779223385, guid: e5a86cce42f738b498451962af6854f8, type: 3}
+  finalImpactVfxScale: 2.5
+  finalDelay: 0.4
+  finalImpactDelay: 0.2
+  finalShake: 4
+  finalShakeDuration: 0.8

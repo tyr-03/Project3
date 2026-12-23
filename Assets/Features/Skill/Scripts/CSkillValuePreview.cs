@@ -181,6 +181,7 @@ public static class CSkillValuePreview
             case SkillEffectType.GoldGainUp:             return "물질 획득량 증가";
             case SkillEffectType.DropRateUp:             return "드롭 확률 증가";
             case SkillEffectType.AttackUp:               return "공격력 증가";
+            case SkillEffectType.Bombardment:            return "대폭격";
             default:                                     return type.ToString();
         }
     }
@@ -214,6 +215,7 @@ public static class CSkillValuePreview
 
             case SkillEffectType.Arrow:
             case SkillEffectType.Fireball:
+            case SkillEffectType.Bombardment:
                 Set(ref v, "피해량", SkillValueKind.Amount, amount);
                 break;
 
