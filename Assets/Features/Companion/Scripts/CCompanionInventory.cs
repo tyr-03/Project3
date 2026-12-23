@@ -26,6 +26,11 @@ public class CCompanionInventory
     public List<OwnedCompanion> owned = new List<OwnedCompanion>();
     #endregion
 
+    #region 내부 변수
+    // 튜토리얼 존 전용 동료. Get / Has로만 조회되고 owned(보유 목록, 저장)에는 들어가지 않음
+    private OwnedCompanion _tutorialCompanion;
+    #endregion
+
     #region 이벤트
     /// <summary>
     /// 보유 목록이 바뀔 때 호출 (동료 획득 등). UI 갱신과 저장 요청에 사용
@@ -38,6 +43,11 @@ public class CCompanionInventory
 
     public OwnedCompanion Get(string id)
     {
+        if (_tutorialCompanion != null && _tutorialCompanion.companionId == id)
+        {
+            return _tutorialCompanion;
+        }
+
         foreach (var o in owned)
         {
             if (o.companionId == id)
@@ -47,6 +57,14 @@ public class CCompanionInventory
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 튜토리얼 존 전용 동료 설정 (null이면 해제). CPartyManager.BeginTutorial / EndTutorial이 호출
+    /// </summary>
+    public void SetTutorialCompanion(OwnedCompanion companion)
+    {
+        _tutorialCompanion = companion;
     }
 
     /// <summary>

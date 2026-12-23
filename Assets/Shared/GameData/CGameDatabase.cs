@@ -26,6 +26,9 @@ public class CGameDatabase : MonoBehaviour
     #region 내부 변수
     private readonly Dictionary<string, CCompanionData> companionMap = new Dictionary<string, CCompanionData>();
 
+    // 튜토리얼 존 전용 동료. ID 조회만 되고 AllCompanions / GetCompanionsByType(뽑기, 목록)에는 나오지 않음
+    private CCompanionData tutorialCompanion;
+
     private readonly Dictionary<string, CSkillData> skillMap = new Dictionary<string, CSkillData>();
 
     private readonly Dictionary<string, CEquipmentData> equipmentMap = new Dictionary<string, CEquipmentData>();
@@ -40,7 +43,16 @@ public class CGameDatabase : MonoBehaviour
 
     #region 프로퍼티
     // ----- 조회 ------
-    public CCompanionData GetCompanion(string id) => companionMap.TryGetValue(id, out var v) ? v : null;
+    public CCompanionData GetCompanion(string id)
+    {
+        if (tutorialCompanion != null && tutorialCompanion.Id == id)
+        {
+            return tutorialCompanion;
+        }
+
+        return companionMap.TryGetValue(id, out CCompanionData v) ? v : null;
+    }
+
     public CSkillData GetSkill(string id) => skillMap.TryGetValue(id, out var v) ? v : null;
     public CEquipmentData GetEquipment(string id) => equipmentMap.TryGetValue(id, out var v) ? v : null;
     public CStatUpgradeData GetStatUpgrade(string id) => statUpgradeMap.TryGetValue(id, out var v) ? v : null;
@@ -165,6 +177,7 @@ public class CGameDatabase : MonoBehaviour
         Undo.RecordObject(this, "Collect GameData");
 
         companions = FindAll<CCompanionData>();
+        companions.RemoveAll(c => c.isTutorial); // 튜토리얼 존 전용 동료는 뽑기 / 목록에 나오지 않도록 제외
         skills = FindAll<CSkillData>();
         equipments = FindAll<CEquipmentData>();
         statUpgrades = FindAll<CStatUpgradeData>();
@@ -195,6 +208,14 @@ public class CGameDatabase : MonoBehaviour
     #endregion
 
     #region 커스텀 (public)
+    /// <summary>
+    /// 튜토리얼 존 전용 동료를 ID로 조회할 수 있게 등록 (CTutorialZone이 호출)
+    /// </summary>
+    public void SetTutorialCompanion(CCompanionData data)
+    {
+        tutorialCompanion = data;
+    }
+
     public List<CCompanionData> GetCompanionsByType(CompanionType type)
     {
         var list = new List<CCompanionData>();

@@ -99,9 +99,9 @@ public class CSkillCameraShake : MonoBehaviour
 
     #region 커스텀 (public)
     /// <summary>
-    /// 카메라를 흔든다. strength는 설정 세기에 곱하는 배율. 이미 더 강하게 흔들리는 중이면 무시
+    /// 카메라를 흔든다. strength는 설정 세기에 곱하는 배율, duration은 지속 시간(0이면 설정 값). 이미 더 강하게 흔들리는 중이면 무시
     /// </summary>
-    public void Shake(float strength)
+    public void Shake(float strength, float duration = 0f)
     {
         if (_settings == null || strength <= 0f)
         {
@@ -115,7 +115,7 @@ public class CSkillCameraShake : MonoBehaviour
 
         _peakStrength = strength;
         _elapsed = 0f;
-        _shakeDuration = _settings.Duration;
+        _shakeDuration = duration > 0f ? duration : _settings.Duration;
         _noiseSeed = Random.Range(0f, 100f);
     }
     #endregion
@@ -129,6 +129,7 @@ public class CSkillCameraShake : MonoBehaviour
         if (_boundSkillSystem != null)
         {
             _boundSkillSystem.OnSkillCast += HandleSkillCast;
+            _boundSkillSystem.OnCameraShakeRequested += Shake;
         }
     }
 
@@ -137,6 +138,7 @@ public class CSkillCameraShake : MonoBehaviour
         if (_boundSkillSystem != null)
         {
             _boundSkillSystem.OnSkillCast -= HandleSkillCast;
+            _boundSkillSystem.OnCameraShakeRequested -= Shake;
         }
 
         _boundSkillSystem = null;

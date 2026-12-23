@@ -6,6 +6,10 @@ public class CCompanionData : CUpgradableData
 	#region 인스펙터
 	[Header("동료")]
 	public CompanionType type;
+
+	[Tooltip("튜토리얼 존(0층) 전용 동료. CGameDatabase 목록에 넣지 않으므로 뽑기 / 보유 목록 / 편성에 나오지 않는다.")]
+	public bool isTutorial;
+
 	public CSkillData skill;
 	public Sprite illust;
 	public Sprite hudIcon;

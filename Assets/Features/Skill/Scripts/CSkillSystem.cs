@@ -81,11 +81,21 @@ public class CSkillSystem : MonoBehaviour
     /// ResetForBattle로 모든 슬롯 쿨다운이 초기화될 때 호출
     /// </summary>
     public event Action OnCooldownsReset;
+
+    /// <summary>
+    /// (세기 배율, 지속 시간) 스킬 효과가 직접 카메라 흔들림을 요청할 때 호출. 지속 시간이 0이면 흔들림 설정 값 사용
+    /// </summary>
+    public event Action<float, float> OnCameraShakeRequested;
     #endregion
 
     #region 프로퍼티
     public CSkillBuffManager Buffs { get; } = new CSkillBuffManager();
     public CDamagePipeline Pipeline => _pipeline;
+
+    /// <summary>
+    /// 전투가 시작될 때마다 1씩 늘어나는 번호. 여러 번 나눠 때리는 스킬이 다음 층까지 이어지지 않게 확인하는 용도
+    /// </summary>
+    public int BattleId { get; private set; }
 
     public GameObject Player => _player;
     public IHealable PlayerHealable { get; private set; }
@@ -216,6 +226,7 @@ public class CSkillSystem : MonoBehaviour
     /// </summary>
     public void ResetForBattle()
     {
+        BattleId++;
         Array.Clear(_readyTimes, 0, _readyTimes.Length);
         Array.Clear(_cooldownDurations, 0, _cooldownDurations.Length);
         Buffs.Clear();
@@ -586,6 +597,14 @@ public class CSkillSystem : MonoBehaviour
     public GameObject SpawnVfxOnPlayer(StarUnlock unlock, float lifetime = 0f)
     {
         return SpawnVfxOnPlayer(unlock.vfx, unlock.vfxScale, lifetime);
+    }
+
+    /// <summary>
+    /// 카메라 흔들림 요청 (CSkillCameraShake가 받아서 처리). duration이 0이면 흔들림 설정의 지속 시간 사용
+    /// </summary>
+    public void RequestCameraShake(float strength, float duration = 0f)
+    {
+        OnCameraShakeRequested?.Invoke(strength, duration);
     }
 
     private void HandlePlayerRevived()
