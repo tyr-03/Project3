@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -11,7 +11,7 @@ using UnityEngine.UI;
   오른쪽: 고른 층의 상세 (목표 처치 수, 적 강도, 좀비 웨이브, 클리어 보상, 출현 적)
   아래: 입력 안내, [출발] 버튼
 - 열면 커서가 최고 클리어 층에 있다. 클리어한 층이 없으면 다음 층(첫 층)에 있다.
-- 0층은 목록에 넣지 않는다. (FirstFloor부터)
+- 0층은 아직 클리어하지 않았을 때만 다음 층으로 보인다. 클리어한 층 목록과 최고 기록에는 넣지 않는다. (FirstFloor부터)
 - 출현 적은 클리어한 층만 공개하고, 다음 층은 "?"로 보여 준다.
 - 출현 적은 종류(EnemyType)별로 한 칸에 묶고, 비중은 그 종류의 합이다. (전체 대비)
 - 종류가 칸보다 많으면 일반 좀비를 빼고 특수 좀비만 비중이 큰 순서로 보여 준다.
@@ -43,13 +43,18 @@ public class CElevatorScreen : CCampScreen
     public const string ClearedText = "클리어";
     public const string NotClearedText = "미도전";
 
+    // 클리어 기록으로 보여 주는 가장 얕은 층 (캠프 진행 패널과 같이 씀)
+    public const int FirstFloor = 1;
+
     private const string TitleText = "엘리베이터";
-    private const string RecordFormat = "최고 기록 · {0} 클리어";
-    private const string NoRecordText = "최고 기록 · 없음";
+    private const string RecordFormat = "최고 기록　<style=Gold>{0} 클리어</style>";
+    private const string NoRecordText = "최고 기록　<style=Gold>없음</style>";
     private const string EmptyText = "층 정보가 없습니다.";
     private const string DetailTitleFormat = "{0} 상세";
     private const string StrengthFormat = "× {0:0.##}";
-    private const string HordeFormat = "있음 (진행 {0:0}%부터 {1:0}초)";
+    private const string HordeFormat = "있음 (진행 {0:0}%부터 {1:0}초)";               // 게이지가 없을 때
+    private const string HordeStartFormat = "{0:0}% <size=19>시작</size>";             // 게이지가 있을 때
+    private const string HordeDurationFormat = "{0:0}초 지속";
     private const string NoHordeText = "없음";
     private const string RewardFormat = "복제 코어 {0}";
     private const string EnemyTitleText = "출현 적";
@@ -59,10 +64,6 @@ public class CElevatorScreen : CCampScreen
     private const string ChallengeFormat = "{0} 도전";
     private const string HintFormat = "{Menu/Back} 뒤로    {UI/Navigate:up} 층 선택    {Gameplay/NextFloor} 출발";
 
-    // 상세 줄 이름 (순서대로 _infoTitles / _infoValues)
-    private static readonly string[] InfoTitles = { "목표 처치 수", "적 강도", "좀비 웨이브", "클리어 보상" };
-
-    private const int FirstFloor = 1;       // 목록에 넣는 가장 얕은 층
     private const int NoRecord = -1;        // 클리어한 층이 없을 때
     #endregion
 
@@ -86,6 +87,19 @@ public class CElevatorScreen : CCampScreen
     [SerializeField] private TMP_Text _enemyTitleLabel;
     [SerializeField] private CElevatorEnemySlot[] _enemySlots;
 
+    [Header("상세 꾸밈 (없어도 됨)")]
+    [Tooltip("상태 글자 테두리. 색은 _stateColors")]
+    [SerializeField] private Graphic _detailStateFrame;
+    [Tooltip("EElevatorFloorState 순서(Next, Top, Cleared). 상태 글자와 테두리 색")]
+    [SerializeField] private Color[] _stateColors;
+    [Tooltip("좀비 웨이브 시작 지점 게이지 (Filled). 있으면 웨이브 값을 '60% 시작'으로 줄여 쓴다")]
+    [SerializeField] private Image _hordeGauge;
+    [Tooltip("게이지 바탕까지 묶은 칸. 웨이브가 없는 층에서 끈다 (없으면 게이지만 끔)")]
+    [SerializeField] private GameObject _hordeRoot;
+    [Tooltip("게이지 위 시작 지점 표시 (가로 앵커를 진행도에 맞춤)")]
+    [SerializeField] private RectTransform _hordeMarker;
+    [SerializeField] private TMP_Text _hordeDurationLabel;
+
     [Header("아래")]
     [SerializeField] private CInputPromptLabel _hintLabel;
     [SerializeField] private Button _departButton;
@@ -94,7 +108,8 @@ public class CElevatorScreen : CCampScreen
     #endregion
 
     #region 내부 변수
-    private static readonly CStageDataSO[] EmptyStages = new CStageDataSO[0];
+    // 상세 줄 이름 (순서대로 _infoTitles / _infoValues)
+    private readonly string[] _infoTitleTexts = { "목표 처치 수", "적 강도", "좀비 웨이브", "클리어 보상" };
 
     private readonly List<CElevatorFloorRow> _rows = new List<CElevatorFloorRow>();
     private int _rowCount;                  // 지금 쓰는 줄 수 (뒤의 줄은 꺼 둠)
@@ -118,8 +133,8 @@ public class CElevatorScreen : CCampScreen
         #region NullCheck
         if (_titleLabel == null || _recordLabel == null || _rowPrefab == null || _rowParent == null || _emptyLabel == null
             || _detailRoot == null || _detailTitleLabel == null || _detailStateLabel == null
-            || _infoTitles == null || _infoTitles.Length != InfoTitles.Length
-            || _infoValues == null || _infoValues.Length != InfoTitles.Length
+            || _infoTitles == null || _infoTitles.Length != _infoTitleTexts.Length
+            || _infoValues == null || _infoValues.Length != _infoTitleTexts.Length
             || _enemyTitleLabel == null || _enemySlots == null || _enemySlots.Length == 0
             || _hintLabel == null || _departButton == null || _departLabel == null || _departSubLabel == null)
         {
@@ -129,7 +144,7 @@ public class CElevatorScreen : CCampScreen
         }
         #endregion
 
-        _departButton.onClick.AddListener(Depart);
+        _departButton.onClick.AddListener(OnClickDepart);
 
         // 바뀌지 않는 글자
         _titleLabel.text = TitleText;
@@ -138,9 +153,9 @@ public class CElevatorScreen : CCampScreen
         _departLabel.text = DepartText;
         _hintLabel.SetFormat(HintFormat);
 
-        for (int i = 0; i < InfoTitles.Length; i++)
+        for (int i = 0; i < _infoTitleTexts.Length; i++)
         {
-            _infoTitles[i].text = InfoTitles[i];
+            _infoTitles[i].text = _infoTitleTexts[i];
         }
     }
     #endregion
@@ -168,7 +183,6 @@ public class CElevatorScreen : CCampScreen
     /// </summary>
     private void Refresh()
     {
-        IReadOnlyList<CStageDataSO> stages = GetStages();
         int highest = GetHighestClearedFloor();
 
         _recordLabel.text = highest >= FirstFloor
@@ -179,7 +193,7 @@ public class CElevatorScreen : CCampScreen
         _chosen = null;
 
         // 맨 위: 다음 층 (데이터가 없으면 마지막 층까지 깬 것)
-        CStageDataSO next = FindStage(stages, Mathf.Max(highest + 1, FirstFloor));
+        CStageDataSO next = FindStage(highest + 1);
 
         if (next != null)
         {
@@ -189,7 +203,7 @@ public class CElevatorScreen : CCampScreen
         // 그 아래: 최고 클리어 층부터 낮은 층 순서
         for (int floor = highest; floor >= FirstFloor; floor--)
         {
-            CStageDataSO stage = FindStage(stages, floor);
+            CStageDataSO stage = FindStage(floor);
 
             if (stage == null)
             {
@@ -263,18 +277,76 @@ public class CElevatorScreen : CCampScreen
 
         _detailTitleLabel.text = string.Format(DetailTitleFormat, floorName);
         _detailStateLabel.text = GetStateText(row.State);
+        ApplyStateColor(row.State);
 
         _infoValues[0].text = stage.TargetKillCount.ToString();
         _infoValues[1].text = string.Format(StrengthFormat, stage.EnemyStatMultiplier);
-        _infoValues[2].text = stage.HordeDuration > 0.0f
-            ? string.Format(HordeFormat, stage.HordeTriggerProgress * 100.0f, stage.HordeDuration)
-            : NoHordeText;
+        ShowHorde(stage);
         _infoValues[3].text = string.Format(RewardFormat, stage.ClearCoreReward);
 
         // 클리어한 층만 출현 적을 공개
         ShowEnemies(stage, row.State != EElevatorFloorState.Next);
 
         _departSubLabel.text = string.Format(row.State == EElevatorFloorState.Next ? ChallengeFormat : RepeatFormat, floorName);
+    }
+
+    /// <summary>
+    /// 좀비 웨이브 줄. 게이지가 연결돼 있으면 "60% 시작 [게이지] 10초 지속", 없으면 한 줄 글자로 쓴다.
+    /// </summary>
+    private void ShowHorde(CStageDataSO stage)
+    {
+        bool hasHorde = stage.HordeDuration > 0.0f;
+        bool hasGauge = _hordeGauge != null;
+        float progress = Mathf.Clamp01(stage.HordeTriggerProgress);
+
+        if (!hasHorde)
+        {
+            _infoValues[2].text = NoHordeText;
+        }
+        else if (hasGauge)
+        {
+            _infoValues[2].text = string.Format(HordeStartFormat, progress * 100.0f);
+        }
+        else
+        {
+            _infoValues[2].text = string.Format(HordeFormat, stage.HordeTriggerProgress * 100.0f, stage.HordeDuration);
+        }
+
+        if (hasGauge)
+        {
+            (_hordeRoot != null ? _hordeRoot : _hordeGauge.gameObject).SetActive(hasHorde);
+            _hordeGauge.fillAmount = progress;
+        }
+
+        if (_hordeMarker != null)
+        {
+            _hordeMarker.anchorMin = new Vector2(progress, _hordeMarker.anchorMin.y);
+            _hordeMarker.anchorMax = new Vector2(progress, _hordeMarker.anchorMax.y);
+        }
+
+        if (_hordeDurationLabel != null)
+        {
+            _hordeDurationLabel.gameObject.SetActive(hasHorde);
+            _hordeDurationLabel.text = string.Format(HordeDurationFormat, stage.HordeDuration);
+        }
+    }
+
+    // 상태 글자·테두리 색 (표가 없으면 프리팹 색 그대로)
+    private void ApplyStateColor(EElevatorFloorState state)
+    {
+        int index = (int)state;
+
+        if (_stateColors == null || index >= _stateColors.Length)
+        {
+            return;
+        }
+
+        _detailStateLabel.color = _stateColors[index];
+
+        if (_detailStateFrame != null)
+        {
+            _detailStateFrame.color = _stateColors[index];
+        }
     }
 
     /// <summary>
@@ -415,6 +487,12 @@ public class CElevatorScreen : CCampScreen
         Depart();
     }
 
+    // 버튼을 눌렀을 때
+    private void OnClickDepart()
+    {
+        Depart();
+    }
+
     /// <summary>
     /// 고른 층으로 전투 씬에 들어간다. 씬 전환은 CSceneManager가 맡는다.
     /// </summary>
@@ -439,21 +517,6 @@ public class CElevatorScreen : CCampScreen
     }
 
     /// <summary>
-    /// 층 목록 (층 번호 순서가 아니어도 된다)
-    /// </summary>
-    private IReadOnlyList<CStageDataSO> GetStages()
-    {
-        CStageProgressManager progress = CStageProgressManager.Instance;
-
-        if (progress == null)
-        {
-            return EmptyStages;
-        }
-
-        return progress.Stages;
-    }
-
-    /// <summary>
     /// 클리어한 가장 깊은 층. 없으면 NoRecord
     /// </summary>
     private int GetHighestClearedFloor()
@@ -468,18 +531,11 @@ public class CElevatorScreen : CCampScreen
         return progress.HighestClearedFloor;
     }
 
-    // 층 번호로 찾기 (층 수가 적어 처음부터 확인)
-    private CStageDataSO FindStage(IReadOnlyList<CStageDataSO> stages, int floor)
+    // 층 번호로 찾기. 없으면 null
+    private CStageDataSO FindStage(int floor)
     {
-        for (int i = 0; i < stages.Count; i++)
-        {
-            if (stages[i] != null && stages[i].FloorIndex == floor)
-            {
-                return stages[i];
-            }
-        }
-
-        return null;
+        CStageProgressManager progress = CStageProgressManager.Instance;
+        return progress != null ? progress.GetStageByFloor(floor) : null;
     }
 
     private string GetStateText(EElevatorFloorState state)

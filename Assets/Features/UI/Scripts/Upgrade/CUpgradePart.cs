@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -26,7 +26,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 강화·편성 화면의 강화 파트 (동료·총기 공용). 레벨업·성급 탭, 미리보기 줄, 아래 비용과 실행 버튼
 /// 사용 방법
-///  - UICampManage 프리팹의 UpgradePart(UIUpgradePart 프리팹)에 있다. 공통 화면의 _parts에 연결한다.
+///  - UICampManage 프리팹의 UpgradePart(UIUpgradePart 프리팹)에 있다. 공통 화면(CCampManageScreen)의 구역별 parts에 연결한다.
 /// </summary>
 public class CUpgradePart : CCampManagePart
 {
@@ -44,9 +44,18 @@ public class CUpgradePart : CCampManagePart
     private const string NeedMaterialText = "필요 복제 물질";
     private const string OwnedPiecesFormat = "보유 {0}등급 {1}";
     private const string NeedPiecesFormat = "필요 {0}등급 {1}";
-    private const string UnknownValueText = "-";
     private const string LevelUpText = "레벨업";
     private const string StarUpText = "성급 강화";
+
+    // 사유 상자 문구
+    private const string PiecesShortFormat = "강화 조각 {0}개 부족";
+    private const string PiecesShortHint = "같은 등급의 동료 조각이 필요합니다.";
+    private const string LevelCapTitle = "레벨 상한 도달";
+    private const string LevelCapHint = "성급 강화 후 레벨을 올릴 수 있습니다.";
+    private const string MaxStarTitle = "최대 성급 달성";
+    private const string MaxStarHint = "더 이상 성급을 올릴 수 없습니다.";
+    private const string NoTableTitle = "강화 데이터 없음";
+    private const string NoTableHint = "현재 강화할 수 없습니다.";
     #endregion
 
     #region 인스펙터
@@ -63,6 +72,8 @@ public class CUpgradePart : CCampManagePart
     [SerializeField] private TMP_Text _needTitle;
     [SerializeField] private TMP_Text _needValue;
     [SerializeField] private TMP_Text _reasonLabel;
+    [Tooltip("사유를 색·아이콘·두 줄로 보여 주는 상자. 있으면 사유 글 대신 씀")]
+    [SerializeField] private CUpgradeReasonBox _reasonBox;
     [SerializeField] private Button _backButton;
     [SerializeField] private Button _actionButton;
     [SerializeField] private TMP_Text _actionLabel;
@@ -75,7 +86,6 @@ public class CUpgradePart : CCampManagePart
     #endregion
 
     #region 내부 변수
-    private CCompanionUpgradeStyle _style;
     private EUpgradeMode _mode = EUpgradeMode.LevelUp;
     private readonly List<CStatRow> _previewRows = new List<CStatRow>();
     #endregion
@@ -99,38 +109,23 @@ public class CUpgradePart : CCampManagePart
         }
         #endregion
 
-        if (TryGetComponent(out CCompanionUpgradeStyle style))
-        {
-            style.PrepareUpgradeCost(_ownedTitle, _ownedValue, _needTitle, _needValue, _reasonLabel);
-        }
-
         #region BindEvents
-        _levelUpTab.onClick.AddListener(OnLevelUpTabClicked);
-        _starUpTab.onClick.AddListener(OnStarUpTabClicked);
-        _previewButton.onClick.AddListener(OpenPreview);
+        _levelUpTab.onClick.AddListener(OnClickLevelUpTab);
+        _starUpTab.onClick.AddListener(OnClickStarUpTab);
+        _previewButton.onClick.AddListener(OnClickPreview);
         _backButton.onClick.AddListener(Screen.RequestClose);
-        _actionButton.onClick.AddListener(OnActionClicked);
+        _actionButton.onClick.AddListener(OnClickAction);
         #endregion
     }
 
     protected override void OnEnter()
     {
-        if (TryGetComponent(out _style))
-        {
-            _style.Apply(Screen.ListPanel, Screen.ZoneName);
-        }
-
         SubscribeInput();
     }
 
     protected override void OnExit()
     {
         _levelUpPopup.Close();
-        if (_style != null)
-        {
-            _style.Restore();
-            _style = null;
-        }
         UnsubscribeInput();
     }
 
@@ -188,9 +183,9 @@ public class CUpgradePart : CCampManagePart
 
     private void DrawTabs()
     {
-        if (_style != null)
+        if (Style != null)
         {
-            _style.DrawTabs(_mode == EUpgradeMode.LevelUp);
+            Style.DrawTabs(_mode == EUpgradeMode.LevelUp);
             return;
         }
 
@@ -203,7 +198,7 @@ public class CUpgradePart : CCampManagePart
     {
         CUpgradeEntry entry = Source.Get(Screen.SelectedId);
         Screen.DrawEntry(entry);
-        _style?.DrawDetail(entry, _mode == EUpgradeMode.LevelUp);
+        Style?.DrawDetail(entry, _mode == EUpgradeMode.LevelUp);
 
         if (entry == null)
         {
@@ -219,7 +214,7 @@ public class CUpgradePart : CCampManagePart
             _ownedTitle.text = OwnedMaterialText;
             _ownedValue.text = FormatCount(entry.ownedMaterial);
             _needTitle.text = NeedMaterialText;
-            _needValue.text = entry.isAtLevelCap ? UnknownValueText : FormatCount(entry.levelUpCost);
+            _needValue.text = entry.isAtLevelCap ? NoValueText : FormatCount(entry.levelUpCost);
             _actionLabel.text = LevelUpText;
         }
         else
@@ -230,34 +225,103 @@ public class CUpgradePart : CCampManagePart
             _ownedTitle.text = string.Format(OwnedPiecesFormat, entry.grade, Source.PieceName);
             _ownedValue.text = FormatCount(entry.ownedPieces);
             _needTitle.text = string.Format(NeedPiecesFormat, entry.grade, Source.PieceName);
-            _needValue.text = entry.isMaxStar ? UnknownValueText : FormatCount(entry.starUpCost);
+            _needValue.text = entry.isMaxStar ? NoValueText : FormatCount(entry.starUpCost);
             _actionLabel.text = StarUpText;
         }
 
         // 강화할 수 없으면 버튼을 막고 사유 표시
         string reason = Source.GetBlockReason(entry.id, _mode);
         _actionButton.interactable = string.IsNullOrEmpty(reason);
-        _reasonLabel.text = reason;
-        _style?.DrawAction(_mode == EUpgradeMode.LevelUp);
+        DrawReason(reason, entry);
+        Style?.DrawAction(_mode == EUpgradeMode.LevelUp);
+    }
+
+    // 사유 상자가 있으면 사유 문자열에 맞는 색·두 줄 문구로, 없으면 사유 글 그대로
+    private void DrawReason(string reason, CUpgradeEntry entry)
+    {
+        if (_reasonBox == null)
+        {
+            _reasonLabel.text = reason;
+            return;
+        }
+
+        _reasonLabel.text = string.Empty;
+
+        _reasonBox.RestoreOwned();
+
+        if (string.IsNullOrEmpty(reason))
+        {
+            _reasonBox.Hide();
+            return;
+        }
+
+        CUpgradeReasonBox.ETone tone = CUpgradeReasonBox.ETone.Shortage;
+        string title = reason;
+        string hint = string.Empty;
+
+        switch (reason)
+        {
+            case CUpgradeSource.NotEnoughMaterialText:
+                title = string.Format(CUpgradeReasonBox.MaterialShortFormat, GetShortage(entry != null ? entry.levelUpCost : 0, entry != null ? entry.ownedMaterial : -1));
+                hint = CUpgradeReasonBox.MaterialShortHint;
+                break;
+
+            case CUpgradeSource.NotEnoughPiecesText:
+                title = string.Format(PiecesShortFormat, GetShortage(entry != null ? entry.starUpCost : 0, entry != null ? entry.ownedPieces : -1));
+                hint = PiecesShortHint;
+                break;
+
+            case CUpgradeSource.AtLevelCapText:
+                tone = CUpgradeReasonBox.ETone.Blocked;
+                title = LevelCapTitle;
+                hint = LevelCapHint;
+                break;
+
+            case CUpgradeSource.MaxStarText:
+                tone = CUpgradeReasonBox.ETone.Done;
+                title = MaxStarTitle;
+                hint = MaxStarHint;
+                break;
+
+            case CUpgradeSource.NoTableText:
+                tone = CUpgradeReasonBox.ETone.Blocked;
+                title = NoTableTitle;
+                hint = NoTableHint;
+                break;
+        }
+
+        _reasonBox.Show(tone, title, hint);
+
+        // 부족하면 보유 수치도 빨강
+        if (tone == CUpgradeReasonBox.ETone.Shortage && entry != null)
+        {
+            _reasonBox.TintOwned(_ownedValue);
+        }
+    }
+
+    // 모자란 개수 (보유량을 모르면 "-")
+    private static string GetShortage(int cost, int owned)
+    {
+        return owned < 0 ? NoValueText : Mathf.Max(0, cost - owned).ToString("N0");
     }
 
     private void DrawEmptyDetail()
     {
-        if (_style != null)
+        if (Style != null)
         {
             _ownedTitle.text = string.Empty;
             _needTitle.text = string.Empty;
         }
         _previewLabel.text = string.Empty;
-        _ownedValue.text = UnknownValueText;
-        _needValue.text = UnknownValueText;
-        _reasonLabel.text = string.Empty;
+        _ownedValue.text = NoValueText;
+        _needValue.text = NoValueText;
+        DrawReason(string.Empty, null);
         _actionLabel.text = _mode == EUpgradeMode.LevelUp ? LevelUpText : StarUpText;
         _actionButton.interactable = false;
-        _style?.DrawAction(_mode == EUpgradeMode.LevelUp);
+        Style?.DrawAction(_mode == EUpgradeMode.LevelUp);
     }
 
-    private void OnActionClicked()
+    private void OnClickAction()
     {
         if (string.IsNullOrEmpty(Screen.SelectedId))
         {
@@ -276,7 +340,7 @@ public class CUpgradePart : CCampManagePart
         ShowFailReason(Source.TryUpgrade(Screen.SelectedId, _mode));
     }
 
-    // 레벨업 창에서 고른 만큼 한 번에 올림 (동료 = 팀원 CCompanionUpgradeService.TryLevelUp(id, count), 총기 = 1레벨씩 반복). 실패하면 사유 표시
+    // 레벨업 창에서 고른 만큼 한 번에 올림 (동료·총기 모두 팀원 강화 서비스의 TryLevelUp(id, count)). 실패하면 사유 표시
     private void LevelUp(string targetId, int count)
     {
         ShowFailReason(Source.TryLevelUp(targetId, count));
@@ -287,8 +351,14 @@ public class CUpgradePart : CCampManagePart
     {
         if (!string.IsNullOrEmpty(reason))
         {
-            _reasonLabel.text = reason;
+            DrawReason(reason, Source.Get(Screen.SelectedId));
         }
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickPreview()
+    {
+        OpenPreview();
     }
 
     // 고른 대상의 강화 전후 스탯 비교 창
@@ -306,12 +376,12 @@ public class CUpgradePart : CCampManagePart
         Screen.StatPopup.Open(PreviewTitle, entry.displayName + " · " + modeName, PreviewLeftHeader, PreviewRightHeader, _previewRows);
     }
 
-    private void OnLevelUpTabClicked()
+    private void OnClickLevelUpTab()
     {
         SetMode(EUpgradeMode.LevelUp);
     }
 
-    private void OnStarUpTabClicked()
+    private void OnClickStarUpTab()
     {
         SetMode(EUpgradeMode.StarUp);
     }
@@ -334,7 +404,7 @@ public class CUpgradePart : CCampManagePart
     // 1,234 처럼 쉼표. 알 수 없으면 "-"
     private static string FormatCount(int value)
     {
-        return value < 0 ? UnknownValueText : value.ToString("N0");
+        return value < 0 ? NoValueText : value.ToString("N0");
     }
 
     #region 단축키 (CCampInputHandler)

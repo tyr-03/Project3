@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -12,7 +12,7 @@ using UnityEngine.UI;
 
 - 정렬은 펼침 목록(CDropdownList)으로 고른다: 항목은 제공자(CListSource.SortOptions)가 정한다. 기본은 레벨.
   동료 = 기본 / 레벨 / 등급 / 획득순 / 속성, 총기 = 획득순 / 레벨 / 등급 / 종류
-- 종류(속성)를 고르면 오른쪽에 종류 필터 펼침 목록(_kindFilterDropdown)이 열린다. (제공자의 KindFilterNames가 있을 때만, 동료 = 전체 / 힐러 / 딜러 / 에스퍼 / 오퍼레이터)
+- 종류(속성)를 고르면 오른쪽에 종류 필터 펼침 목록(_kindFilterDropdown)이 열린다. (제공자의 KindFilterNames가 있을 때만, 동료 = 전체 / 힐러 / 딜러 / 에스퍼 / 오퍼레이터, 총기 = 전체 / 권총 / 돌격소총 / 샷건 / 저격총)
   필터 버튼은 종류 정렬인 동안만 보이고, 다른 정렬을 고르면 필터는 전체로 돌아간다.
   정렬 상태는 이 부품이 기억한다. 화면을 닫았다 열어도 유지되고 게임을 끄면 처음으로 돌아간다. (팀원 인벤토리 UI와 같은 방식)
 - Gameplay/Target 입력: 정렬 목록을 펼치고 접는다. 이 부품이 들어 있는 화면이 맨 위 창일 때만 반응한다.
@@ -39,7 +39,7 @@ public class CUpgradeListPanel : MonoBehaviour
     private const string DescendingIconText = "내림차순";
     private const string DescendingText = "↓ 내림차순";
     private const string AscendingText = "↑ 오름차순";
-    private const string CountFormat = "{0}  <size=22><color=#79D9FF>{1}</color></size>";
+    private const string CountFormat = "{0}  <size=22><style=Accent>{1}</style></size>";
     private const string EmptyListText = "보유한 대상이 없습니다.";
     #endregion
 
@@ -52,6 +52,8 @@ public class CUpgradeListPanel : MonoBehaviour
     [SerializeField] private TMP_Text _orderLabel;
     [SerializeField] private Transform _cardParent;
     [SerializeField] private CUpgradeCard _cardPrefab;
+    [Tooltip("오름·내림차순 화살표. 비어 있으면 글자에 화살표를 넣는다")]
+    [SerializeField] private Image _orderArrow;
     [SerializeField] private TMP_Text _emptyLabel;
     #endregion
 
@@ -71,13 +73,9 @@ public class CUpgradeListPanel : MonoBehaviour
     private IBackHandler _owner;        // 이 목록이 들어 있는 화면 (단축키는 이 화면이 맨 위일 때만)
     private EUpgradeSort _sort = EUpgradeSort.Level;
     private bool _isAscending;
-    private Image _orderArrow;
-    private readonly List<CUpgradeCard> _sharedCards = new List<CUpgradeCard>();
-    private readonly List<CUpgradeCard> _companionCards = new List<CUpgradeCard>();
-    private CUpgradeCard _companionPrefab;
+    private readonly List<CUpgradeCard> _cards = new List<CUpgradeCard>();
     private bool _skillLayout;
     private Vector2 _scrollPosition;
-    private List<CUpgradeCard> _cards => _companionPrefab != null ? _companionCards : _sharedCards;
     private readonly List<string> _sortNames = new List<string>();
     #endregion
 
@@ -97,12 +95,12 @@ public class CUpgradeListPanel : MonoBehaviour
         // 부모 중에서 화면(CCampManageScreen 등 뒤로가기를 받는 창)을 찾음
         _owner = GetComponentInParent<IBackHandler>();
 
-        _orderButton.onClick.AddListener(ToggleOrder);
-        _sortDropdown.OnValueChanged += OnSortSelected;
+        _orderButton.onClick.AddListener(OnClickOrder);
+        _sortDropdown.OnValueChanged += HandleSortSelected;
 
         if (_kindFilterDropdown != null)
         {
-            _kindFilterDropdown.OnValueChanged += OnKindFilterSelected;
+            _kindFilterDropdown.OnValueChanged += HandleKindFilterSelected;
         }
     }
 
@@ -182,7 +180,7 @@ public class CUpgradeListPanel : MonoBehaviour
     {
         while (_cards.Count < list.Count)
         {
-            _cards.Add(Instantiate(_companionPrefab != null ? _companionPrefab : _cardPrefab, _cardParent));
+            _cards.Add(Instantiate(_cardPrefab, _cardParent));
         }
 
         for (int i = 0; i < _cards.Count; i++)
@@ -201,17 +199,17 @@ public class CUpgradeListPanel : MonoBehaviour
         {
             ArrangeSkills(list.Count);
         }
-        else if (_companionPrefab != null && _source != null)
+        else if (_source != null)
         {
             _titleLabel.text = string.Format(CountFormat, _source.ListTitle, list.Count);
         }
 
         _emptyLabel.gameObject.SetActive(list.Count == 0);
-        _emptyLabel.text = EmptyListText;
+        _emptyLabel.text = _source != null ? _source.EmptyText : EmptyListText;
     }
 
     /// <summary>
-    /// 카드 없이 제목과 안내 문구만 보인다. (스킬 편성처럼 아직 목록이 없을 때). 다음 SetSource·Draw에서 원래대로 돌아온다.
+    /// 카드 없이 제목과 안내 문구만 보인다. (보여 줄 목록이 없을 때). 다음 SetSource·Draw에서 원래대로 돌아온다.
     /// </summary>
     public void ShowMessage(string title, string message)
     {
@@ -301,7 +299,7 @@ public class CUpgradeListPanel : MonoBehaviour
         }
     }
 
-    private void OnSortSelected(int index)
+    private void HandleSortSelected(int index)
     {
         _sort = SortOrder[index];
 
@@ -321,7 +319,7 @@ public class CUpgradeListPanel : MonoBehaviour
         }
     }
 
-    private void OnKindFilterSelected(int index)
+    private void HandleKindFilterSelected(int index)
     {
         if (_source != null)
         {
@@ -416,12 +414,15 @@ public class CUpgradeListPanel : MonoBehaviour
                     case 0:
                         position.y = step.y * 0.5f;
                         break;
+
                     case 1:
                         position.x = -step.x;
                         break;
+
                     case 2:
                         position.x = step.x;
                         break;
+
                     default:
                         position.y = -step.y * 0.5f;
                         break;
@@ -436,31 +437,6 @@ public class CUpgradeListPanel : MonoBehaviour
     }
     #endregion
 
-    // 동료·총기 강화와 편성에서 같은 전용 카드 풀을 쓴다. 전환할 때 이전 풀은 숨겨서 재사용한다.
-    public void SetCompanionCard(CUpgradeCard prefab)
-    {
-        if (_companionPrefab == prefab)
-        {
-            return;
-        }
-
-        foreach (CUpgradeCard card in _cards)
-        {
-            card.gameObject.SetActive(false);
-        }
-        _companionPrefab = prefab;
-    }
-
-    public void SetOrderArrow(Image arrow)
-    {
-        if (_orderArrow != null)
-        {
-            _orderArrow.gameObject.SetActive(false);
-        }
-        _orderArrow = arrow;
-        DrawOrder();
-    }
-
     private void DrawOrder()
     {
         if (_orderArrow == null)
@@ -469,12 +445,11 @@ public class CUpgradeListPanel : MonoBehaviour
             return;
         }
 
-        _orderArrow.gameObject.SetActive(true);
         _orderArrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, _isAscending ? 180f : 0f);
         _orderLabel.text = _isAscending ? AscendingIconText : DescendingIconText;
     }
 
-    private void ToggleOrder()
+    private void OnClickOrder()
     {
         _isAscending = !_isAscending;
         DrawOrder();
