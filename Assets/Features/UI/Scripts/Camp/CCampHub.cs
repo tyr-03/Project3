@@ -37,7 +37,7 @@ public class CCampHub : MonoBehaviour
     [SerializeField] private CCampSlot[] _slots;
     [SerializeField] private COutlineView _outline;
     [SerializeField] private CSideMenu _sideMenu;
-    [Tooltip("선택이 비었을 때 키보드·패드 입력으로 고를 기본 UI 순서 (예: 메뉴 줄, 펴기 버튼). CSelectOnNavigate에 등록한다")]
+    [Tooltip("선택이 비었을 때 키보드·패드 입력으로 고를 기본 UI 순서 (예: 엘리베이터 줄, 게임 설정 줄, 펴기 버튼). CSelectOnNavigate에 등록한다")]
     [SerializeField] private Selectable[] _navigateFallbacks;
     #endregion
 

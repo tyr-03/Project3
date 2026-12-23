@@ -254,7 +254,7 @@ public class CTitleMenu : CUIWindow
     private void HandleQuitConfirmed()
     {
         Restore(_quitButton);
-        Application.Quit();
+        CGameQuit.Quit();
     }
 
     private void HandleQuitCancelled()
