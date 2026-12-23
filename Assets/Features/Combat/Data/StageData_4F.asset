@@ -16,8 +16,9 @@ MonoBehaviour:
   _targetKillCount: 60
   _maxActiveEnemies: 35
   _enemyStatMultiplier: 1.5
-  _baseSpawnInterval: 0.95
+  _baseSpawnInterval: 1.24
   _hordeTriggerProgress: 0.65
+  _hordeTriggerProgresses: []
   _hordeSpawnInterval: 0.45
   _hordeDuration: 9
   _hordeSpecialWeightMultiplier: 2.5
@@ -30,6 +31,7 @@ MonoBehaviour:
     Weight: 10
   - EnemyData: {fileID: 11400000, guid: 208ec5ad055f5b04b98f6c7c21c09de3, type: 2}
     Weight: 20
+  _scriptedWaves: []
   _clearCoreReward: 30
   _clearTicketReward: 0
   _unlockFeatureId: 
