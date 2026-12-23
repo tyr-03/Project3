@@ -9,10 +9,11 @@ using UnityEngine.InputSystem;
 ///  - UISystems의 자식 EventSystem도 이 오브젝트와 함께 씬이 바뀌어도 유지된다. (씬에는 EventSystem을 따로 두지 않는다)
 ///  - 창을 닫는 뒤로가기는 OnBack 대신 CBackKeyStack을 쓴다. OnBack은 열린 창이 처리하지 않았을 때만 온다.
 ///  - 키 변경 중처럼 메뉴 입력을 잠시 꺼야 하면 SetInputEnabled(false), 끝나면 true.
-///  - [DefaultExecutionOrder(-1000)]: 숫자가 작을수록 Awake가 먼저 불린다. 다음 씬에 놓인 UISystems 복사본은
+///  - [DefaultExecutionOrder(-1001)]: 숫자가 작을수록 Awake가 먼저 불린다. 다음 씬에 놓인 UISystems 복사본은
 ///    자식 EventSystem이 켜지기 전에 여기서 꺼져야 "EventSystem이 두 개" 경고가 나지 않는다.
+///    Unity의 EventSystem이 -1000이므로 그보다 작아야 한다. (같으면 누가 먼저일지 보장되지 않음)
 /// </summary>
-[DefaultExecutionOrder(-1000)]
+[DefaultExecutionOrder(-1001)]
 public class CMenuInputHandler : MonoBehaviour
 {
     #region 싱글톤
