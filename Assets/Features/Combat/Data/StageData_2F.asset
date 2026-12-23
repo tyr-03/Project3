@@ -16,8 +16,9 @@ MonoBehaviour:
   _targetKillCount: 40
   _maxActiveEnemies: 30
   _enemyStatMultiplier: 1
-  _baseSpawnInterval: 1.2
+  _baseSpawnInterval: 1.6
   _hordeTriggerProgress: 0.7
+  _hordeTriggerProgresses: []
   _hordeSpawnInterval: 0.6
   _hordeDuration: 8
   _hordeSpecialWeightMultiplier: 2.5
@@ -26,6 +27,7 @@ MonoBehaviour:
     Weight: 60
   - EnemyData: {fileID: 11400000, guid: 0e7952eff93aaaf44829f76b6b552720, type: 2}
     Weight: 40
+  _scriptedWaves: []
   _clearCoreReward: 20
   _clearTicketReward: 0
   _unlockFeatureId: unlock_weapon_gacha
