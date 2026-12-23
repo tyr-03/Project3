@@ -33,6 +33,28 @@ AudioMixerGroupController:
   m_Mute: 0
   m_Solo: 0
   m_BypassEffects: 0
+--- !u!244 &-1562199933208759579
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: fd7b9dfe6f3151f4985e943b07f83acf
+  m_EffectName: Compressor
+  m_MixLevel: 0a7004bd2f4451c4f80c4eebea59ae4a
+  m_Parameters:
+  - m_ParameterName: Threshold
+    m_GUID: 8c414c42bc0f85d4fa3b3ae48dc18017
+  - m_ParameterName: Attack
+    m_GUID: cf69715e38507b34f96f3f49a16e9199
+  - m_ParameterName: Release
+    m_GUID: ae4ba212a05471f469c4e39c32950c7f
+  - m_ParameterName: Make up gain
+    m_GUID: 817f517366432ee49a36656c3ea64511
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
 --- !u!241 &24100000
 AudioMixerController:
   m_ObjectHideFlags: 0
@@ -84,6 +106,7 @@ AudioMixerGroupController:
   m_Send: 00000000000000000000000000000000
   m_Effects:
   - {fileID: 24400004}
+  - {fileID: -1562199933208759579}
   m_UserColorIndex: 0
   m_Mute: 0
   m_Solo: 0
@@ -111,7 +134,11 @@ AudioMixerSnapshotController:
   m_Name: Snapshot
   m_AudioMixer: {fileID: 24100000}
   m_SnapshotID: c855dea6f59b69c4b87fb426ba1ba314
-  m_FloatValues: {}
+  m_FloatValues:
+    9ef27d90eee81dd4195c662d1b88c7db: 1
+    8c414c42bc0f85d4fa3b3ae48dc18017: -25
+    817f517366432ee49a36656c3ea64511: 4
+    b3315646a34dd2044a442b632aacdbc4: 0.307
   m_TransitionOverrides: {}
 --- !u!244 &2992093677272796177
 AudioMixerEffectController:

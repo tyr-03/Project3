@@ -10,13 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf6f68ff97013ac4e9076a79e0bf2cea, type: 3}
-  m_Name: SoundBGM
+  m_Name: SoundEffect_Gun_ver1
   m_EditorClassIdentifier: 
   _audioSource:
-  - {fileID: 8300000, guid: c19735a529052a846950a561f18c13c4, type: 3}
-  - {fileID: 8300000, guid: aa87fc93c2348ba4497a11d5d0fcdad0, type: 3}
-  - {fileID: 8300000, guid: e35b76d8eb3bf0e4d91ac4cbe8c0f4ec, type: 3}
+  - {fileID: 8300000, guid: 8115c336b0fa59f41b1cb0af599a2271, type: 3}
+  - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
+  - {fileID: 8300000, guid: 36d4cdbcf5a36c444ba613f04e0e7089, type: 3}
+  - {fileID: 8300000, guid: ae2d2db46850b7c47ab85240cdc448f9, type: 3}
   _name:
-  - Stage
-  - Camp
-  - Title
+  - Pistol
+  - Ar
+  - Sniper
+  - ShotGun
