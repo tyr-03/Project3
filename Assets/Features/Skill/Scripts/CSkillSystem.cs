@@ -69,6 +69,18 @@ public class CSkillSystem : MonoBehaviour
     private MaterialPropertyBlock _vfxBlock;
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int ColorAltId = Shader.PropertyToID("Color_");
+
+    // 시작 / 종료 이벤트를 보내는 시간제 버프 (오퍼레이터 등 상시 효과는 제외). 쉴드 전환은 Shield로 처리
+    private static readonly SkillEffectType[] TimedBuffTypes =
+    {
+        SkillEffectType.Shield,
+        SkillEffectType.Invincible,
+        SkillEffectType.AttackUp,
+        SkillEffectType.SkillPowerUp,
+        SkillEffectType.GoldGainUp,
+        SkillEffectType.DropRateUp
+    };
+    private readonly bool[] _buffActive = new bool[TimedBuffTypes.Length];  // 지난 프레임의 버프 상태 (TimedBuffTypes와 같은 순서)
     #endregion
 
     #region 이벤트
@@ -86,11 +98,27 @@ public class CSkillSystem : MonoBehaviour
     /// (세기 배율, 지속 시간) 스킬 효과가 직접 카메라 흔들림을 요청할 때 호출. 지속 시간이 0이면 흔들림 설정 값 사용
     /// </summary>
     public event Action<float, float> OnCameraShakeRequested;
+
+    /// <summary>
+    /// 주인공에게 시간제 버프(쉴드 / 무적 / 공격력 증가 등)가 걸렸을 때 호출. 이미 걸린 버프의 시간 연장은 호출하지 않음
+    /// </summary>
+    public event Action<SkillEffectType> OnBuffStarted;
+
+    /// <summary>
+    /// 시간제 버프가 끝났을 때 호출 (시간 종료 / 쉴드 소진 / 전투 초기화)
+    /// </summary>
+    public event Action<SkillEffectType> OnBuffEnded;
+
+    /// <summary>
+    /// (실제 회복량) 스킬로 주인공 체력이 회복됐을 때 호출. 체력이 가득 차 회복된 양이 없으면 호출하지 않음
+    /// </summary>
+    public event Action<float> OnPlayerHealed;
     #endregion
 
     #region 프로퍼티
     public CSkillBuffManager Buffs { get; } = new CSkillBuffManager();
     public CDamagePipeline Pipeline => _pipeline;
+    public static IReadOnlyList<SkillEffectType> TimedBuffs => TimedBuffTypes;
 
     /// <summary>
     /// 전투가 시작될 때마다 1씩 늘어나는 번호. 여러 번 나눠 때리는 스킬이 다음 층까지 이어지지 않게 확인하는 용도
@@ -150,6 +178,11 @@ public class CSkillSystem : MonoBehaviour
         }
 
         RefreshPassives();
+    }
+
+    private void Update()
+    {
+        UpdateBuffEvents();
     }
 
     private void OnDestroy()
@@ -238,6 +271,65 @@ public class CSkillSystem : MonoBehaviour
         }
 
         OnCooldownsReset?.Invoke();
+    }
+    #endregion
+
+    #region 커스텀 - 버프 시작 / 종료, 회복 알림
+    /// <summary>
+    /// 회복 효과가 주인공을 회복시킨 뒤 호출. healed는 실제로 늘어난 체력
+    /// </summary>
+    public void NotifyPlayerHealed(float healed)
+    {
+        if (healed > 0f)
+        {
+            OnPlayerHealed?.Invoke(healed);
+        }
+    }
+
+    /// <summary>
+    /// 시간제 버프가 지금 걸려 있는지 (상시 효과는 포함하지 않음)
+    /// </summary>
+    public bool IsTimedBuffActive(SkillEffectType type)
+    {
+        switch (type)
+        {
+            case SkillEffectType.Shield:
+                return PlayerStatus != null && PlayerStatus.Shield > 0f;
+
+            case SkillEffectType.Invincible:
+                return PlayerStatus != null && PlayerStatus.IsInvincible;
+
+            default:
+                return Buffs.IsActive(type);
+        }
+    }
+
+    /// <summary>
+    /// 버프는 시간이 지나면 저절로 끝나므로, 매 프레임 상태를 비교해서 바뀐 순간에만 이벤트를 보냄
+    /// </summary>
+    private void UpdateBuffEvents()
+    {
+        for (int i = 0; i < TimedBuffTypes.Length; i++)
+        {
+            SkillEffectType type = TimedBuffTypes[i];
+            bool isActive = IsTimedBuffActive(type);
+
+            if (isActive == _buffActive[i])
+            {
+                continue;
+            }
+
+            _buffActive[i] = isActive;
+
+            if (isActive)
+            {
+                OnBuffStarted?.Invoke(type);
+            }
+            else
+            {
+                OnBuffEnded?.Invoke(type);
+            }
+        }
     }
     #endregion
 
