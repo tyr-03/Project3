@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using System;
+using System.Threading;
 using UnityEngine;
 using UnityEngine.SceneManagement; 
 public enum ESceneName
@@ -19,12 +20,14 @@ public class CSceneManager : MonoBehaviour
     public static CSceneManager Instance { get; private set; }
       
     #region 내부 변수 
-    float _time;
-    private bool _isLoading = false;
+    private float _time;
+    private bool _isLoading = false; 
     #endregion
-    
+
     #region 이벤트
     public event Action IsSceneChanged;
+    public event Action IsSceneFadeOut;
+    public event Action IsSceneFadeIn;
     #endregion
 
     #region 프로퍼티
@@ -36,15 +39,17 @@ public class CSceneManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
+            IsSceneChanged?.Invoke();
+
             Destroy(gameObject);
             return;
         }
 
         Instance = this;
 
-        DontDestroyOnLoad(gameObject);
+        DontDestroyOnLoad(gameObject); 
     }
-
+     
     private void OnDestroy()
     {
         if(Instance != null && Instance == this)
@@ -58,9 +63,8 @@ public class CSceneManager : MonoBehaviour
     public void LoadScene(ESceneName name)
     { 
         if (!_isLoading)
-        { 
-            IsSceneChanged?.Invoke();
-
+        {
+            
             Loading(name).Forget(); 
         } 
     }
@@ -74,7 +78,9 @@ public class CSceneManager : MonoBehaviour
         _panel.gameObject.SetActive(true);
          
         _panel.blocksRaycasts = true;
-           
+         
+        IsSceneFadeOut?.Invoke();
+
         await FadeOut();
 
         Time.timeScale = 0;
@@ -94,6 +100,8 @@ public class CSceneManager : MonoBehaviour
         await async.ToUniTask();
 
         Time.timeScale = 1f;
+
+        IsSceneFadeIn?.Invoke();
 
         await FadeIn();
 

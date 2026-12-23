@@ -18,12 +18,14 @@ public class CSoundControllerUI : CSoundController
         base.Awake();
     }
      
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
         if (Instance != null && Instance == this)
         {
             Instance = null;
         }
+
+        base.OnDestroy();
     }
 
     /// <summary>
