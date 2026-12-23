@@ -1,11 +1,7 @@
 using Cysharp.Threading.Tasks;
-using System.Collections;
-using System.Collections.Generic;
 using System.Threading;
 using Unity.VisualScripting;
-using UnityEngine;
-using UnityEngine.SceneManagement;
-using static Unity.VisualScripting.Member;
+using UnityEngine; 
 
 /// <summary>
 /// 클립을 참조하여 사운드를 내보내는 역할을 한다
@@ -17,7 +13,8 @@ public class CSoundController : MonoBehaviour
 
     #region 내부 변수
     private CSoundManager _soundInstnace; 
-    private CSceneManager _sceneInstance;  
+    private CSceneManager _sceneInstance;
+    private CancellationTokenSource _token;
     #endregion
 
     public CSoundClipSO SoundClip => _soundClip;
@@ -42,23 +39,39 @@ public class CSoundController : MonoBehaviour
     protected virtual void OnEnable()
     { 
         BindMute();
-        BindFade();
-        SceneManager.sceneLoaded += FadeIn; 
-       
+        BindFade();  
     }
     protected virtual void OnDisable()
     { 
         UnBindMute();
-        UnBindFade();
-        SceneManager.sceneLoaded -= FadeIn;
+        UnBindFade(); 
+    }
+
+    protected virtual void OnDestroy()
+    {
+        TokenCancel();
     }
     #endregion
-    
+    /// <summary>
+    /// 토큰 취소
+    /// </summary>
+    private void TokenCancel()
+    {
+        if (_token != null)
+        {
+            _token.Cancel();
+            _token.Dispose();
+            _token = null;
+        }
+    }
+
+    // 뮤트 관련
     public void MuteVolume(bool mute)
     { 
         _source.mute = mute;
     }
-     
+
+    //바인드
     private void BindMute()
     {
         if (CSoundManager.Instance == null || _soundInstnace != null)
@@ -67,8 +80,7 @@ public class CSoundController : MonoBehaviour
         }
 
         _soundInstnace = CSoundManager.Instance;
-        CSoundManager.Instance.MuteAudio += MuteVolume;
-          
+        CSoundManager.Instance.MuteAudio += MuteVolume; 
     }
     
     private void UnBindMute()
@@ -78,34 +90,22 @@ public class CSoundController : MonoBehaviour
             return;
         }
          
-        CSoundManager.Instance.MuteAudio -= MuteVolume;
-
-        
+        CSoundManager.Instance.MuteAudio -= MuteVolume; 
     }
 
-    private void BindFade()
+    //페이드 관련
+    private void FadeOut()
     {
-        if (CSceneManager.Instance == null || _sceneInstance != null)
-        {
-            return;
-        }
-
-        _sceneInstance = CSceneManager.Instance;
-        
-        CSceneManager.Instance.IsSceneChanged += () => FadeOut().Forget(); 
+        UniFadeOut().Forget();
     }
-    private void UnBindFade()
+    private async UniTask UniFadeOut()
     {
-        if (CSceneManager.Instance == null)
-        {
-            return;
-        }
+        TokenCancel();
 
-        CSceneManager.Instance.IsSceneChanged -= () => FadeOut().Forget(); 
-    }
-     
-    private async UniTask FadeOut()
-    {  
+        _token = new CancellationTokenSource();
+
+        CancellationToken token = _token.Token;
+
         float minVol = 0f; 
 
         float time = CSceneManager.Instance.FadeInterval;
@@ -119,20 +119,25 @@ public class CSoundController : MonoBehaviour
             {
                 _source.volume = (time / interval);
             }
-             
-            await UniTask.Yield(this.destroyCancellationToken);
+            
+            await UniTask.Yield(token);
         }
 
         _source.volume = minVol;
     }
-  
-
-    private void FadeIn(Scene s, LoadSceneMode m)
+     
+    protected void FadeIn()
     {
-        FadeIn().Forget();
+        UniFadeIn().Forget();
     }
-    private async UniTask FadeIn()
-    { 
+     
+    private async UniTask UniFadeIn()
+    {
+        TokenCancel();
+
+        _token = new CancellationTokenSource();
+
+        CancellationToken token = _token.Token;
 
         float maxVol = 1f;
 
@@ -148,16 +153,35 @@ public class CSoundController : MonoBehaviour
             {
                 _source.volume = (time / interval);
             }
-                 
-            await UniTask.Yield(this.destroyCancellationToken);
+           
+            await UniTask.Yield(token);
         }
          
         _source.volume = maxVol;
          
     }
 
+    //바인드
+    private void BindFade()
+    {
+        if (CSceneManager.Instance == null || _sceneInstance != null)
+        {
+            return;
+        }
 
+        _sceneInstance = CSceneManager.Instance;
+        CSceneManager.Instance.IsSceneFadeOut += FadeOut;
+        CSceneManager.Instance.IsSceneFadeIn += FadeIn;
+    }
+    private void UnBindFade()
+    {
+        if (CSceneManager.Instance == null)
+        {
+            return;
+        }
 
-
-
+        CSceneManager.Instance.IsSceneFadeOut -= FadeOut;
+        CSceneManager.Instance.IsSceneFadeIn -= FadeIn;
+    }
+    
 }
