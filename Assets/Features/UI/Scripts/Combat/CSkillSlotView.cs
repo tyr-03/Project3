@@ -1,6 +1,6 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -22,12 +22,14 @@ public class CSkillSlotView : MonoBehaviour
     #region 상수
     private const string PassiveText = "상시";
     private const string EmptyNameText = "-";
-    private const float EmptyAlpha = 0.4f;   // 빈 칸의 투명도 (1 = 그대로, 0 = 안 보임)
+    private const string NameFormat = "{0} <size=14><color=#BAD0E0>Lv.{1}</color></size>";
+    private const string CooldownFormat = "{0:0.0}";   // TMP SetText 서식: 소수점 한 자리 (3.24 → "3.2")
     #endregion
 
     #region 인스펙터
     [SerializeField] private Button _button;
     [SerializeField] private CanvasGroup _canvasGroup;   // 빈 칸일 때 칸 전체(키 표시 포함)를 흐리게 한다
+    [SerializeField, Range(0f, 1f)] private float _emptyAlpha = 0.4f;   // 빈 칸의 투명도 (1 = 그대로, 0 = 안 보임)
     [SerializeField] private GameObject _filledRoot;     // 동료가 있을 때 보이는 것들
     [SerializeField] private GameObject _emptyRoot;      // 빈 슬롯일 때 보이는 것들
     [SerializeField] private Image _portrait;
@@ -37,6 +39,22 @@ public class CSkillSlotView : MonoBehaviour
 
     [Tooltip("자동 시전 중에 칸 테두리를 도는 연출 (AutoCastRing 프리팹)")]
     [SerializeField] private GameObject _autoCastRing;
+
+    [Header("장식 (없어도 됨)")]
+    [Tooltip("칸 아래 등급 색 줄")]
+    [SerializeField] private Image _gradeLine;
+    [Tooltip("등급 순서(C, R, SR, SSR)의 줄 색")]
+    [SerializeField] private Color[] _gradeColors;
+    [Tooltip("상시 효과 동료의 오른쪽 위 \"상시\" 표")]
+    [SerializeField] private GameObject _passiveTag;
+    [Tooltip("스킬을 쓸 수 있을 때 켜는 표시 (왼쪽 파란 줄)")]
+    [SerializeField] private GameObject _readyMark;
+    #endregion
+
+    #region 내부 변수
+    private bool _isPassive;
+    private bool _isEmpty = true;
+    private int _shownTenths = -1;   // 화면에 표시 중인 남은 시간(0.1초 단위). 바뀔 때만 글자를 다시 쓴다.
     #endregion
 
     #region 프로퍼티
@@ -71,10 +89,15 @@ public class CSkillSlotView : MonoBehaviour
         _emptyRoot.SetActive(info.IsEmpty);
 
         // 빈 칸은 흐리게, 누를 수 없게
-        float alpha = info.IsEmpty ? EmptyAlpha : 1.0f;
+        float alpha = info.IsEmpty ? _emptyAlpha : 1.0f;
         _canvasGroup.alpha = alpha;
         _button.interactable = !info.IsEmpty;
         _nameLabel.alpha = alpha;
+
+        _isEmpty = info.IsEmpty;
+        _isPassive = info.IsPassive;
+        _shownTenths = -1;
+        ApplyDecor(info);
 
         if (info.IsEmpty)
         {
@@ -85,15 +108,41 @@ public class CSkillSlotView : MonoBehaviour
         // 아이콘이 없는 동료는 흰 사각형 대신 빈칸
         _portrait.sprite = info.Companion.hudIcon != null ? info.Companion.hudIcon : info.Companion.icon;
         _portrait.enabled = _portrait.sprite != null;
-        // "00": 두 자리 (5 → "05")
-        _nameLabel.text = info.Companion.displayName + " Lv." + info.Level.ToString("00");
+        // 레벨은 작고 흐리게. "00": 두 자리 (5 → "05")
+        _nameLabel.text = string.Format(NameFormat, info.Companion.displayName, info.Level.ToString("00"));
 
-        // 상시 효과는 쿨타임 대신 "상시" 고정
+        // 상시 효과는 쿨타임 대신 "상시" 고정 (상시 표가 있으면 그 표로 보여 줌)
         if (info.IsPassive)
         {
             _cooldownFill.fillAmount = 0.0f;
-            _cooldownLabel.gameObject.SetActive(true);
+            _cooldownLabel.gameObject.SetActive(_passiveTag == null);
             _cooldownLabel.text = PassiveText;
+        }
+    }
+
+    // 등급 줄, 상시 표, 준비 표시
+    private void ApplyDecor(SkillSlotInfo info)
+    {
+        if (_gradeLine != null)
+        {
+            int grade = info.IsEmpty ? -1 : (int)info.Companion.grade;
+            bool hasColor = _gradeColors != null && grade >= 0 && grade < _gradeColors.Length;
+            _gradeLine.enabled = hasColor;
+
+            if (hasColor)
+            {
+                _gradeLine.color = _gradeColors[grade];
+            }
+        }
+
+        if (_passiveTag != null)
+        {
+            _passiveTag.SetActive(!info.IsEmpty && info.IsPassive);
+        }
+
+        if (_readyMark != null)
+        {
+            _readyMark.SetActive(!info.IsEmpty && !info.IsPassive);
         }
     }
 
@@ -121,10 +170,24 @@ public class CSkillSlotView : MonoBehaviour
         bool isCooling = remain > 0.0f;
         _cooldownLabel.gameObject.SetActive(isCooling);
 
-        if (isCooling)
+        if (_readyMark != null)
         {
-            // "0.0": 소수점 한 자리 (3.24 → "3.2")
-            _cooldownLabel.text = remain.ToString("0.0");
+            _readyMark.SetActive(!_isEmpty && !_isPassive && !isCooling);
+        }
+
+        if (!isCooling)
+        {
+            _shownTenths = -1;
+            return;
+        }
+
+        // 0.1초 단위가 바뀔 때만 다시 쓴다. SetText(서식, 숫자)는 문자열을 새로 만들지 않는다.
+        int tenths = Mathf.RoundToInt(remain * 10.0f);
+
+        if (tenths != _shownTenths)
+        {
+            _shownTenths = tenths;
+            _cooldownLabel.SetText(CooldownFormat, tenths * 0.1f);
         }
     }
 }

@@ -45,6 +45,7 @@ public class CUpgradeEntry
     public GameObject previewModel;   // 왼쪽에 3D로 띄울 모델 (있으면 그림 대신 모델, 없으면 portrait)
     public string badge;        // 카드 오른쪽 위 작은 표시 (편성 1, 장착 등). 없으면 빈 문자열
     public bool isMarked;       // 카드에 "편성 중·장착 중" 테두리를 켤지 (편성 파트가 정함, 기본 false)
+    public bool isBlocked;      // 동료에게 넣을 수 없는 카드 (알파가 든 총기). 표시와 테두리를 금색으로
     #endregion
 
     #region 필드 - 강화 상태

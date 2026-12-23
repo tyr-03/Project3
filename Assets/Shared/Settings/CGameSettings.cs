@@ -10,6 +10,8 @@ PlayerPrefs.SetXxx()는 값을 메모리에 "기록"만 하고, 실제 디스크
 (static 클래스라 오브젝트 없이 CGameSettings.SetMasterVolume(0.5f)처럼 바로 부른다)
 
 - 저장된 값이 없으면 프로젝트 기본 설정을 그대로 사용한다.
+- 전체 음량은 AudioListener, 배경음·효과음은 CSoundManager의 믹서에 적용한다. 믹서의 Master는 쓰지 않는다.
+  (둘 다 줄이면 전체 음량이 두 번 적용된다)
 */
 #endregion
 /// <summary>
@@ -22,6 +24,8 @@ public static class CGameSettings
 {
     #region 상수
     public const int UnlimitedFrameRate = -1;   // -1 : 무제한 프레임
+
+    private const float MinVolume = 0.0001f;    // 믹서 최솟값 -80dB에 해당하는 음량
 
     // 설정 창에서 고를 수 있는 최대 프레임
     public static readonly int[] FrameRates = { 30, 60, 120, 144, 240, UnlimitedFrameRate };
@@ -51,8 +55,6 @@ public static class CGameSettings
     // 매번 PlayerPrefs에서 읽고, 저장값이 없으면 기본값
     // 전체 볼륨 (0 ~ 1)
     public static float MasterVolume => PlayerPrefs.GetFloat(MasterVolumeKey, 1.0f);
-
-    // TODO: 오디오 시스템이 생기면 BGM/SFX 볼륨을 적용한다. 지금은 값만 기록한다.
 
     // 배경음 볼륨 (0 ~ 1)
     public static float BgmVolume => PlayerPrefs.GetFloat(BgmVolumeKey, 0.5f);
@@ -122,16 +124,41 @@ public static class CGameSettings
         AudioListener.volume = MasterVolume;
     }
 
-    /// <summary>배경음 볼륨 기록 (오디오 시스템이 없어 기록만)</summary>
+    /// <summary>배경음 볼륨을 기록하고 바로 적용한다.</summary>
     public static void SetBgmVolume(float volume)
     {
         PlayerPrefs.SetFloat(BgmVolumeKey, Mathf.Clamp01(volume));
+        ApplyMixerVolumes();
     }
 
-    /// <summary>효과음 볼륨 기록 (오디오 시스템이 없어 기록만)</summary>
+    /// <summary>효과음 볼륨을 기록하고 바로 적용한다. (UI 소리 포함)</summary>
     public static void SetSfxVolume(float volume)
     {
         PlayerPrefs.SetFloat(SfxVolumeKey, Mathf.Clamp01(volume));
+        ApplyMixerVolumes();
+    }
+
+    /// <summary>
+    /// 기록된 배경음·효과음 볼륨을 사운드 매니저에 적용한다. 매니저가 없으면 넘어간다.
+    /// </summary>
+    public static void ApplyMixerVolumes()
+    {
+        CSoundManager soundManager = CSoundManager.Instance;
+
+        if (soundManager == null)
+        {
+            return;
+        }
+
+        soundManager.SetVolume(ESoundName.BGM, ToDecibel(BgmVolume));
+        soundManager.SetVolume(ESoundName.Effect, ToDecibel(SfxVolume));
+        soundManager.SetVolume(ESoundName.UI, ToDecibel(SfxVolume));
+    }
+
+    // 0 ~ 1 음량을 믹서 단위(dB)로 변환 (1 → 0dB, 0.5 → 약 -6dB, 0 → -80dB)
+    private static float ToDecibel(float volume)
+    {
+        return Mathf.Log10(Mathf.Max(volume, MinVolume)) * 20.0f;
     }
 
     /// <summary>전체 화면 여부를 기록하고 화면에 바로 적용한다.</summary>

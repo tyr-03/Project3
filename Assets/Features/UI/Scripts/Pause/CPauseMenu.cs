@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -18,6 +18,8 @@ using UnityEngine.UI;
 - 열려 있는 동안 전투 키를 막는다. (CCombatInputHandler.AddInputBlock)
 - 캠프 복귀는 일시정지를 풀고, 전투 이탈을 알린 뒤(이번 전투에서 번 재화 정산) CSceneManager로 Camp 씬을 불러온다.
   CSceneManager가 없으면 복귀 버튼이 막힌다.
+- 캠프 확인 창의 획득 재화는 전투 흐름 채널이 알려 준 값을 기억해 두었다가 창을 열 때 넘긴다.
+  물질은 적을 잡을 때마다, 코어는 클리어했을 때만 들어온다. 새 전투가 시작되면 둘 다 0으로 돌아간다.
 */
 #endregion
 /// <summary>
@@ -62,14 +64,15 @@ public class CPauseMenu : CUIWindow
     [SerializeField] private Button _openCampConfirmButton;
 
     [Header("전투 흐름")]
-    [Tooltip("캠프 복귀 때 전투 이탈을 알리는 이벤트 채널 (EventChannel_StageFlow)")]
+    [Tooltip("캠프 복귀 때 전투 이탈을 알리고, 이번 전투의 획득 재화를 받는 이벤트 채널 (EventChannel_StageFlow)")]
     [SerializeField] private CStageFlowEventChannelSO _flowEvents;
     #endregion
 
     #region 내부 변수
     private EPauseView _view = EPauseView.Closed;   // 지금 보여 주는 화면
     private bool _isPaused;                          // 일시정지 중인지
-    private bool _isStarted;                         // Start가 한 번 불렸는지 (입력 구독 시점 판단용)
+    private int _earnedMatter;                       // 이번 전투에서 획득한 복제 물질
+    private int _earnedCore;                         // 이번 전투에서 획득한 복제 코어
     #endregion
 
     #region 프로퍼티
@@ -112,47 +115,38 @@ public class CPauseMenu : CUIWindow
         // 자식 버튼·패널이라 처음 한 번만 등록
         if (_pauseOpenButton != null)
         {
-            _pauseOpenButton.onClick.AddListener(TogglePause);
+            _pauseOpenButton.onClick.AddListener(OnClickPause);
         }
 
-        _pauseCloseButton.onClick.AddListener(ClosePause);
-        _resumeButton.onClick.AddListener(ClosePause);
-        _openGameSettingsButton.onClick.AddListener(OnOpenGameSettingsClicked);
-        _openCombatSettingsButton.onClick.AddListener(OnOpenCombatSettingsClicked);
-        _openCampConfirmButton.onClick.AddListener(OnOpenCampConfirmClicked);
+        _pauseCloseButton.onClick.AddListener(OnClickClose);
+        _resumeButton.onClick.AddListener(OnClickClose);
+        _openGameSettingsButton.onClick.AddListener(OnClickOpenGameSettings);
+        _openCombatSettingsButton.onClick.AddListener(OnClickOpenCombatSettings);
+        _openCampConfirmButton.onClick.AddListener(OnClickOpenCampConfirm);
 
         // 패널 요청을 어떤 화면 전환으로 처리할지 정함
-        _settingsMenu.OnBackRequested += ShowMenu;
-        _settingsMenu.OnCloseRequested += ClosePause;
-        _combatSettingsPanel.OnBackRequested += ShowMenu;
-        _combatSettingsPanel.OnCloseRequested += ClosePause;
-        _campConfirmPanel.OnCancelRequested += ShowMenu;
-        _campConfirmPanel.OnContinueRequested += ClosePause;
-        _campConfirmPanel.OnReturnRequested += OnCampReturn;
+        _settingsMenu.OnBackRequested += HandleBackRequested;
+        _settingsMenu.OnCloseRequested += HandleCloseRequested;
+        _combatSettingsPanel.OnBackRequested += HandleBackRequested;
+        _combatSettingsPanel.OnCloseRequested += HandleCloseRequested;
+        _campConfirmPanel.OnCancelRequested += HandleBackRequested;
+        _campConfirmPanel.OnContinueRequested += HandleCloseRequested;
+        _campConfirmPanel.OnReturnRequested += HandleCampReturnRequested;
         #endregion
-    }
-
-    private void Start()
-    {
-        // 처음 켜질 때는 OnEnable이 Start보다 먼저라 구독을 건너뛰므로 여기서 구독
-        _isStarted = true;
-        SubscribeInput();
     }
 
     private void OnEnable()
     {
-        // 입력 핸들러의 Awake 전일 수 있어 Start 이후에만 구독
-        if (_isStarted)
-        {
-            SubscribeInput();
-        }
-
+        // 입력 처리기는 실행 순서가 앞서 있어 OnEnable에서 바로 구독할 수 있다
+        SubscribeInput();
+        SubscribeFlowEvents();
         ShowView(EPauseView.Closed);
     }
 
     private void OnDisable()
     {
         UnsubscribeInput();
+        UnsubscribeFlowEvents();
 
         // 일시정지 중에 꺼지면 일시정지 해제
         ClosePause();
@@ -181,6 +175,18 @@ public class CPauseMenu : CUIWindow
         ShowView(EPauseView.Menu);
     }
 
+    // 버튼을 눌렀을 때
+    private void OnClickClose()
+    {
+        ClosePause();
+    }
+
+    // OnCloseRequested 이벤트를 받았을 때
+    private void HandleCloseRequested()
+    {
+        ClosePause();
+    }
+
     /// <summary>
     /// 모든 패널을 닫고 일시정지를 푼다. 일시정지 중이 아니면 아무것도 하지 않는다.
     /// </summary>
@@ -200,6 +206,18 @@ public class CPauseMenu : CUIWindow
         }
 
         SetPaused(false);
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickPause()
+    {
+        TogglePause();
+    }
+
+    // OnPause 이벤트를 받았을 때
+    private void HandlePause()
+    {
+        TogglePause();
     }
 
     /// <summary>
@@ -228,8 +246,8 @@ public class CPauseMenu : CUIWindow
         }
 
         // Start와 OnEnable 양쪽에서 불릴 수 있어 -= 후 +=
-        input.OnPause -= TogglePause;
-        input.OnPause += TogglePause;
+        input.OnPause -= HandlePause;
+        input.OnPause += HandlePause;
     }
 
     private void UnsubscribeInput()
@@ -241,7 +259,51 @@ public class CPauseMenu : CUIWindow
             return;
         }
 
-        input.OnPause -= TogglePause;
+        input.OnPause -= HandlePause;
+    }
+
+    private void SubscribeFlowEvents()
+    {
+        // 참조가 없으면 Awake에서 이미 오류를 알림
+        if (_flowEvents == null)
+        {
+            return;
+        }
+
+        _flowEvents.OnStageStarted += HandleStageStarted;
+        _flowEvents.OnSessionGoldChanged += HandleSessionGoldChanged;
+        _flowEvents.OnStageResult += HandleStageResult;
+    }
+
+    private void UnsubscribeFlowEvents()
+    {
+        if (_flowEvents == null)
+        {
+            return;
+        }
+
+        _flowEvents.OnStageStarted -= HandleStageStarted;
+        _flowEvents.OnSessionGoldChanged -= HandleSessionGoldChanged;
+        _flowEvents.OnStageResult -= HandleStageResult;
+    }
+
+    // 새 전투가 시작되면 획득 재화를 비움
+    private void HandleStageStarted(CStageDataSO stage, bool hasNextStage)
+    {
+        _earnedMatter = 0;
+        _earnedCore = 0;
+    }
+
+    private void HandleSessionGoldChanged(int gold)
+    {
+        _earnedMatter = gold;
+    }
+
+    // 코어는 클리어했을 때만 0보다 큰 값이 들어온다
+    private void HandleStageResult(StageResultData result)
+    {
+        _earnedMatter = result.EarnedGold;
+        _earnedCore = result.ClearCoreReward;
     }
 
     /// <summary>
@@ -259,6 +321,7 @@ public class CPauseMenu : CUIWindow
             case EPauseView.Menu:
                 ClosePause();
                 break;
+
             // 설정 화면은 CSettingsMenu가 위에서 먼저 뒤로가기를 받으므로 여기 오는 일은 거의 없음
             case EPauseView.Settings:
             case EPauseView.CombatSettings:
@@ -271,19 +334,25 @@ public class CPauseMenu : CUIWindow
     }
 
     // 버튼·패널 이벤트 등록용 (매개변수 없는 함수가 필요해 ShowView를 감쌈)
-    private void OnOpenGameSettingsClicked()
+    private void OnClickOpenGameSettings()
     {
         ShowView(EPauseView.Settings);
     }
 
-    private void OnOpenCombatSettingsClicked()
+    private void OnClickOpenCombatSettings()
     {
         ShowView(EPauseView.CombatSettings);
     }
 
-    private void OnOpenCampConfirmClicked()
+    private void OnClickOpenCampConfirm()
     {
         ShowView(EPauseView.CampConfirm);
+    }
+
+    // OnBackRequested 이벤트를 받았을 때
+    private void HandleBackRequested()
+    {
+        ShowMenu();
     }
 
     private void ShowMenu()
@@ -294,7 +363,7 @@ public class CPauseMenu : CUIWindow
     /// <summary>
     /// 메뉴를 닫고 캠프 씬으로 돌아간다.
     /// </summary>
-    private void OnCampReturn()
+    private void HandleCampReturnRequested()
     {
         // 멈춘 시간을 먼저 되돌려야 씬 전환 페이드가 진행된다
         ClosePause();
@@ -308,6 +377,8 @@ public class CPauseMenu : CUIWindow
         // 전투를 멈추고 이번 전투에서 번 재화를 정산하게 한다
         _flowEvents.RaiseRetreatToCampRequested();
 
+        // 씬 전환 페이드가 배속 영향 없이 진행되도록 보통 속도로 되돌린다 (저장된 배속 설정은 그대로)
+        CCombatTimeScale.Clear();
         CSceneManager.Instance.LoadScene(ESceneName.Camp);
     }
 
@@ -342,12 +413,14 @@ public class CPauseMenu : CUIWindow
             case EPauseView.Settings:
                 _settingsMenu.Open();
                 break;
+
             case EPauseView.CombatSettings:
                 _combatSettingsPanel.gameObject.SetActive(true);
                 break;
+
             case EPauseView.CampConfirm:
                 // 씬 전환 매니저가 있으면 캠프 복귀 가능
-                _campConfirmPanel.Open(CSceneManager.Instance != null);
+                _campConfirmPanel.Open(CSceneManager.Instance != null, _earnedMatter, _earnedCore);
                 break;
         }
     }

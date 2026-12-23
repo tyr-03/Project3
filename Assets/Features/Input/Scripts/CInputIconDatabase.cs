@@ -83,10 +83,13 @@ public class CInputIconDatabase : ScriptableObject
         {
             case EInputDeviceType.Xbox:
                 return _xbox;
+
             case EInputDeviceType.PlayStation:
                 return _playStation;
+
             case EInputDeviceType.Switch:
                 return _switch;
+
             default:
                 return _generic;
         }

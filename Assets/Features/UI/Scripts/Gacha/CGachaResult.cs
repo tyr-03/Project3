@@ -8,6 +8,8 @@ using UnityEngine;
 public class CGachaResult
 {
     public Sprite portrait;     // 카드 그림 (동료·총기 모두 목록 카드와 같은 그림)
+    public Sprite illust;       // 1회 결과의 큰 그림 (없으면 portrait)
+    public bool isGun;          // 총기 결과면 true (1회 결과 배경을 밝게)
     public string displayName;
     public Grade grade;
     public bool isNew;          // 처음 얻었으면 true, 중복이면 false

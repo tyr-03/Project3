@@ -19,7 +19,10 @@ using UnityEngine;
 public class CStageClearPanel : CCombatResultPanel
 {
     #region 상수
-    private const string VictoryMessage = "승리했습니다!\n다음 스테이지로 이동하시겠습니까?";
+    private const string VictoryTitle = "승리";
+    private const string VictoryMessage = "다음 스테이지로 이동하시겠습니까?";
+    private const string AutoMoveText = "다음 스테이지로 자동 이동";
+    private const string ManualText = "현재 스테이지를 반복하거나 다음 스테이지로 이동할 수 있습니다.";
     private const string NextText = "다음 스테이지";
     private const string RepeatText = "현재 스테이지 반복";
     #endregion
@@ -35,6 +38,7 @@ public class CStageClearPanel : CCombatResultPanel
     /// <param name="delaySeconds">카운트다운 초 (전투 설정의 대기 시간)</param>
     public void ShowVictory(int delaySeconds)
     {
+        Dialog.SetStyle(VictoryTitle, EConfirmTone.Info).SetInfoRow(AutoMoveText, ManualText);
         OpenDialog(VictoryMessage, NextText, RepeatText, OnNextConfirmed, OnRepeatSelected, delaySeconds, true);
     }
 

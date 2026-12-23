@@ -10,6 +10,7 @@ public class CStatRow
     public string label;
     public string left;
     public string right;
+    public int trend;       // 두 대상 비교: 오른쪽이 크면 1, 작으면 -1, 같거나 비교하지 않으면 0
     #endregion
 
     #region 프로퍼티
@@ -22,5 +23,26 @@ public class CStatRow
         this.label = label;
         this.left = left;
         this.right = right;
+    }
+
+    /// <summary>
+    /// 두 대상을 비교하는 줄. 화면 글자가 같으면(반올림) 같은 것으로 본다.
+    /// </summary>
+    /// <param name="difference">오른쪽 값 - 왼쪽 값 (글자로 바꾸기 전 숫자)</param>
+    public CStatRow(string label, string left, string right, float difference) : this(label, left, right)
+    {
+        if (left == right)
+        {
+            return;
+        }
+
+        if (difference > 0f)
+        {
+            trend = 1;
+        }
+        else if (difference < 0f)
+        {
+            trend = -1;
+        }
     }
 }

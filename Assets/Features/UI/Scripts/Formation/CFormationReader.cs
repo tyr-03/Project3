@@ -12,7 +12,7 @@ using UnityEngine;
 */
 #endregion
 /// <summary>
-/// 편성 파트 코드(CFormationPart, CFormationBulkEdit, CTargetPriorityPopup)가 같이 쓰는 팀원 데이터 읽기 함수와 결과 문구
+/// 강화·편성 화면 코드가 같이 쓰는 팀원 데이터 읽기 함수와 결과 문구
 /// 사용 방법
 ///  - 붙이지 않는다. CFormationReader.GetSlotCompanion(0)처럼 바로 부른다.
 /// </summary>
@@ -20,11 +20,15 @@ public static class CFormationReader
 {
     #region 상수
     public const string NoneText = "없음";
-    private const string DefaultGunText = "기본 총기";
+    public const string DefaultGunText = "기본 총기";
     public const string NotReadyText = "편성 정보를 불러오지 못했습니다.";
-    private const string LockedText = "지금은 편성을 바꿀 수 없습니다.";
+    // 편성 화면이 안내 줄 색(금색 = 막힘)을 고를 때 비교하므로 public
+    public const string LockedText = "지금은 편성을 바꿀 수 없습니다.";
     private const string NotOwnedText = "보유하지 않은 대상입니다.";
-    private const string PlayerGunText = "알파가 장착 중인 총기입니다.";
+    public const string PlayerGunText = "알파가 장착 중인 총기입니다.";
+    // 카드 표시: 편성된 동료 / 편성하지 않은 동료가 든 총기
+    private const string PartyBadgeFormat = "편성 {0}";
+    public const string OtherCompanionBadge = "동료 장착";
     #endregion
 
     #region 슬롯 · 동료 · 총기
@@ -79,6 +83,28 @@ public static class CFormationReader
         CEquipmentManager equipment = CEquipmentManager.Instance;
         string owner = equipment != null ? equipment.GetCompanionUsingGun(gunId) : null;
         return !string.IsNullOrEmpty(owner) && FindPartySlot(owner) >= 0;
+    }
+
+    /// <summary>
+    /// 동료의 카드 표시 "편성 n" (슬롯 번호는 1부터). 편성되지 않았으면 빈 문자열
+    /// </summary>
+    public static string GetPartyBadge(string companionId)
+    {
+        int slot = FindPartySlot(companionId);
+        return slot >= 0 ? string.Format(PartyBadgeFormat, slot + 1) : string.Empty;
+    }
+
+    /// <summary>
+    /// 동료가 든 총기의 카드 표시. 편성된 동료면 "편성 n", 아니면 "동료 장착", 든 동료가 없으면 빈 문자열
+    /// </summary>
+    public static string GetGunOwnerBadge(string ownerId)
+    {
+        if (string.IsNullOrEmpty(ownerId))
+        {
+            return string.Empty;
+        }
+
+        return FindPartySlot(ownerId) >= 0 ? GetPartyBadge(ownerId) : OtherCompanionBadge;
     }
 
     /// <summary>

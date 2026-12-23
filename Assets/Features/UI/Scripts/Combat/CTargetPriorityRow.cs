@@ -1,7 +1,7 @@
 using System;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// 대상 우선순위 창의 한 줄. "얼굴 이름  ‹ 값 ›" 형태로, 좌우 버튼으로 값을 바꾼다.
@@ -11,8 +11,11 @@ using UnityEngine.UI;
 public class CTargetPriorityRow : MonoBehaviour
 {
     #region 상수
-    // ETargetPriority 순서(Close, Far, Strong, Weak)와 같아야 함 ((int)enum을 번호로 사용)
-    private static readonly string[] PriorityTexts = { "가까운 적", "먼 적", "강한 적", "약한 적" };
+    private const int PriorityCount = 4;    // ETargetPriority 개수 (Close, Far, Strong, Weak)
+    private const string CloseText = "가까운 적";
+    private const string FarText = "먼 적";
+    private const string StrongText = "강한 적";
+    private const string WeakText = "약한 적";
     #endregion
 
     #region 인스펙터
@@ -22,6 +25,8 @@ public class CTargetPriorityRow : MonoBehaviour
     [SerializeField] private Button _prevButton;
     [SerializeField] private Button _nextButton;
     [SerializeField] private CanvasGroup _canvasGroup;   // 비활성일 때 흐리게
+    [Tooltip("좌우 버튼이 선택되면 줄 전체를 강조 (밝은 줄 + 왼쪽 막대 + 하늘색 값). 없어도 된다")]
+    [SerializeField] private CUIRowStateView _rowView;
     #endregion
 
     #region 내부 변수
@@ -51,8 +56,14 @@ public class CTargetPriorityRow : MonoBehaviour
         #endregion
 
         // 자식 버튼이라 한 번만 등록
-        _prevButton.onClick.AddListener(OnPrevClicked);
-        _nextButton.onClick.AddListener(OnNextClicked);
+        _prevButton.onClick.AddListener(OnClickPrev);
+        _nextButton.onClick.AddListener(OnClickNext);
+
+        // 선택은 줄이 아니라 좌우 버튼이 받으므로, 둘 중 하나가 선택돼 있으면 줄을 강조
+        if (_rowView != null)
+        {
+            _rowView.SetSelectTargets(new GameObject[] { _prevButton.gameObject, _nextButton.gameObject });
+        }
     }
     #endregion
 
@@ -61,7 +72,23 @@ public class CTargetPriorityRow : MonoBehaviour
     /// </summary>
     public static string GetText(ETargetPriority value)
     {
-        return PriorityTexts[(int)value];
+        switch (value)
+        {
+            case ETargetPriority.Close:
+                return CloseText;
+
+            case ETargetPriority.Far:
+                return FarText;
+
+            case ETargetPriority.Strong:
+                return StrongText;
+
+            case ETargetPriority.Weak:
+                return WeakText;
+
+            default:
+                return value.ToString();
+        }
     }
 
     /// <summary>
@@ -88,7 +115,7 @@ public class CTargetPriorityRow : MonoBehaviour
     public void SetValue(ETargetPriority value)
     {
         _value = value;
-        _valueLabel.text = PriorityTexts[(int)value];
+        _valueLabel.text = GetText(value);
     }
 
     /// <summary>
@@ -101,12 +128,12 @@ public class CTargetPriorityRow : MonoBehaviour
         _canvasGroup.alpha = isInteractable ? 1.0f : 0.4f;
     }
 
-    private void OnPrevClicked()
+    private void OnClickPrev()
     {
         ChangeValue(-1);
     }
 
-    private void OnNextClicked()
+    private void OnClickNext()
     {
         ChangeValue(1);
     }
@@ -116,7 +143,7 @@ public class CTargetPriorityRow : MonoBehaviour
     /// </summary>
     private void ChangeValue(int direction)
     {
-        int count = PriorityTexts.Length;
+        int count = PriorityCount;
         int next = ((int)_value + direction + count) % count;
 
         SetValue((ETargetPriority)next);

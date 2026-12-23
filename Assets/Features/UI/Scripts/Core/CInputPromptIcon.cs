@@ -1,7 +1,7 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
@@ -36,6 +36,15 @@ public class CInputPromptIcon : MonoBehaviour
     [SerializeField] private TMP_Text _fallbackLabel;   // 표에 없는 키일 때 키 이름을 쓸 글자
     [Tooltip("키보드 단축키를 글자로 표시할 때 사용할 배경. 비어 있으면 기존 아이콘 사용")]
     [SerializeField] private Sprite _textKeyBackground;
+    [Tooltip("글자 키의 배경 색 / 글자 색")]
+    [SerializeField] private Color _textKeyColor = new Color32(12, 29, 44, 255);
+    [SerializeField] private Color _textKeyLabelColor = Color.white;
+    [Tooltip("글자 키의 좌우 여백(합계)과 폭 범위")]
+    [SerializeField] private float _textKeyPadding = 14f;
+    [SerializeField] private float _textKeyMinWidth = 30f;
+    [SerializeField] private float _textKeyMaxWidth = 80f;
+    [Tooltip("표에 없는 키를 빈 키 그림 위에 쓸 때 글자 색")]
+    [SerializeField] private Color _iconLabelColor = Color.black;
     [SerializeField] private bool _fitWidthToIcon = true; // 아이콘 비율에 맞춰 폭을 바꿀지 (Space처럼 긴 키 대비)
 
     [Header("보여 줄 입력 (코드에서 정할 때는 비워 둔다)")]
@@ -67,8 +76,8 @@ public class CInputPromptIcon : MonoBehaviour
     private void OnEnable()
     {
         // 장치나 키 설정이 바뀌면 다시 그림
-        CInputDeviceWatcher.OnDeviceChanged += Refresh;
-        CKeyBindingSettings.OnBindingsChanged += Refresh;
+        CInputDeviceWatcher.OnDeviceChanged += HandleInputChanged;
+        CKeyBindingSettings.OnBindingsChanged += HandleInputChanged;
 
         // 꺼져 있는 동안 바뀌었을 수 있어 켜질 때 한 번 그림
         Refresh();
@@ -76,8 +85,8 @@ public class CInputPromptIcon : MonoBehaviour
 
     private void OnDisable()
     {
-        CInputDeviceWatcher.OnDeviceChanged -= Refresh;
-        CKeyBindingSettings.OnBindingsChanged -= Refresh;
+        CInputDeviceWatcher.OnDeviceChanged -= HandleInputChanged;
+        CKeyBindingSettings.OnBindingsChanged -= HandleInputChanged;
     }
     #endregion
 
@@ -115,6 +124,12 @@ public class CInputPromptIcon : MonoBehaviour
     public void SetGroup(string group)
     {
         _fixedGroup = group;
+        Refresh();
+    }
+
+    // OnDeviceChanged 이벤트를 받았을 때
+    private void HandleInputChanged()
+    {
         Refresh();
     }
 
@@ -216,17 +231,17 @@ public class CInputPromptIcon : MonoBehaviour
             if (deviceLayout == "Keyboard")
             {
                 _image.type = Image.Type.Sliced;
-                _image.color = new Color32(12, 29, 44, 255);
-                _fallbackLabel.color = Color.white;
+                _image.color = _textKeyColor;
+                _fallbackLabel.color = _textKeyLabelColor;
                 ShowText(_textKeyBackground, displayText.ToUpperInvariant());
-                float width = Mathf.Clamp(_fallbackLabel.GetPreferredValues(_fallbackLabel.text).x + 14f, 30f, 80f);
+                float width = Mathf.Clamp(_fallbackLabel.GetPreferredValues(_fallbackLabel.text).x + _textKeyPadding, _textKeyMinWidth, _textKeyMaxWidth);
                 ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
                 return;
             }
 
             _image.type = Image.Type.Simple;
             _image.color = Color.white;
-            _fallbackLabel.color = Color.black;
+            _fallbackLabel.color = _iconLabelColor;
         }
 
         Sprite icon = _iconDatabase.FindIcon(deviceLayout, controlPath);

@@ -1,9 +1,9 @@
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using Cysharp.Threading.Tasks;
 
 #region 상세 설명
 /*
@@ -51,7 +51,7 @@ public class CSideMenu : CUIWindow
     #region 내부 변수
     private bool _isExpanded;
     private bool _isAnimating;
-    private bool _isStarted;            // Start가 불렸는지 (입력 구독 시점 판단용)
+    private bool _isStarted;            // Start가 불렸는지 (켜질 때 모양 맞추기용)
     private GameObject _lastSelectedRow; // 마지막으로 골랐던 줄 (키로 펼칠 때 여기로 돌아감)
     private CancellationTokenSource _foldCts;
     #endregion
@@ -77,7 +77,7 @@ public class CSideMenu : CUIWindow
         }
         #endregion
 
-        _toggleButton.onClick.AddListener(Toggle);
+        _toggleButton.onClick.AddListener(OnClickToggle);
     }
 
     private void Start()
@@ -86,17 +86,19 @@ public class CSideMenu : CUIWindow
         _isExpanded = _startExpanded;
         ApplyState();
         SetFoldAmount(_isExpanded ? 1.0f : 0.0f, GetItemsHeight());
+        // 처음 상태도 알림 (접기 버튼 모습 등이 따라오도록)
+        OnExpandedChanged?.Invoke(_isExpanded);
 
-        // 처음 켜질 때는 OnEnable이 Start보다 먼저라(입력 핸들러 Awake 전일 수 있음) 여기서 구독
         _isStarted = true;
-        SubscribeInput();
     }
 
     private void OnEnable()
     {
+        // 입력 처리기는 실행 순서가 앞서 있어 OnEnable에서 바로 구독할 수 있다
+        SubscribeInput();
+
         if (_isStarted)
         {
-            SubscribeInput();
             ApplyState();
         }
     }
@@ -144,6 +146,12 @@ public class CSideMenu : CUIWindow
 
         SetExpanded(false);
         return true;
+    }
+
+    // 버튼을 눌렀을 때
+    private void OnClickToggle()
+    {
+        Toggle();
     }
 
     /// <summary>
@@ -196,7 +204,7 @@ public class CSideMenu : CUIWindow
         {
             while (time < _foldTime)
             {
-                // 나중에 Time.timeScale을 바꿔도(배속·멈춤) UI는 같은 속도로 움직이도록 unscaledDeltaTime
+                // Time.timeScale이 바뀌어도(배속·멈춤) UI는 같은 속도로 움직이도록 unscaledDeltaTime
                 time += Time.unscaledDeltaTime;
                 SetFoldAmount(Mathf.Lerp(from, target, time / _foldTime), GetItemsHeight());
                 await UniTask.Yield(PlayerLoopTiming.Update, token);
@@ -267,7 +275,7 @@ public class CSideMenu : CUIWindow
     /// <summary>
     /// 메뉴 입력(Menu/Pause). 다른 창이 위에 떠 있으면 무시하고, 아니면 접고 편다.
     /// </summary>
-    private void OnMenuKey()
+    private void HandlePause()
     {
         // 열린 창이 있는데 맨 위가 이 목록이 아니면(강화 화면, 캠프 메뉴 등) 무시
         if (CBackKeyStack.Count > 0 && !CBackKeyStack.IsTop(this))
@@ -335,8 +343,8 @@ public class CSideMenu : CUIWindow
         }
 
         // Start와 OnEnable 양쪽에서 불릴 수 있어 -= 후 +=
-        input.OnPause -= OnMenuKey;
-        input.OnPause += OnMenuKey;
+        input.OnPause -= HandlePause;
+        input.OnPause += HandlePause;
     }
 
     private void UnsubscribeInput()
@@ -348,7 +356,7 @@ public class CSideMenu : CUIWindow
             return;
         }
 
-        input.OnPause -= OnMenuKey;
+        input.OnPause -= HandlePause;
     }
 
     // 진행 중인 흐름이 있으면 끊고 토큰 정리

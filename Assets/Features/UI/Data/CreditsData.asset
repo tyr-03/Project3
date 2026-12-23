@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6336fad6644de214b95240e0f650836e, type: 3}
+  m_Name: CreditsData
+  m_EditorClassIdentifier: 
+  sections:
+  - title: "\uC81C\uC791\uC9C4"
+    rows:
+    - role: "\uC81C\uC791"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uCD1D\uAD04 \uB514\uB809\uD130"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uD504\uB85C\uB4C0\uC11C"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uD504\uB85C\uC81D\uD2B8 \uAD00\uB9AC"
+      name: "\uD64D\uAE38\uB3D9"
+  - title: "\uAC8C\uC784 \uAE30\uD68D"
+    rows:
+    - role: "\uAC8C\uC784 \uB514\uC790\uC778"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uC804\uD22C \uC2DC\uC2A4\uD15C"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uB808\uBCA8 \uB514\uC790\uC778"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uC2DC\uB098\uB9AC\uC624"
+      name: "\uD64D\uAE38\uB3D9"
+  - title: "\uD504\uB85C\uADF8\uB798\uBC0D"
+    rows:
+    - role: "\uD074\uB77C\uC774\uC5B8\uD2B8"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uC804\uD22C \uB85C\uC9C1"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "UI \xB7 \uC785\uB825"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uADF8\uB798\uD53D\uC2A4"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uAC1C\uBC1C \uB3C4\uAD6C"
+      name: "\uD64D\uAE38\uB3D9"
+  - title: "\uC544\uD2B8"
+    rows:
+    - role: "\uC544\uD2B8 \uB514\uB809\uD130"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uCE90\uB9AD\uD130 \uC6D0\uD654"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uBC30\uACBD \uC6D0\uD654"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "3D \uBAA8\uB378\uB9C1"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uC560\uB2C8\uBA54\uC774\uC158"
+      name: "\uD64D\uAE38\uB3D9"
+  - title: "\uC0AC\uC6B4\uB4DC"
+    rows:
+    - role: "\uC74C\uC545"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uD6A8\uACFC\uC74C"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uC624\uB514\uC624 \uD3B8\uC9D1"
+      name: "\uD64D\uAE38\uB3D9"
+  - title: "\uD488\uC9C8 \uAD00\uB9AC"
+    rows:
+    - role: "\uD14C\uC2A4\uD2B8 \uCD1D\uAD04"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uAE30\uB2A5 \uD14C\uC2A4\uD2B8"
+      name: "\uD64D\uAE38\uB3D9"
+    - role: "\uBC38\uB7F0\uC2A4 \uD14C\uC2A4\uD2B8"
+      name: "\uD64D\uAE38\uB3D9"
+  - title: "\uAC1C\uBC1C \uD658\uACBD"
+    rows:
+    - role: "\uC5D4\uC9C4"
+      name: Unity
+    - role: "\uC11C\uCCB4"
+      name: Noto Sans KR
+  - title: "\uD2B9\uBCC4 \uAC10\uC0AC"
+    rows:
+    - role: "\uD50C\uB808\uC774 \uD14C\uC2A4\uD2B8"
+      name: "\uD14C\uC2A4\uD2B8 \uCC38\uAC00\uC790 \uC5EC\uB7EC\uBD84"

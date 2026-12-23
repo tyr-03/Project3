@@ -1,7 +1,4 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.ComponentModel;
 using UnityEngine;
 
 /// <summary>
@@ -45,12 +42,19 @@ public class CCurrencyManager : MonoBehaviour
     }
 
     private void OnApplicationQuit()
-    { 
-        //불러오기 
+    {
+        if (CSaveLoadDatas.Instance == null || CSaveLoadManager.Instance == null)
+        {
+            return;
+        }
+
         CCurrencySaveData saveData = CSaveLoadDatas.Instance.CurrencySaveData;
- 
-        CSaveLoadManager.Instance.LoadData(saveData);
-        saveData.InjectData(saveData);
+
+        //불러온 적 없는 씬에서 빈 값으로 덮어쓰지 않게 같은 컨테이너일 때만 저장
+        if (saveData.Container != _container)
+        {
+            return;
+        }
 
         //갱신
         TimeSave(); 

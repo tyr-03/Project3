@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 8911494361101323076}
   - component: {fileID: 5287986489135765247}
   - component: {fileID: 5652980905562132655}
+  - component: {fileID: 7071016947891893010}
   m_Layer: 0
   m_Name: SaveLoadControllerCamp
   m_TagString: Untagged
@@ -87,3 +88,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _gacha: {fileID: 0}
+--- !u!114 &7071016947891893010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5480770669935562421}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4a57d01328dc1145a4e44930a21e2d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _rule: {fileID: 11400000, guid: ebdcce7ddb29208489226c777861bbcc, type: 2}

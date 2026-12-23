@@ -6,9 +6,10 @@ using UnityEngine.UI;
 
 #region 상세 설명
 /*
-TODO: [캠프 씬] 구역별 기능 연결 지점
-      엘리베이터 → 전투 씬 이동
-      연결: OnSlotOpened를 구독하거나, 여기서 구역별 함수를 부르도록
+[구역 열기] 구역 줄(CCampSlot)에 연결된 화면을 연다. 엘리베이터도 화면(CElevatorScreen)이 있고, 전투 씬 이동은 그 화면이 한다.
+      화면이 없는 구역은 OnSlotOpened 알림만 보낸다.
+[방치 보상] UICampHub 프리팹의 AFKReward 칸은 CAFKRewardView가 그리고, 누르면 보상을 받는다.
+      값과 수령은 방치 보상 컨트롤러(CAFKRewardController)가 맡는다.
 
 [해금]
 - 구역 줄(CCampSlot)마다 해금 id를 적어 두고, 스테이지 진행 매니저(CStageProgressManager)에 열렸는지 묻는다.
@@ -82,7 +83,7 @@ public class CCampHub : MonoBehaviour
         for (int i = 0; i < _slots.Length; i++)
         {
             _slots[i].OnHighlightChanged += HandleSlotHighlight;
-            _slots[i].OnClicked += Open;
+            _slots[i].OnClicked += HandleSlotClicked;
 
             if (_slots[i].Zone != null)
             {
@@ -108,7 +109,7 @@ public class CCampHub : MonoBehaviour
         for (int i = 0; i < _slots.Length; i++)
         {
             _slots[i].OnHighlightChanged -= HandleSlotHighlight;
-            _slots[i].OnClicked -= Open;
+            _slots[i].OnClicked -= HandleSlotClicked;
 
             if (_slots[i].Zone != null)
             {
@@ -128,6 +129,12 @@ public class CCampHub : MonoBehaviour
     }
     #endregion
 
+    // OnClicked 이벤트를 받았을 때
+    private void HandleSlotClicked(CCampSlot slot)
+    {
+        Open(slot);
+    }
+
     /// <summary>
     /// 구역을 연다. 잠긴 구역이면 아무것도 하지 않는다.
     /// </summary>
@@ -135,7 +142,6 @@ public class CCampHub : MonoBehaviour
     {
         if (slot.IsLocked)
         {
-            // TODO: [UI] 잠김 관련 처리
             Debug.Log("[CampHub] 잠긴 구역: " + slot.Zone.name);
             return;
         }
@@ -147,7 +153,7 @@ public class CCampHub : MonoBehaviour
         }
         else
         {
-            // 엘리베이터(전투 이동)처럼 UI 화면이 아닌 구역. 실제 기능은 OnSlotOpened를 받는 쪽이 한다.
+            // 화면이 연결되지 않은 구역. 실제 기능은 OnSlotOpened를 받는 쪽이 한다.
             Debug.Log("[CampHub] 화면이 없는 구역 열기 요청: " + slot.Zone.name);
         }
 

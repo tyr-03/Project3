@@ -2,9 +2,9 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 전투 설정(승리 후 자동 진행 켜기·끄기, 대기 시간) 값을 기록하고 읽는다.
+/// 전투 설정(승리 후 자동 진행 켜기·끄기, 대기 시간, 배속) 값을 기록하고 읽는다.
 /// 사용 방법
-///  - 값 읽기·쓰기: CCombatSettings.AutoAdvance (bool), CCombatSettings.AutoAdvanceDelay (초). 고를 수 있는 값은 AutoAdvanceDelays.
+///  - 값 읽기·쓰기: CCombatSettings.AutoAdvance (bool), AutoAdvanceDelay (초, 고를 수 있는 값은 AutoAdvanceDelays), BattleSpeed (배속)
 ///  - 값이 바뀌면 OnChanged가 온다. 지금 받는 곳: CCombatUIBinder (전투 매니저에 넘김)
 ///  - 디스크 저장은 Save(). (전투 설정 패널이 닫힐 때 부름)
 /// </summary>
@@ -18,6 +18,9 @@ public static class CCombatSettings
     private const string AutoAdvanceKey = "UI_AutoAdvance";
     private const string AutoAdvanceDelayKey = "UI_AutoAdvanceDelay";
     private const int DefaultAutoAdvanceDelay = 5;
+    private const string BattleSpeedKey = "UI_BattleSpeed";
+    private const float MinBattleSpeed = 1.0f;
+    private const float MaxBattleSpeed = 2.0f;
     #endregion
 
     #region 이벤트
@@ -52,6 +55,20 @@ public static class CCombatSettings
         {
             // 저장할 때도 목록 값으로 맞춤
             PlayerPrefs.SetInt(AutoAdvanceDelayKey, FindNearestDelay(value));
+            OnChanged?.Invoke();
+        }
+    }
+
+    // 전투 배속 (1 = 보통, 2 = 2배). 범위를 벗어난 값은 1~2로 맞춤
+    public static float BattleSpeed
+    {
+        get
+        {
+            return Mathf.Clamp(PlayerPrefs.GetFloat(BattleSpeedKey, MinBattleSpeed), MinBattleSpeed, MaxBattleSpeed);
+        }
+        set
+        {
+            PlayerPrefs.SetFloat(BattleSpeedKey, Mathf.Clamp(value, MinBattleSpeed, MaxBattleSpeed));
             OnChanged?.Invoke();
         }
     }

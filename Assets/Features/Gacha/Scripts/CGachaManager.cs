@@ -124,12 +124,13 @@ public class CGachaManager : MonoBehaviour
     /// </summary>
     /// <param name="core">사용되는 재화 숫자</param>
     /// <param name="num">가챠 횟수 / 기본 1</param> 
+    /// <param name="prob">한정 배너의 확률 데이터 (CreateWeaponProb) / 기본 null이면 상시 확률</param>
     /// <returns>가챠 실행 후 남은 재화</returns>
-    public int WeaponGacha(int core, int num = 1)
+    public int WeaponGacha(int core, int num = 1, Probability prob = null)
     {
         if (_currency.SpendCore(core * num))
         {
-            SummonEquipment(num);
+            SummonEquipment(num, prob != null ? prob : _eqProbability);
 
             OnWeaponGacha?.Invoke();  
         }
@@ -143,17 +144,64 @@ public class CGachaManager : MonoBehaviour
     /// </summary>
     /// <param name="core">사용되는 재화 숫자</param>
     /// <param name="num">가챠 횟수 / 기본 1</param>
+    /// <param name="prob">한정 배너의 확률 데이터 (CreateCompanionProb) / 기본 null이면 상시 확률</param>
     /// <returns>가챠 실행 후 남은 재화</returns>
-    public int CompanionGacha(int core, int num = 1)
+    public int CompanionGacha(int core, int num = 1, Probability prob = null)
     { 
         if (_currency.SpendCore(core * num))
         { 
-            SummonCompanion(num);
+            SummonCompanion(num, prob != null ? prob : _cProbability);
 
             OnCompanionGacha?.Invoke(); 
         }
 
         return _currency.GetCore();
+    }
+    #endregion
+
+    #region 한정 배너
+    /// <summary>
+    /// 동료 한정 배너의 확률 데이터. 상시 목록에서 그 직군만 골라 만든다.
+    /// CompanionGacha의 prob로 넘기면 그 직군만 나온다.
+    /// </summary>
+    public Probability CreateCompanionProb(CompanionType type)
+    {
+        Probability prob = new Probability();
+
+        for (int i = 0; i < _cProbability.ProDatas.Count; i++)
+        {
+            CCompanionData data = _cProbability.ProDatas[i].Data as CCompanionData;
+
+            if (data != null && data.type == type)
+            {
+                prob.ProDatas.Add(_cProbability.ProDatas[i]);
+            }
+        }
+
+        prob.CreateProbability();
+        return prob;
+    }
+
+    /// <summary>
+    /// 총기 한정 배너의 확률 데이터. 상시 목록에서 그 총종만 골라 만든다.
+    /// WeaponGacha의 prob로 넘기면 그 총종만 나온다.
+    /// </summary>
+    public Probability CreateWeaponProb(GunType type)
+    {
+        Probability prob = new Probability();
+
+        for (int i = 0; i < _eqProbability.ProDatas.Count; i++)
+        {
+            CEquipmentData data = _eqProbability.ProDatas[i].Data as CEquipmentData;
+
+            if (data != null && data.gunType == type)
+            {
+                prob.ProDatas.Add(_eqProbability.ProDatas[i]);
+            }
+        }
+
+        prob.CreateProbability();
+        return prob;
     }
     #endregion
 
@@ -163,9 +211,10 @@ public class CGachaManager : MonoBehaviour
     /// Multi 가챠를 하면 랜덤순서로 SR이 한번 나온다 
     /// </summary>
     /// <param name="num">실행 횟수</param>
-    private void SummonCompanion(int num)
+    /// <param name="prob">뽑을 확률 데이터 (상시 또는 한정)</param>
+    private void SummonCompanion(int num, Probability prob)
     {
-        if (_cProbability.GachaPool.Count == 0)
+        if (prob.GachaPool.Count == 0)
         {
             Debug.Log("모든 확률이 0");
             return;
@@ -176,7 +225,7 @@ public class CGachaManager : MonoBehaviour
 
         if (num == _companionPity)
         {
-            if (_cProbability.GradeSR.GradePool.Count == 0)
+            if (prob.GradeSR.GradePool.Count == 0)
             {
                 Debug.Log("천장 확률이 0");
                 return;
@@ -193,16 +242,16 @@ public class CGachaManager : MonoBehaviour
               
             if (isPity && pityNum == i)
             {
-                ranIndex = UnityEngine.Random.Range(0, _cProbability.GradeSR.GradePool.Count);
-                ranNum = _cProbability.GradeSR.GradePool[ranIndex]; 
+                ranIndex = UnityEngine.Random.Range(0, prob.GradeSR.GradePool.Count);
+                ranNum = prob.GradeSR.GradePool[ranIndex]; 
             }
             else
             {
-                ranIndex = UnityEngine.Random.Range(0, _cProbability.GachaPool.Count);
-                ranNum = _cProbability.GachaPool[ranIndex];
+                ranIndex = UnityEngine.Random.Range(0, prob.GachaPool.Count);
+                ranNum = prob.GachaPool[ranIndex];
             }
 
-            CCompanionData data = _cProbability.ProDatas[ranNum].Data as CCompanionData;
+            CCompanionData data = prob.ProDatas[ranNum].Data as CCompanionData;
 
             if (data == null)
             {
@@ -228,9 +277,10 @@ public class CGachaManager : MonoBehaviour
     /// Multi 가챠를 하면 랜덤순서로 SR이 한번 나온다 
     /// </summary>
     /// <param name="num">실행 횟수</param>
-    private void SummonEquipment(int num)
+    /// <param name="prob">뽑을 확률 데이터 (상시 또는 한정)</param>
+    private void SummonEquipment(int num, Probability prob)
     {
-        if (_eqProbability.GachaPool.Count == 0)
+        if (prob.GachaPool.Count == 0)
         {
             Debug.Log("모든 확률이 0");
             return;
@@ -241,7 +291,7 @@ public class CGachaManager : MonoBehaviour
 
         if (num == _weaponPity)
         {
-            if(_eqProbability.GradeSR.GradePool.Count == 0)
+            if(prob.GradeSR.GradePool.Count == 0)
             {
                 Debug.Log("천장 확률이 0");
                 return;
@@ -258,16 +308,16 @@ public class CGachaManager : MonoBehaviour
 
             if (isPity && pityNum == i)
             {
-                ranIndex = UnityEngine.Random.Range(0, _eqProbability.GradeSR.GradePool.Count);
-                ranNum = _eqProbability.GradeSR.GradePool[ranIndex]; 
+                ranIndex = UnityEngine.Random.Range(0, prob.GradeSR.GradePool.Count);
+                ranNum = prob.GradeSR.GradePool[ranIndex]; 
             }
             else
             {
-                ranIndex = UnityEngine.Random.Range(0, _eqProbability.GachaPool.Count);
-                ranNum = _eqProbability.GachaPool[ranIndex];
+                ranIndex = UnityEngine.Random.Range(0, prob.GachaPool.Count);
+                ranNum = prob.GachaPool[ranIndex];
             }
 
-            CEquipmentData data = _eqProbability.ProDatas[ranNum].Data as CEquipmentData;
+            CEquipmentData data = prob.ProDatas[ranNum].Data as CEquipmentData;
              
             if (data == null)
             {

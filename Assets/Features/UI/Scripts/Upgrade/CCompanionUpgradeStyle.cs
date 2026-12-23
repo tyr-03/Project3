@@ -1,249 +1,117 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
+#region 상세 설명
+/*
+[캠프 관리 화면의 강화·편성 표시]
+장식(테두리, 줄무늬, 화살표, 탭 밑줄, 로고, 등급 배지 등)은 모두 UICampManage 프리팹에 놓여 있다.
+이 컴포넌트는 데이터에 따라 바뀌는 부분만 그린다.
+- 그림 칸: 등급색 덮개와 큰 등급 글자, 비교 화면에서 칸 높이 줄이기
+- 강화 파트: 탭 밑줄과 글자색, 실행 버튼 화살표 위치와 사용 가능 색
+- 포커스 틀: 공용 버튼·파트 버튼·카드·펼침 목록 항목을 고르면 하나뿐인 틀을 그 위로 옮긴다.
+- 파트들이 같이 쓰는 등급색, 총기 그림 찾기
+*/
+#endregion
 /// <summary>
-/// 동료·총기 강화와 편성에서 공유 화면의 외형을 바꾼다. 장식은 처음 한 번 만들고 재사용한다.
+/// 캠프 관리 화면(연구실·무기고)에서 데이터에 따라 바뀌는 표시를 그린다.
+/// 사용 방법
+///  - UICampManage 루트에 있다. 파트는 Screen.GetComponentInChildren으로 찾아 Draw 함수를 부른다.
+///  - 색과 장식은 프리팹에서 정한다.
 /// </summary>
 public class CCompanionUpgradeStyle : MonoBehaviour
 {
-    #region 상수
-    private const string SortFormat = "정렬  {0}";
-    private const string FilterFormat = "속성  {0}";
-    #endregion
-
     #region 인스펙터
-    [Serializable]
-    private class ButtonView
-    {
-        public Button button;
-        public TMP_Text label;
-        public bool primary;
-        [NonSerialized] public Sprite originalSprite;
-        [NonSerialized] public Image.Type originalType;
-        [NonSerialized] public ColorBlock originalColors;
-        [NonSerialized] public Color originalText;
-        [NonSerialized] public Image decoration;
-        [NonSerialized] public RectTransform prompt;
-        [NonSerialized] public Vector2 promptPosition;
-        [NonSerialized] public Vector2 labelPosition;
-    }
-
-    [Header("헤더와 동료 정보, 재화")]
+    [Header("대상 정보와 재화")]
     [SerializeField] private CCompanionUpgradePanels _panels;
+    [Tooltip("등급색·총기 그림을 꺼내 쓰는 강화 카드 프리팹")]
+    [SerializeField] private CCompanionCardView _cardView;
 
-    [Header("강화 카드와 미리보기 배경")]
-    [SerializeField] private CUpgradeCard _companionCard;
+    [Header("그림 칸")]
     [SerializeField] private Image _portraitBox;
-    [SerializeField] private Sprite _portraitBackground;
-    [SerializeField] private Sprite _logo;
-    [SerializeField] private Color _logoColor;
+    [Tooltip("칸을 줄였을 때 원래 크기로 그리는 바탕 (처음엔 꺼 둠)")]
+    [SerializeField] private Image _portraitBack;
+    [SerializeField] private RectMask2D _portraitClip;
+    [SerializeField] private RawImage _portraitPreview;
+    [SerializeField] private Image _portraitTint;
+    [SerializeField] private TMP_Text _portraitMark;
+    [Tooltip("그림 바탕 위에 덮는 등급색의 진하기 (원·점선·사선은 비쳐 보임)")]
+    [SerializeField, Range(0f, 1f)] private float _portraitTintAlpha = 0.3f;
+    [Tooltip("줄인 칸에서 3D 미리보기 텍스처를 세로로 보이는 비율")]
+    [SerializeField, Range(0.1f, 1f)] private float _compactPreviewVisible = 0.86f;
+    [Tooltip("그림 뒤 큰 등급 글자 (동료 / 총기)")]
+    [SerializeField] private Color _portraitMarkColor = new Color(1f, 1f, 1f, 0.2f);
+    [SerializeField] private Color _portraitGunMarkColor = new Color(0.13f, 0.2f, 0.38f, 0.2f);
 
-    [Header("버튼")]
-    [SerializeField] private ButtonView[] _buttons;
-    [SerializeField] private Button _action;
+    [Header("강화 탭")]
     [SerializeField] private Button _levelTab;
     [SerializeField] private Button _starTab;
-    [SerializeField] private Button _order;
-    [SerializeField] private CDropdownList _sort;
-    [SerializeField] private CDropdownList _filter;
+    [SerializeField] private TMP_Text _levelTabLabel;
+    [SerializeField] private TMP_Text _starTabLabel;
+    [SerializeField] private Image _levelMark;
+    [SerializeField] private Image _starMark;
     [SerializeField] private ColorBlock _normalColors;
-    [SerializeField] private ColorBlock _primaryColors;
-    [SerializeField] private Color _borderColor;
-    [SerializeField] private Color _stripeColor;
+    [SerializeField] private Color _tabColor;
+    [SerializeField] private Color _tabTextColor = Color.white;
+    [SerializeField] private Color _accent;
+
+    [Header("실행 버튼")]
+    [SerializeField] private Button _action;
+    [SerializeField] private TMP_Text _actionLabel;
+    [SerializeField] private Image _actionArrow;
+    [SerializeField] private Image _actionStripe;
     [SerializeField] private Color _primaryText;
     [SerializeField] private Color _disabledText;
-    [SerializeField] private Color _accent;
-    [SerializeField] private Color _tabColor;
-    [SerializeField] private Sprite _background;
-    [SerializeField] private Sprite _primary;
-    [SerializeField] private Sprite _border;
-    [SerializeField] private Sprite _stripe;
-    [SerializeField] private Sprite _focus;
-    [SerializeField] private Sprite _upgradeIcon;
-    [SerializeField] private Sprite _orderIcon;
-    [SerializeField] private Sprite _dropdownIcon;
+    [Tooltip("화살표 x 위치 (레벨업 / 성급 강화)")]
+    [SerializeField] private float _levelArrowX = -54f;
+    [SerializeField] private float _starArrowX = -78f;
+
+    [Header("포커스 틀")]
+    [SerializeField] private Image _frame;
+    [Tooltip("고르면 틀을 씌우는 버튼 (공용 화면과 파트 버튼)")]
+    [SerializeField] private Button[] _focusButtons;
+    [SerializeField] private CDropdownList _sort;
+    [SerializeField] private CDropdownList _filter;
+    [SerializeField] private float _buttonPadding = 10f;
+    [SerializeField] private float _cardPadding = 6f;
     #endregion
 
     #region 내부 변수
-    private Sprite _originalBackground;
-    private Color _originalColor;
-    private Image _portraitLogo;
-    private CCompanionCardView _cardView;
-    private CUpgradeListPanel _list;
-    private Image _levelMark;
-    private Image _starMark;
-    private Image _actionArrow;
-    private Image _orderArrow;
-    private Image _sortArrow;
-    private Image _filterArrow;
-    private Image _frame;
-    private ButtonView _actionView;
     private GameObject _lastSelected;
-    private bool _applied;
-    private readonly System.Collections.Generic.List<Button> _partButtons = new System.Collections.Generic.List<Button>();
+    private float _compactShift;
+    private Vector2 _previewAnchorMin;
+    private Vector2 _previewAnchorMax;
+    private Vector2 _previewSize;
+    private List<RectTransform> _compactBelow = new List<RectTransform>();
     #endregion
 
-    public void Apply(CUpgradeListPanel list, string zone)
+    #region 프로퍼티
+    public Color Accent => _accent;
+    #endregion
+
+    #region 이벤트 함수
+    private void Awake()
     {
-        if (_applied)
+        #region NullCheck
+        if (!_panels.IsReady || _cardView == null || _portraitBox == null || _portraitBack == null || _portraitClip == null
+            || _portraitTint == null || _portraitMark == null || _levelTab == null || _starTab == null
+            || _levelTabLabel == null || _starTabLabel == null || _levelMark == null || _starMark == null
+            || _action == null || _actionLabel == null || _actionArrow == null || _actionStripe == null
+            || _frame == null || _focusButtons == null || _sort == null || _filter == null)
         {
+            Debug.LogError("[CompanionUpgradeStyle] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
+            enabled = false;
             return;
         }
-
-        if (_frame == null)
-        {
-            Prepare();
-        }
-
-        _list = list;
-        _applied = true;
-        _list.SetCompanionCard(_companionCard);
-        _panels.Apply(zone);
-        _originalBackground = _portraitBox.sprite;
-        _originalColor = _portraitBox.color;
-        _portraitBox.sprite = _portraitBackground;
-        _portraitBox.color = Color.white;
-        _portraitLogo.gameObject.SetActive(true);
-        foreach (ButtonView view in _buttons)
-        {
-            Image image = view.button.image;
-            view.originalSprite = image.sprite;
-            view.originalType = image.type;
-            view.originalColors = view.button.colors;
-            image.sprite = view.primary ? _primary : _background;
-            image.type = Image.Type.Sliced;
-            view.button.colors = view.primary ? _primaryColors : _normalColors;
-            view.decoration.gameObject.SetActive(true);
-            if (view.prompt != null)
-            {
-                Rect rect = image.rectTransform.rect;
-                view.promptPosition = view.prompt.anchoredPosition;
-                view.labelPosition = view.label.rectTransform.anchoredPosition;
-                float keyX = rect.width < 120f ? 6f : 16f;
-                if (view.button == _levelTab || view.button == _starTab)
-                {
-                    keyX = (rect.width - view.label.preferredWidth - 46f) * 0.5f;
-                }
-                view.prompt.anchoredPosition = new Vector2(keyX, (view.prompt.rect.height - rect.height) * 0.5f);
-                float offset = view.label.horizontalAlignment == HorizontalAlignmentOptions.Left ? 40f : 20f;
-                view.label.rectTransform.anchoredPosition += Vector2.right * (rect.width < 120f ? 14f : offset);
-            }
-            if (view.primary)
-            {
-                view.originalText = view.label.color;
-                view.label.color = _primaryText;
-            }
-        }
-
-        _list.SetOrderArrow(_orderArrow);
-        _sort.SetArrow(_sortArrow, SortFormat);
-        _filter.SetArrow(_filterArrow, FilterFormat);
-        _actionView.label.rectTransform.anchoredPosition += Vector2.right * 22f;
+        #endregion
     }
 
-    private void OnDisable()
-    {
-        Restore();
-    }
-
-    public void Restore()
-    {
-        if (!_applied)
-        {
-            return;
-        }
-
-        _applied = false;
-        _list.SetCompanionCard(null);
-        _panels.Restore();
-        _portraitBox.sprite = _originalBackground;
-        _portraitBox.color = _originalColor;
-        _portraitLogo.gameObject.SetActive(false);
-        _lastSelected = null;
-        _frame.gameObject.SetActive(false);
-        _actionView.label.rectTransform.anchoredPosition -= Vector2.right * 22f;
-        _list.SetOrderArrow(null);
-        _sort.SetArrow(null);
-        _filter.SetArrow(null);
-        _actionArrow.gameObject.SetActive(false);
-        _levelMark.gameObject.SetActive(false);
-        _starMark.gameObject.SetActive(false);
-        foreach (ButtonView view in _buttons)
-        {
-            view.button.image.sprite = view.originalSprite;
-            view.button.image.type = view.originalType;
-            view.button.colors = view.originalColors;
-            view.decoration.gameObject.SetActive(false);
-            if (view.prompt != null)
-            {
-                view.prompt.anchoredPosition = view.promptPosition;
-                view.label.rectTransform.anchoredPosition = view.labelPosition;
-            }
-            if (view.primary)
-            {
-                view.label.color = view.originalText;
-            }
-        }
-    }
-
-    public void DrawDetail(CUpgradeEntry entry, bool level)
-    {
-        _panels.Draw(entry, level, _cardView);
-    }
-
-    public void DrawTabs(bool level)
-    {
-        _levelMark.gameObject.SetActive(level);
-        _starMark.gameObject.SetActive(!level);
-        SetTabColor(_levelTab, level);
-        SetTabColor(_starTab, !level);
-    }
-
-    private void SetTabColor(Button tab, bool selected)
-    {
-        ColorBlock colors = _normalColors;
-        if (selected)
-        {
-            colors.normalColor = _tabColor;
-        }
-        tab.colors = colors;
-        foreach (ButtonView view in _buttons)
-        {
-            if (view.button == tab)
-            {
-                view.label.color = selected ? _accent : Color.white;
-                break;
-            }
-        }
-    }
-
-    public void DrawAction(bool level)
-    {
-        bool active = _action.interactable;
-        _actionArrow.gameObject.SetActive(true);
-        _actionArrow.rectTransform.anchoredPosition = new Vector2(level ? -54f : -78f, 0f);
-        _actionArrow.color = _actionView.label.color = active ? _primaryText : _disabledText;
-        _actionView.decoration.gameObject.SetActive(active);
-    }
-
-    #region 포커스
     // 화면에 하나만 두고 선택 대상이 달라질 때만 옮긴다. 목록은 풀에서 재사용한 항목도 포함한다.
     private void LateUpdate()
     {
-        RefreshFocus();
-    }
-
-    // 편성 중에는 이 컴포넌트가 붙은 강화 파트가 꺼져 있어 편성 파트에서 호출한다.
-    public void RefreshFocus()
-    {
-        if (!_applied)
-        {
-            return;
-        }
-
         GameObject current = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         if (current == _lastSelected && (current != null || !_frame.gameObject.activeSelf))
         {
@@ -251,7 +119,7 @@ public class CCompanionUpgradeStyle : MonoBehaviour
         }
 
         _lastSelected = current;
-        _frame.gameObject.SetActive(false);
+        CFocusFrame.SetVisible(_frame.rectTransform, false);
         if (current == null || !current.TryGetComponent(out Button button))
         {
             return;
@@ -260,102 +128,147 @@ public class CCompanionUpgradeStyle : MonoBehaviour
         bool item = (_sort.IsOpen && current.transform.IsChildOf(_sort.transform))
             || (_filter.IsOpen && current.transform.IsChildOf(_filter.transform));
         bool card = current.TryGetComponent<CCompanionCardView>(out _);
-        if (!item && !card && !HasButton(button))
+        if (!item && !card && Array.IndexOf(_focusButtons, button) < 0)
         {
             return;
         }
 
-        RectTransform rect = _frame.rectTransform;
-        rect.SetParent(current.transform, false);
-        rect.sizeDelta = item ? Vector2.zero : Vector2.one * (card ? 6f : 10f);
-        rect.anchoredPosition = Vector2.zero;
-        _frame.gameObject.SetActive(true);
+        CFocusFrame.Attach(_frame.rectTransform, current.transform, item ? 0f : (card ? _cardPadding : _buttonPadding));
     }
+    #endregion
 
-    private bool HasButton(Button button)
+    #region 그림 칸
+    /// <summary>
+    /// 그림 칸 높이를 줄인다 (아래에 비교 표와 교체 카드가 들어감). 0이면 원래대로.
+    /// 원·점선 바탕과 3D 미리보기는 찌그러지지 않게 원래 크기 그대로 두고 위아래만 잘라 보인다.
+    /// </summary>
+    public void SetCompactPortrait(float height)
     {
-        foreach (ButtonView view in _buttons)
+        RectTransform box = _portraitBox.rectTransform;
+
+        if (_compactShift > 0f)
         {
-            if (view.button == button)
+            box.sizeDelta += Vector2.up * _compactShift;
+            foreach (RectTransform below in _compactBelow)
             {
-                return true;
+                below.anchoredPosition -= Vector2.up * _compactShift;
+            }
+            _compactBelow.Clear();
+            _compactShift = 0f;
+            _portraitBox.enabled = true;
+            _portraitBack.gameObject.SetActive(false);
+            _portraitClip.enabled = false;
+            if (_portraitPreview != null)
+            {
+                _portraitPreview.uvRect = new Rect(0f, 0f, 1f, 1f);
+                _portraitPreview.rectTransform.anchorMin = _previewAnchorMin;
+                _portraitPreview.rectTransform.anchorMax = _previewAnchorMax;
+                _portraitPreview.rectTransform.sizeDelta = _previewSize;
             }
         }
-        return _partButtons.Contains(button);
+
+        float shift = box.sizeDelta.y - height;
+        if (height <= 0f || shift <= 0f)
+        {
+            return;
+        }
+
+        // 바탕은 원래 크기로 가운데에 두고 칸 밖은 잘라 낸다
+        _portraitBack.rectTransform.sizeDelta = box.sizeDelta;
+        _portraitBack.gameObject.SetActive(true);
+        _portraitBox.enabled = false;
+        _portraitClip.enabled = true;
+
+        float bottom = box.anchoredPosition.y - box.sizeDelta.y;
+        foreach (RectTransform sibling in box.parent)
+        {
+            if (sibling != box && sibling.anchoredPosition.y <= bottom + 1f)
+            {
+                sibling.anchoredPosition += Vector2.up * shift;
+                _compactBelow.Add(sibling);
+            }
+        }
+
+        // 3D 미리보기는 비율을 지키며 조금 줄이고(위아래 일부만 잘라) 총이 잘리지 않게 한다
+        if (_portraitPreview != null)
+        {
+            RectTransform preview = _portraitPreview.rectTransform;
+            float aspect = box.sizeDelta.x / box.sizeDelta.y;
+            _previewAnchorMin = preview.anchorMin;
+            _previewAnchorMax = preview.anchorMax;
+            _previewSize = preview.sizeDelta;
+            preview.anchorMin = preview.anchorMax = new Vector2(0.5f, 0.5f);
+            preview.sizeDelta = new Vector2(height / _compactPreviewVisible * aspect, height);
+            _portraitPreview.uvRect = new Rect(0f, (1f - _compactPreviewVisible) * 0.5f, 1f, _compactPreviewVisible);
+        }
+        box.sizeDelta -= Vector2.up * shift;
+        _compactShift = shift;
+    }
+
+    // 그림 바탕을 등급색으로 물들이고 큰 등급 글자를 깐다. 원·점선·사선 바탕 그림은 그대로 둔다.
+    private void DrawPortraitGrade(CUpgradeEntry entry)
+    {
+        bool hasEntry = entry != null;
+        _portraitTint.gameObject.SetActive(hasEntry);
+        _portraitMark.gameObject.SetActive(hasEntry);
+
+        if (!hasEntry)
+        {
+            return;
+        }
+
+        Color grade = _cardView.GetGradeColor(entry.grade);
+        grade.a = _portraitTintAlpha;
+        _portraitTint.color = grade;
+        _portraitMark.text = entry.grade.ToString();
+        _portraitMark.color = entry.gunType.HasValue ? _portraitGunMarkColor : _portraitMarkColor;
+    }
+    #endregion
+
+    #region 강화 파트
+    public void DrawDetail(CUpgradeEntry entry, bool level)
+    {
+        _panels.Draw(entry, level, _cardView);
+        DrawPortraitGrade(entry);
+    }
+
+    public void DrawTabs(bool level)
+    {
+        _levelMark.gameObject.SetActive(level);
+        _starMark.gameObject.SetActive(!level);
+        SetTabColor(_levelTab, _levelTabLabel, level);
+        SetTabColor(_starTab, _starTabLabel, !level);
+    }
+
+    private void SetTabColor(Button tab, TMP_Text label, bool selected)
+    {
+        ColorBlock colors = _normalColors;
+        if (selected)
+        {
+            colors.normalColor = _tabColor;
+        }
+        tab.colors = colors;
+        label.color = selected ? _accent : _tabTextColor;
+    }
+
+    public void DrawAction(bool level)
+    {
+        bool active = _action.interactable;
+        _actionArrow.rectTransform.anchoredPosition = new Vector2(level ? _levelArrowX : _starArrowX, 0f);
+        _actionArrow.color = _actionLabel.color = active ? _primaryText : _disabledText;
+        _actionStripe.gameObject.SetActive(active);
     }
     #endregion
 
     #region 편성
-    public Color Accent => _accent;
-
-    public void DrawIdentity(CUpgradeEntry entry)
+    public void DrawIdentity(CUpgradeEntry entry, string nameSuffix = null)
     {
         _panels.DrawIdentity(entry, _cardView);
-    }
-
-    // 각 파트에만 있는 버튼은 처음 한 번만 꾸민다.
-    public void PreparePartButtons(Button confirm, params Button[] secondary)
-    {
-        int start = _partButtons.Count;
-        _partButtons.Add(confirm);
-        _partButtons.AddRange(secondary);
-        for (int i = start; i < _partButtons.Count; i++)
+        if (entry != null)
         {
-            Button button = _partButtons[i];
-            bool primary = button == confirm;
-            Image image = button.image;
-            image.sprite = primary ? _primary : _background;
-            image.type = Image.Type.Sliced;
-            button.colors = primary ? _primaryColors : _normalColors;
-            AddButtonDecoration(button, primary);
-
-            CInputPromptIcon prompt = button.GetComponentInChildren<CInputPromptIcon>(true);
-            if (prompt != null)
-            {
-                RectTransform key = (RectTransform)prompt.transform;
-                key.anchorMin = key.anchorMax = key.pivot = new Vector2(0f, 0.5f);
-                key.anchoredPosition = Vector2.right * 16f;
-            }
-
-            foreach (TMP_Text text in button.GetComponentsInChildren<TMP_Text>(true))
-            {
-                if (prompt != null && text.transform.IsChildOf(prompt.transform))
-                {
-                    continue;
-                }
-
-                text.color = primary ? _primaryText : Color.white;
-                text.fontStyle |= FontStyles.Bold;
-                if (prompt != null && text.horizontalAlignment == HorizontalAlignmentOptions.Left)
-                {
-                    text.rectTransform.offsetMin += Vector2.right * 40f;
-                }
-            }
+            _panels.AppendNameSuffix(nameSuffix);
         }
-    }
-
-    public void PreparePanel(Transform panel)
-    {
-        Image image = panel.GetComponent<Image>();
-        image.sprite = _background;
-        image.type = Image.Type.Sliced;
-        image.color = _panels.PanelColor;
-        AddImage(panel, _border, _borderColor).transform.SetAsFirstSibling();
-    }
-
-    public void PrepareUpgradeCost(params TMP_Text[] labels)
-    {
-        _panels.PrepareUpgradeCost(labels);
-    }
-
-    public void PrepareSlot(CFormationSlot slot)
-    {
-        Button button = slot.GetComponent<Button>();
-        button.image.sprite = _background;
-        button.image.type = Image.Type.Sliced;
-        button.colors = _normalColors;
-        AddImage(slot.transform, _border, _borderColor).transform.SetAsFirstSibling();
-        slot.PrepareStyle(_focus, _accent);
+        DrawPortraitGrade(entry);
     }
 
     public Sprite GetSlotGun(string id)
@@ -371,106 +284,37 @@ public class CCompanionUpgradeStyle : MonoBehaviour
             return null;
         }
 
-        return gun.icon != null ? gun.icon : _cardView.GetGunIcon(gun.gunType, gun.isTutorial);
-    }
-    #endregion
-
-    #region 장식 준비
-    private Image AddButtonDecoration(Button button, bool primary)
-    {
-        if (!primary)
+        if (gun.icon != null)
         {
-            return AddImage(button.transform, _border, _borderColor);
+            return gun.icon;
         }
 
-        float height = ((RectTransform)button.transform).rect.height;
-        Image stripe = AddImage(button.transform, _stripe, _stripeColor);
-        Place(stripe, new Vector2(1f, 0.5f), new Vector2(height * 0.75f, height), -10f);
-        return stripe;
+        Sprite thumb = _cardView.GetGunThumb(gun.gunType, gun.isTutorial);
+        return thumb != null ? thumb : _cardView.GetGunIcon(gun.gunType, gun.isTutorial);
     }
 
-    private void Prepare()
+    /// <summary>
+    /// 총기를 들지 않은 동료가 쓰는 기본 총기 그림 (튜토리얼 권총과 같은 리볼버)
+    /// </summary>
+    public Sprite GetDefaultGun()
     {
-        foreach (ButtonView view in _buttons)
-        {
-            view.decoration = AddButtonDecoration(view.button, view.primary);
-
-            CInputPromptIcon prompt = view.button.GetComponentInChildren<CInputPromptIcon>(true);
-            if (prompt != null)
-            {
-                view.prompt = (RectTransform)prompt.transform;
-            }
-
-            if (view.button == _action)
-            {
-                _actionView = view;
-            }
-        }
-
-        _cardView = _companionCard.GetComponent<CCompanionCardView>();
-        _portraitLogo = AddImage(_portraitBox.transform, _logo, _logoColor);
-        RectTransform logo = _portraitLogo.rectTransform;
-        logo.SetAsFirstSibling();
-        logo.anchorMin = logo.anchorMax = logo.pivot = Vector2.up;
-        logo.sizeDelta = new Vector2(144f, 22f);
-        logo.anchoredPosition = new Vector2(25f, -26f);
-
-        _levelMark = AddMark(_levelTab);
-        _starMark = AddMark(_starTab);
-        _actionArrow = AddImage(_action.transform, _upgradeIcon, _primaryText);
-        Place(_actionArrow, Vector2.one * 0.5f, Vector2.one * 38f, -42f);
-        _orderArrow = AddImage(_order.transform, _orderIcon, _accent);
-        Place(_orderArrow, new Vector2(0f, 0.5f), Vector2.one * 22f, 8f);
-        _sortArrow = AddDropdownArrow(_sort);
-        _filterArrow = AddDropdownArrow(_filter);
-        _frame = AddImage(transform, _focus, Color.white);
-        _frame.gameObject.SetActive(false);
+        Sprite thumb = _cardView.GetGunThumb(GunType.Pistol, true);
+        return thumb != null ? thumb : _cardView.GetGunIcon(GunType.Pistol, true);
     }
 
-    private Image AddDropdownArrow(CDropdownList dropdown)
+    public Color GetGradeColor(Grade grade)
     {
-        Image arrow = AddImage(dropdown.ToggleButton.transform, _dropdownIcon, _accent);
-        Place(arrow, new Vector2(1f, 0.5f), Vector2.one * 22f, -10f);
-        return arrow;
+        return _cardView.GetGradeColor(grade);
     }
 
-    private Image AddMark(Button button)
+    public Sprite GetGunThumb(GunType type, bool tutorial)
     {
-        Image mark = AddImage(button.transform, null, _accent);
-        RectTransform rect = mark.rectTransform;
-        rect.anchorMax = Vector2.right;
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.sizeDelta = new Vector2(-18f, 4f);
-        return mark;
+        return _cardView.GetGunThumb(type, tutorial);
     }
 
-    internal static Image AddImage(Transform parent, Sprite sprite, Color color)
+    public Sprite GetGradeBackground(Grade grade)
     {
-        Image image = new GameObject(sprite != null ? sprite.name : "SelectedMark", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).GetComponent<Image>();
-        RectTransform rect = image.rectTransform;
-        rect.SetParent(parent, false);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.sizeDelta = Vector2.zero;
-        image.gameObject.layer = parent.gameObject.layer;
-        image.raycastTarget = false;
-        image.sprite = sprite;
-        image.color = color;
-        if (sprite != null && sprite.border != Vector4.zero)
-        {
-            image.type = Image.Type.Sliced;
-            image.fillCenter = false;
-        }
-        return image;
-    }
-
-    private static void Place(Image image, Vector2 anchor, Vector2 size, float x)
-    {
-        RectTransform rect = image.rectTransform;
-        rect.anchorMin = rect.anchorMax = anchor;
-        x += (0.5f - anchor.x) * size.x;
-        rect.sizeDelta = size;
-        rect.anchoredPosition = new Vector2(x, 0f);
+        return _cardView.GetGradeBackground(grade);
     }
     #endregion
 }

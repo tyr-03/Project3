@@ -61,8 +61,8 @@ public class CMenuInputHandler : MonoBehaviour
 
     private void OnEnable()
     {
-        _pauseAction.action.performed += OnPausePerformed;
-        _backAction.action.performed += OnBackPerformed;
+        _pauseAction.action.performed += HandlePausePerformed;
+        _backAction.action.performed += HandleBackPerformed;
         SetInputEnabled(true);
     }
 
@@ -74,8 +74,8 @@ public class CMenuInputHandler : MonoBehaviour
             return;
         }
 
-        _pauseAction.action.performed -= OnPausePerformed;
-        _backAction.action.performed -= OnBackPerformed;
+        _pauseAction.action.performed -= HandlePausePerformed;
+        _backAction.action.performed -= HandleBackPerformed;
         SetInputEnabled(false);
     }
 
@@ -106,12 +106,12 @@ public class CMenuInputHandler : MonoBehaviour
         }
     }
 
-    private void OnPausePerformed(InputAction.CallbackContext context)
+    private void HandlePausePerformed(InputAction.CallbackContext context)
     {
         OnPause?.Invoke();
     }
 
-    private void OnBackPerformed(InputAction.CallbackContext context)
+    private void HandleBackPerformed(InputAction.CallbackContext context)
     {
         // 열린 창(CBackKeyStack)이 먼저 받고, 처리한 창이 없을 때만 알림
         if (CBackKeyStack.SendBack())

@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 #region 상세 설명
 /*
 - 전체 화면: 켤 때는 바로 적용하고 확인 창을 띄우며, 끌 때는 해상도 선택 후 적용할 때 함께 반영한다.
 - 프레임 제한: ‹ › 버튼(또는 값 버튼)으로 고르는 즉시 적용한다. (화면이 깨질 일이 없어서 확인하지 않는다)
+- 방향 입력 이동: 토글은 줄 전체 너비라 버튼과 중심이 어긋나서, 자동 이동에 맡기면 토글 두 줄을 건너뛴다.
+  그래서 줄 순서대로 직접 지정하고, 막힌 줄은 건너뛴다.
 */
 #endregion
 /// <summary>
@@ -24,7 +26,9 @@ public class CDisplaySettingsSection : MonoBehaviour
     private const string ResolutionFormat = "{0} × {1}";
     private const string VSyncText = "수직 동기화";
     private const string ApplyHintText = "  (눌러서 적용)";
+    private const string ConfirmTitle = "화면 설정 변경";
     private const string ConfirmMessage = "변경한 화면 설정을 유지하시겠습니까?";
+    private const string ConfirmSub = "<hl>{0}초</hl> 후 이전 설정으로 돌아갑니다.";    // {0} = 남은 초 (확인 창이 채움)
     private const string KeepText = "유지";
     private const string RevertText = "되돌리기";
     private const float ConfirmSeconds = 10.0f;     // 확인 창이 자동으로 되돌리기까지 시간(초)
@@ -44,6 +48,10 @@ public class CDisplaySettingsSection : MonoBehaviour
     [SerializeField] private Button _nextFrameRateButton;
     [SerializeField] private Button _frameRateValueButton;      // 누르면 다음 값으로 넘어간다
     [SerializeField] private TMP_Text _frameRateValue;
+
+    [Header("이동")]
+    [Tooltip("맨 위 줄에서 위로 이동할 때 선택할 버튼 (패널의 닫기 버튼)")]
+    [SerializeField] private Button _headerButton;
 
     [Header("확인 창")]
     [SerializeField] private CConfirmDialog _confirmDialog;
@@ -69,7 +77,7 @@ public class CDisplaySettingsSection : MonoBehaviour
         if (_previousResolutionButton == null || _nextResolutionButton == null || _resolutionValueButton == null
             || _resolutionValue == null || _fullscreenToggle == null || _vSyncToggle == null
             || _previousFrameRateButton == null || _nextFrameRateButton == null || _frameRateValueButton == null || _frameRateValue == null
-            || _confirmDialog == null)
+            || _headerButton == null || _confirmDialog == null)
         {
             Debug.LogError("[DisplaySettingsSection] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -79,14 +87,14 @@ public class CDisplaySettingsSection : MonoBehaviour
 
         #region BindEvents
         // 자식 UI라 한 번만 등록
-        _previousResolutionButton.onClick.AddListener(OnPreviousResolutionClicked);
-        _nextResolutionButton.onClick.AddListener(OnNextResolutionClicked);
-        _resolutionValueButton.onClick.AddListener(ApplyResolution);
+        _previousResolutionButton.onClick.AddListener(OnClickPreviousResolution);
+        _nextResolutionButton.onClick.AddListener(OnClickNextResolution);
+        _resolutionValueButton.onClick.AddListener(OnClickResolutionValue);
         _fullscreenToggle.onValueChanged.AddListener(OnFullscreenChanged);
         _vSyncToggle.onValueChanged.AddListener(OnVSyncChanged);
-        _previousFrameRateButton.onClick.AddListener(OnPreviousFrameRateClicked);
-        _nextFrameRateButton.onClick.AddListener(OnNextFrameRateClicked);
-        _frameRateValueButton.onClick.AddListener(OnNextFrameRateClicked);
+        _previousFrameRateButton.onClick.AddListener(OnClickPreviousFrameRate);
+        _nextFrameRateButton.onClick.AddListener(OnClickNextFrameRate);
+        _frameRateValueButton.onClick.AddListener(OnClickNextFrameRate);
         #endregion
     }
 
@@ -137,8 +145,16 @@ public class CDisplaySettingsSection : MonoBehaviour
             return;
         }
 
-        // 전체 화면 켜기: 되돌릴 값을 기억하고 바로 적용 후 확인 창
         _pendingFullscreenOff = false;
+
+        // 해제를 적용하기 전에 다시 켬: 바뀐 것이 없으므로 대기 표시만 지움
+        if (isOn && CGameSettings.Fullscreen)
+        {
+            RefreshResolutionRow();
+            return;
+        }
+
+        // 전체 화면 켜기: 되돌릴 값을 기억하고 바로 적용 후 확인 창
         RememberDisplay();
         CGameSettings.SetFullscreen(isOn);
         RefreshResolutionRow();
@@ -155,22 +171,22 @@ public class CDisplaySettingsSection : MonoBehaviour
     }
 
     // 버튼 등록용 (방향 -1 / +1)
-    private void OnPreviousResolutionClicked()
+    private void OnClickPreviousResolution()
     {
         SelectResolution(-1);
     }
 
-    private void OnNextResolutionClicked()
+    private void OnClickNextResolution()
     {
         SelectResolution(1);
     }
 
-    private void OnPreviousFrameRateClicked()
+    private void OnClickPreviousFrameRate()
     {
         SelectFrameRate(-1);
     }
 
-    private void OnNextFrameRateClicked()
+    private void OnClickNextFrameRate()
     {
         SelectFrameRate(1);
     }
@@ -188,7 +204,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     }
 
     // 고른 해상도를 적용하고 유지할지 물음
-    private void ApplyResolution()
+    private void OnClickResolutionValue()
     {
         // 바뀐 게 없으면 무시
         bool hasResolutionChange = _resolutions.Count > 0 && _resolutionIndex != _appliedIndex;
@@ -230,7 +246,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     /// </summary>
     private void OpenConfirm()
     {
-        _confirmDialog.Open(ConfirmMessage, KeepText, RevertText, null, RevertDisplay, ConfirmSeconds, false);
+        _confirmDialog.SetStyle(ConfirmTitle, EConfirmTone.Info).SetSubText(ConfirmSub).Open(ConfirmMessage, KeepText, RevertText, null, RevertDisplay, ConfirmSeconds, false);
     }
 
     // 이전 해상도와 화면 모드로 되돌림
@@ -271,6 +287,7 @@ public class CDisplaySettingsSection : MonoBehaviour
         _previousResolutionButton.interactable = !isEffectiveFullscreen;
         _nextResolutionButton.interactable = !isEffectiveFullscreen;
         _resolutionValueButton.interactable = !isEffectiveFullscreen;
+        RefreshNavigation();
 
         if (isEffectiveFullscreen)
         {
@@ -296,6 +313,7 @@ public class CDisplaySettingsSection : MonoBehaviour
         _previousFrameRateButton.interactable = !isVSync;
         _nextFrameRateButton.interactable = !isVSync;
         _frameRateValueButton.interactable = !isVSync;
+        RefreshNavigation();
 
         if (isVSync)
         {
@@ -305,6 +323,37 @@ public class CDisplaySettingsSection : MonoBehaviour
 
         int frameRate = CGameSettings.FrameRates[_frameRateIndex];
         _frameRateValue.text = frameRate == CGameSettings.UnlimitedFrameRate ? UnlimitedText : string.Format(FrameRateFormat, frameRate);
+    }
+
+    /// <summary>
+    /// 방향 입력 이동을 줄 순서(해상도, 전체 화면, 수직 동기화, 프레임 제한)대로 지정. 막힌 줄은 건너뜀
+    /// </summary>
+    private void RefreshNavigation()
+    {
+        Selectable aboveFullscreen = _resolutionValueButton.interactable ? _resolutionValueButton : _headerButton;
+        Selectable belowVSync = _frameRateValueButton.interactable ? _frameRateValueButton : null;
+
+        _previousResolutionButton.navigation = MakeNavigation(_headerButton, _fullscreenToggle, null, _resolutionValueButton);
+        _resolutionValueButton.navigation = MakeNavigation(_headerButton, _fullscreenToggle, _previousResolutionButton, _nextResolutionButton);
+        _nextResolutionButton.navigation = MakeNavigation(_headerButton, _fullscreenToggle, _resolutionValueButton, null);
+
+        _fullscreenToggle.navigation = MakeNavigation(aboveFullscreen, _vSyncToggle, null, null);
+        _vSyncToggle.navigation = MakeNavigation(_fullscreenToggle, belowVSync, null, null);
+
+        _previousFrameRateButton.navigation = MakeNavigation(_vSyncToggle, null, null, _frameRateValueButton);
+        _frameRateValueButton.navigation = MakeNavigation(_vSyncToggle, null, _previousFrameRateButton, _nextFrameRateButton);
+        _nextFrameRateButton.navigation = MakeNavigation(_vSyncToggle, null, _frameRateValueButton, null);
+    }
+
+    private static Navigation MakeNavigation(Selectable up, Selectable down, Selectable left, Selectable right)
+    {
+        Navigation navigation = new Navigation();
+        navigation.mode = Navigation.Mode.Explicit;
+        navigation.selectOnUp = up;
+        navigation.selectOnDown = down;
+        navigation.selectOnLeft = left;
+        navigation.selectOnRight = right;
+        return navigation;
     }
 
     /// <summary>
