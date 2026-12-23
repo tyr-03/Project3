@@ -43,14 +43,14 @@ public class CSoundController : MonoBehaviour
     { 
         BindMute();
         BindFade();
-        SceneManager.sceneLoaded += (Scene s, LoadSceneMode m) => FadeIn().Forget(); 
+        SceneManager.sceneLoaded += FadeIn; 
        
     }
     protected virtual void OnDisable()
     { 
         UnBindMute();
         UnBindFade();
-        SceneManager.sceneLoaded -= (Scene s, LoadSceneMode m) => FadeIn().Forget();
+        SceneManager.sceneLoaded -= FadeIn;
     }
     #endregion
     
@@ -103,10 +103,9 @@ public class CSoundController : MonoBehaviour
 
         CSceneManager.Instance.IsSceneChanged -= () => FadeOut().Forget(); 
     }
-
-
+     
     private async UniTask FadeOut()
-    {
+    {  
         float minVol = 0f; 
 
         float time = CSceneManager.Instance.FadeInterval;
@@ -114,7 +113,7 @@ public class CSoundController : MonoBehaviour
          
         while (time > minVol)
         {
-            time -= Mathf.Min(Time.deltaTime, 0.05f);
+            time -= Mathf.Min(Time.unscaledDeltaTime, 0.05f);
 
             if(!_source.IsDestroyed())
             {
@@ -125,11 +124,16 @@ public class CSoundController : MonoBehaviour
         }
 
         _source.volume = minVol;
-
     }
   
+
+    private void FadeIn(Scene s, LoadSceneMode m)
+    {
+        FadeIn().Forget();
+    }
     private async UniTask FadeIn()
     { 
+
         float maxVol = 1f;
 
         float interval = CSceneManager.Instance.FadeInterval;
@@ -138,7 +142,7 @@ public class CSoundController : MonoBehaviour
 
         while (time < interval)
         {
-            time += Mathf.Min( Time.deltaTime,0.05f);
+            time += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
 
             if (!_source.IsDestroyed())
             {
@@ -147,9 +151,9 @@ public class CSoundController : MonoBehaviour
                  
             await UniTask.Yield(this.destroyCancellationToken);
         }
-
-
+         
         _source.volume = maxVol;
+         
     }
 
 
