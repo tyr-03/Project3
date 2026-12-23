@@ -12,11 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52d8447d54a356649912a142cf81475b, type: 3}
   m_Name: SkillCameraShake
   m_EditorClassIdentifier: 
+  _damageEffects: 090000000a0000000b0000000c000000
   _minStar: 4
   _targetTypes: 0200000001000000
-  _amplitude: 0.05
-  _rollAngle: 0.5
-  _duration: 0.25
+  _amplitude: 0.08
+  _rollAngle: 1
+  _pitchYawAngle: 0.8
+  _duration: 0.35
   _frequency: 20
-  _bonusPerExtraStar: 0.2
+  _bonusPerStar: 0.1
   _syncImpactDelay: 1

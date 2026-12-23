@@ -34,7 +34,10 @@ public enum SkillEffectType
     Arrow, Fireball, WindField, Lightning, SkillPowerUp,
 
     // 오퍼레이터
-    GoldGainUp, DropRateUp, AttackUp
+    GoldGainUp, DropRateUp, AttackUp,
+
+    // 튜토리얼 존 전용 (에셋에 정수로 저장되므로 새 효과는 항상 맨 뒤에 추가)
+    Bombardment
 }
 
 // [CM-02] 주인공 / 장비 공통 스탯

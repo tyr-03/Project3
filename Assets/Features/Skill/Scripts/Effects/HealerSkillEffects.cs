@@ -21,6 +21,7 @@ public class CHealEffect : ISkillEffect
         float amount = context.Amount;
         float healed = player.Heal(amount);
         context.Overheal += Mathf.Max(0f, amount - healed);
+        context.System.NotifyPlayerHealed(healed);
         context.System.SpawnVfxOnPlayer(context.Unlock);
     }
 }
