@@ -3,7 +3,8 @@ using UnityEngine;
 public class CCurrencyControllerStage : MonoBehaviour
 { 
     [SerializeField] CCombatManager _combat;
-    [SerializeField] CSaveLoadControllerCurrencyStage _save; 
+    [SerializeField] CSaveLoadControllerCurrencyStage _save;
+     
 
     private void Awake()
     {
@@ -44,6 +45,8 @@ public class CCurrencyControllerStage : MonoBehaviour
             return;
         }
 
+        earnedGold = Mathf.FloorToInt(earnedGold * CSkillSystem.Instance.Buffs.GetMultiplier(SkillEffectType.GoldGainUp));
+
         CCurrencyManager.Instance.AddMaterial(earnedGold);
 
         if (stage != null)
@@ -74,7 +77,9 @@ public class CCurrencyControllerStage : MonoBehaviour
         {
             return;
         }
-
+         
+        earnedGold = Mathf.FloorToInt(earnedGold * CSkillSystem.Instance.Buffs.GetMultiplier(SkillEffectType.GoldGainUp));
+         
         CCurrencyManager.Instance.AddMaterial(earnedGold);
 
         if (_save != null)
