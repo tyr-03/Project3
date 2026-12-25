@@ -18,12 +18,28 @@ MonoBehaviour:
   _enemyStatMultiplier: 0.4
   _baseSpawnInterval: 2.1
   _hordeTriggerProgress: 0.75
+  _hordeTriggerProgresses: []
   _hordeSpawnInterval: 0.4
   _hordeDuration: 10
   _hordeSpecialWeightMultiplier: 2.5
   _spawnTable:
   - EnemyData: {fileID: 11400000, guid: 7a232aba4acc24947b71d3c3eff11942, type: 2}
     Weight: 100
+  _scriptedWaves:
+  - WaveName: "\uD29C\uD1A0\uB9AC\uC5BC \uBCF4\uC2A4"
+    TriggerProgress: 0.7
+    Units:
+    - EnemyData: {fileID: 11400000, guid: 7a232aba4acc24947b71d3c3eff11942, type: 2}
+      Count: 1
+      Layout: 0
+      DepthOffset: 0
+      ScaleMultiplier: 1.6
+      HpMultiplier: 8
+      AttackMultiplier: 0
+      MoveSpeedMultiplier: 0
+      GoldMultiplier: 3
+      UseTintColor: 1
+      TintColor: {r: 1, g: 0, b: 0, a: 1}
   _clearCoreReward: 200
   _clearTicketReward: 0
   _unlockFeatureId: unlock_companion_gacha

@@ -18,6 +18,7 @@ MonoBehaviour:
   _enemyStatMultiplier: 3
   _baseSpawnInterval: 0.85
   _hordeTriggerProgress: 0.65
+  _hordeTriggerProgresses: []
   _hordeSpawnInterval: 0.38
   _hordeDuration: 11
   _hordeSpecialWeightMultiplier: 2.5
@@ -30,6 +31,32 @@ MonoBehaviour:
     Weight: 40
   - EnemyData: {fileID: 11400000, guid: 208ec5ad055f5b04b98f6c7c21c09de3, type: 2}
     Weight: 40
+  _scriptedWaves:
+  - WaveName: Tank&Spear
+    TriggerProgress: 0
+    Units:
+    - EnemyData: {fileID: 11400000, guid: 208ec5ad055f5b04b98f6c7c21c09de3, type: 2}
+      Count: 2
+      Layout: 0
+      DepthOffset: 0
+      ScaleMultiplier: 0
+      HpMultiplier: 0
+      AttackMultiplier: 0
+      MoveSpeedMultiplier: 0
+      GoldMultiplier: 0
+      UseTintColor: 0
+      TintColor: {r: 0, g: 0, b: 0, a: 0}
+    - EnemyData: {fileID: 11400000, guid: df9df9f9b862a124ba5e4f3b3857c4e5, type: 2}
+      Count: 4
+      Layout: 2
+      DepthOffset: 1.5
+      ScaleMultiplier: 0
+      HpMultiplier: 0
+      AttackMultiplier: 0
+      MoveSpeedMultiplier: 0
+      GoldMultiplier: 0
+      UseTintColor: 0
+      TintColor: {r: 0, g: 0, b: 0, a: 0}
   _clearCoreReward: 80
   _clearTicketReward: 0
   _unlockFeatureId: 
