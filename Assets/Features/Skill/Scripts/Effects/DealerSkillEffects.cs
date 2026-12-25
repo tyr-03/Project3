@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// 범위 안의 가장 가까운 적 위치에 화살 이펙트를 생성하고, ArrowImpactDelay 뒤 그 적에게 Amount 단일 피해
-/// 그 사이 대상이 죽으면 피해 없음
+/// 그 사이 대상이 죽으면 화살이 떨어진 곳에서 가장 가까운 다른 적이 대신 맞음 (스킬 사거리 안에 남은 적이 없으면 피해 없음)
 /// </summary>
 public class CArrowEffect : ISkillEffect
 {
@@ -22,26 +22,38 @@ public class CArrowEffect : ISkillEffect
             return;
         }
 
-        system.SpawnVfx(context.Unlock, target.Transform.position);
-        system.StartCoroutine(Hit(system, target, context.Amount));
+        Vector3 point = target.Transform.position;
+        system.SpawnVfx(context.Unlock, point);
+        system.StartCoroutine(Hit(system, target, point, context.Range, context.Amount));
     }
 
-    private static IEnumerator Hit(CSkillSystem system, IDamageable target, float damage)
+    private static IEnumerator Hit(CSkillSystem system, IDamageable target, Vector3 point, float range, float damage)
     {
+        int battleId = system.BattleId;
+
         if (system.ArrowImpactDelay > 0f)
         {
             yield return new WaitForSeconds(system.ArrowImpactDelay);
         }
 
-        if (CSkillSystem.IsValid(target))
+        // 그 사이 다음 전투가 시작됐으면 새 적을 맞히지 않음
+        if (system.BattleId != battleId)
         {
-            system.DealDamage(target, damage, EDamageSourceType.ActiveSkill);
+            yield break;
         }
+
+        if (!CSkillSystem.IsValid(target))
+        {
+            target = system.FindNearestEnemy(point, range);
+        }
+
+        system.DealDamage(target, damage, EDamageSourceType.ActiveSkill);
     }
 }
 
 /// <summary>
 /// 범위 안의 가장 가까운 적 위치에 화염구(운석) 이펙트를 생성하고, FireballImpactDelay 뒤 그 지점 주변에 Amount 폭발 피해
+/// 그 사이 대상이 죽어 폭발 범위에 적이 없으면, 가장 가까운 다른 적을 중심으로 폭발 (스킬 사거리 안에 남은 적이 없으면 피해 없음)
 /// </summary>
 public class CFireballEffect : ISkillEffect
 {
@@ -59,18 +71,38 @@ public class CFireballEffect : ISkillEffect
 
         Vector3 point = target.Transform.position;
         system.SpawnVfx(context.Unlock, point);
-        system.StartCoroutine(Explode(system, point, context.Amount));
+        system.StartCoroutine(Explode(system, point, context.Range, context.Amount));
     }
 
-    private static IEnumerator Explode(CSkillSystem system, Vector3 point, float damage)
+    private static IEnumerator Explode(CSkillSystem system, Vector3 point, float range, float damage)
     {
+        int battleId = system.BattleId;
+
         if (system.FireballImpactDelay > 0f)
         {
             yield return new WaitForSeconds(system.FireballImpactDelay);
         }
 
+        // 그 사이 다음 전투가 시작됐으면 새 적을 맞히지 않음
+        if (system.BattleId != battleId)
+        {
+            yield break;
+        }
+
         List<IDamageable> hits = new List<IDamageable>();
         system.FindEnemies(point, system.FireballExplosionRadius, hits);
+
+        if (hits.Count == 0)
+        {
+            IDamageable next = system.FindNearestEnemy(point, range);
+
+            if (next == null)
+            {
+                yield break;
+            }
+
+            system.FindEnemies(next.Transform.position, system.FireballExplosionRadius, hits);
+        }
 
         foreach (IDamageable h in hits)
         {
