@@ -18,6 +18,7 @@ MonoBehaviour:
   _enemyStatMultiplier: 2.5
   _baseSpawnInterval: 0.65
   _hordeTriggerProgress: 0.55
+  _hordeTriggerProgresses: []
   _hordeSpawnInterval: 0.25
   _hordeDuration: 10
   _hordeSpecialWeightMultiplier: 2.5
@@ -30,6 +31,32 @@ MonoBehaviour:
     Weight: 20
   - EnemyData: {fileID: 11400000, guid: 208ec5ad055f5b04b98f6c7c21c09de3, type: 2}
     Weight: 10
+  _scriptedWaves:
+  - WaveName: ZSombieWall
+    TriggerProgress: 0.4
+    Units:
+    - EnemyData: {fileID: 11400000, guid: 7a232aba4acc24947b71d3c3eff11942, type: 2}
+      Count: 3
+      Layout: 1
+      DepthOffset: 0
+      ScaleMultiplier: 0
+      HpMultiplier: 0
+      AttackMultiplier: 0
+      MoveSpeedMultiplier: 0
+      GoldMultiplier: 0
+      UseTintColor: 0
+      TintColor: {r: 0, g: 0, b: 0, a: 0}
+    - EnemyData: {fileID: 11400000, guid: 0e7952eff93aaaf44829f76b6b552720, type: 2}
+      Count: 3
+      Layout: 1
+      DepthOffset: 1.2
+      ScaleMultiplier: 0
+      HpMultiplier: 0
+      AttackMultiplier: 0
+      MoveSpeedMultiplier: 0
+      GoldMultiplier: 0
+      UseTintColor: 0
+      TintColor: {r: 0, g: 0, b: 0, a: 0}
   _clearCoreReward: 75
   _clearTicketReward: 0
   _unlockFeatureId: 
