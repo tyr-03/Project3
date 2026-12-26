@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 
 public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEffectTarget, ISlowable
@@ -41,6 +42,9 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private static readonly int _animDieHash = Animator.StringToHash("Die");
     private static readonly int _animOffsetHash = Animator.StringToHash("AnimOffset");
     private static readonly int _animMirrorHash = Animator.StringToHash("MoveMirror");
+    private static readonly int _baseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int _colorId = Shader.PropertyToID("_Color");
+    private static readonly int _glTFBaseColorId = Shader.PropertyToID("baseColorFactor");
 
     private CEnemyDataSO _data;
     private EnemyStatData _runtimeStat;
@@ -63,6 +67,16 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private bool _isAnimParamsCached;
     private bool _hasAnimOffsetParam;
     private bool _hasMoveMirrorParam;
+
+    private Vector3 _defaultLocalScale = Vector3.one;
+    private bool _isDefaultsCached;
+    private Renderer[] _renderers;
+    private MaterialPropertyBlock _tintPropBlock;
+
+    private float _runtimeSeparationRadius;
+    private int _runtimeGoldReward;
+    private bool _isGiant;
+    private bool _hasTintApplied;
     #endregion
 
     #region Properties
@@ -73,8 +87,11 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     public EnemyStatData RuntimeStat => _runtimeStat;
     public float CurrentHp => _currentHp;
     public float MaxHp => _runtimeStat.MaxHp;
-    public float SeparationRadius => _separationRadius;
     public float EffectiveAttackRange => _effectiveAttackRange;
+    public float SeparationRadius => _runtimeSeparationRadius > 0.0f ? _runtimeSeparationRadius : _separationRadius;
+    public int RuntimeGoldReward => _runtimeGoldReward;
+    public bool IsGiant => _isGiant;
+
     #endregion
 
     public event Action<CEnemyController> OnEnemyDied;
@@ -97,6 +114,22 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         {
             _animator.applyRootMotion = false;
         }
+
+        CacheDefaults();
+    }
+
+    private void CacheDefaults()
+    {
+        if (_isDefaultsCached)
+        {
+            return;
+        }
+
+        _isDefaultsCached = true;
+        _defaultLocalScale = transform.localScale;
+        _runtimeSeparationRadius = _separationRadius;
+        _renderers = GetComponentsInChildren<Renderer>(true);
+        _tintPropBlock = new MaterialPropertyBlock();
     }
 
     public void Initialize
@@ -107,14 +140,62 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         CDamagePipeline pipeline
     )
     {
+        Initialize(data, statMultiplier, playerTarget, pipeline, EnemySpawnModifier.Default);
+    }
+
+    public void Initialize
+    (
+        CEnemyDataSO data,
+        float statMultiplier,
+        IDamageable playerTarget,
+        CDamagePipeline pipeline,
+        EnemySpawnModifier modifier
+    )
+    {
+        CacheDefaults();
+
         _data = data;
         _runtimeStat = data.BaseStat.GetScaled(statMultiplier);
         _playerTarget = playerTarget;
         _pipeline = pipeline;
 
+        float scaleMult = modifier.ScaleMultiplier > 0.0f ? modifier.ScaleMultiplier : 1.0f;
+        float hpMult = modifier.HpMultiplier > 0.0f ? modifier.HpMultiplier : 1.0f;
+        float atkMult = modifier.AttackMultiplier > 0.0f ? modifier.AttackMultiplier : 1.0f;
+        float spdMult = modifier.MoveSpeedMultiplier > 0.0f ? modifier.MoveSpeedMultiplier : 1.0f;
+        float goldMult = modifier.GoldMultiplier > 0.0f ? modifier.GoldMultiplier : 1.0f;
+
+        _runtimeStat.MaxHp *= hpMult;
+        _runtimeStat.Attack *= atkMult;
+        _runtimeStat.MoveSpeed *= spdMult;
+        _runtimeGoldReward = Mathf.Max(1, Mathf.RoundToInt(data.GoldReward * goldMult));
+        _isGiant = modifier.IsGiant;
+
+        transform.localScale = _defaultLocalScale * scaleMult;
+        _runtimeSeparationRadius = _separationRadius * scaleMult;
+
+        if (modifier.UseTintColor)
+        {
+            ApplyVisualTint(modifier.TintColor);
+        }
+        else
+        {
+            ClearVisualTint();
+        }
+
+        float giantRangeBonus = Mathf.Max(0.0f, scaleMult - 1.0f) * 0.45f;
         float randomRangeOffset = _attackDistanceRandomRange > 0.0f ? UnityEngine.Random.Range(0.0f, _attackDistanceRandomRange) : 0.0f;
-        _effectiveAttackRange = _runtimeStat.AttackRange + _attackDistanceBonus + randomRangeOffset;
-        _attackLaneOffsetZ = _attackLaneHalfWidth > 0.0f ? UnityEngine.Random.Range(-_attackLaneHalfWidth, _attackLaneHalfWidth) : 0.0f;
+        _effectiveAttackRange = _runtimeStat.AttackRange + _attackDistanceBonus + giantRangeBonus + randomRangeOffset;
+
+        if (modifier.OverrideLaneOffsetZ)
+        {
+            float clampLimit = Mathf.Max(0.1f, _attackLaneHalfWidth);
+            _attackLaneOffsetZ = Mathf.Clamp(modifier.LaneOffsetZ, -clampLimit, clampLimit);
+        }
+        else
+        {
+            _attackLaneOffsetZ = _attackLaneHalfWidth > 0.0f ? UnityEngine.Random.Range(-_attackLaneHalfWidth, _attackLaneHalfWidth) : 0.0f;
+        }
 
         _currentHp = _runtimeStat.MaxHp;
         _attackTimer = GetReadyAttackTimer();
@@ -152,15 +233,123 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _playerTarget = null;
         OnEnemyDied = null;
         OnReadyToReturnPool = null;
+        _moveSpeedMultiplier = 1.0f;
         _stunEndTime = 0.0f;
         _slowEndTime = 0.0f;
+        _isGiant = false;
+
+        if (_isDefaultsCached)
+        {
+            transform.localScale = _defaultLocalScale;
+            _runtimeSeparationRadius = _separationRadius;
+            ClearVisualTint();
+        }
 
         if (_hitCollider != null)
         {
             _hitCollider.enabled = false;
         }
 
+        if (_animator != null)
+        {
+            _animator.speed = 1.0f;
+        }
+
         SetMovingAnimation(false);
+    }
+
+    private void ApplyVisualTint(Color tintColor)
+    {
+        if (_renderers == null || _tintPropBlock == null)
+        {
+            return;
+        }
+
+        tintColor.a = 1.0f;
+
+        for (int i = 0; i < _renderers.Length; i++)
+        {
+            Renderer r = _renderers[i];
+            if (r == null)
+            {
+                continue;
+            }
+
+            Material[] sharedMats = r.sharedMaterials;
+            if (sharedMats == null || sharedMats.Length == 0)
+            {
+                continue;
+            }
+
+            for (int m = 0; m < sharedMats.Length; m++)
+            {
+                Material shaderMat = sharedMats[m];
+                if (shaderMat == null)
+                {
+                    continue;
+                }
+
+                _tintPropBlock.Clear();
+                bool applied = false;
+
+                if (shaderMat.HasProperty(_baseColorId))
+                {
+                    _tintPropBlock.SetColor(_baseColorId, shaderMat.GetColor(_baseColorId) * tintColor);
+                    applied = true;
+                }
+
+                if (shaderMat.HasProperty(_colorId))
+                {
+                    _tintPropBlock.SetColor(_colorId, shaderMat.GetColor(_colorId) * tintColor);
+                    applied = true;
+                }
+
+                if (shaderMat.HasProperty(_glTFBaseColorId))
+                {
+                    _tintPropBlock.SetColor(_glTFBaseColorId, shaderMat.GetColor(_glTFBaseColorId) * tintColor);
+                    applied = true;
+                }
+
+                if (applied)
+                {
+                    r.SetPropertyBlock(_tintPropBlock, m);
+                    _hasTintApplied = true;
+                }
+                else
+                {
+                    Debug.LogWarning($"색조 프로퍼티를 찾지 못했습니다. Shader: {shaderMat.shader.name}");
+                }
+            }
+        }
+    }
+
+    private void ClearVisualTint()
+    {
+        if (!_hasTintApplied || _renderers == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _renderers.Length; i++)
+        {
+            Renderer r = _renderers[i];
+            if (r == null)
+            {
+                continue;
+            }
+
+            r.SetPropertyBlock(null);
+            Material[] shaderMats = r.sharedMaterials;
+            if (shaderMats != null)
+            {
+                for (int m = 0; m < shaderMats.Length; m++)
+                {
+                    r.SetPropertyBlock(null, m);
+                }
+            }
+        }
+
+        _hasTintApplied = false;
     }
 
     private void Update()

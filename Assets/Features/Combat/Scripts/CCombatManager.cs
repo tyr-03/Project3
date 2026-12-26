@@ -70,10 +70,12 @@ public class CCombatManager : MonoBehaviour
     private int _killedCount;
     private int _earnedGoldInSession;
     private float _spawnTimer;
-    private bool _hordeTriggered;
     private float _hordeRemainingTime;
     private bool _isRepeating;
     private float _lastSpawnOffsetZ = float.NaN;
+    private readonly List<float> _sortedHordeTriggers = new List<float>(4);
+    private int _nextHordeIndex;
+    private readonly List<bool> _scriptedWaveTriggered = new List<bool>(8);
     #endregion
 
     #region Properties
@@ -341,8 +343,8 @@ public class CCombatManager : MonoBehaviour
         _killedCount = 0;
         _earnedGoldInSession = 0;
         _spawnTimer = 0.0f;
-        _hordeTriggered = false;
         _hordeRemainingTime = 0.0f;
+        InitializeStageWaveTrackers(stageData);
 
         EnsureStageEnemyPools(stageData);
         ReturnAllActiveEnemies();
@@ -584,7 +586,6 @@ public class CCombatManager : MonoBehaviour
 
     private void StartHorde()
     {
-        _hordeTriggered = true;
         _state = ECombatState.Horde;
         _hordeRemainingTime = Mathf.Max(0.0f, _currentStage.HordeDuration);
 
@@ -692,23 +693,43 @@ public class CCombatManager : MonoBehaviour
     private void EnsureStageEnemyPools(CStageDataSO stageData)
     {
         IReadOnlyList<EnemySpawnWeight> table = stageData.SpawnTable;
-        if (table == null)
+        if (table != null)
+        {
+            for (int i = 0; i < table.Count; i++)
+            {
+                EnsurePoolForEnemyData(table[i].EnemyData);
+            }
+        }
+
+        IReadOnlyList<ScriptedWaveData> waves = stageData.ScriptedWaves;
+        if (waves != null)
+        {
+            for (int i = 0; i < waves.Count; i++)
+            {
+                List<FormationSpawnUnit> units = waves[i].Units;
+                if (units == null)
+                {
+                    continue;
+                }
+                
+                for (int j = 0; j < units.Count; j++)
+                {
+                    EnsurePoolForEnemyData(units[j].EnemyData);
+                }
+            }
+        }
+    }
+
+    private void EnsurePoolForEnemyData(CEnemyDataSO enemyData)
+    {
+        if (enemyData == null)
         {
             return;
         }
 
-        for (int i = 0; i < table.Count; i++)
-        {
-            CEnemyDataSO enemyData = table[i].EnemyData;
-            if (enemyData == null)
-            {
-               continue; 
-            }
-
-            CEnemyController prefab = enemyData.EnemyPrefab != null ? enemyData.EnemyPrefab : _enemyPrefab;
-            int capacity = enemyData.PoolCapacity > 0 ? enemyData.PoolCapacity : _enemyPoolCapacity;
-            GetOrCreateEnemyPool(prefab, capacity);
-        }
+        CEnemyController prefab = enemyData.EnemyPrefab != null ? enemyData.EnemyPrefab : _enemyPrefab;
+        int capacity = enemyData.PoolCapacity > 0 ? enemyData.PoolCapacity : _enemyPoolCapacity;
+        GetOrCreateEnemyPool(prefab, capacity);
     }
 
     private CObjectPool<CEnemyController> GetOrCreateEnemyPool(CEnemyController prefab, int capacity)
@@ -753,24 +774,149 @@ public class CCombatManager : MonoBehaviour
             return;
         }
 
-        CEnemyController prefab = selectedData.EnemyPrefab != null ? selectedData.EnemyPrefab : _enemyPrefab;
-        int capacity = selectedData.PoolCapacity > 0 ? selectedData.PoolCapacity : _enemyPoolCapacity;
+        SpawnEnemy(selectedData, GetSpreadSpawnPosition(), EnemySpawnModifier.Default);
+    }
+    
+    private void SpawnEnemy(CEnemyDataSO enemyData, Vector3 spawnPosition, EnemySpawnModifier modifier)
+    {
+        if (enemyData == null)
+        {
+            return;
+        }
+
+        CEnemyController prefab = enemyData.EnemyPrefab != null ? enemyData.EnemyPrefab : _enemyPrefab;
+        int capacity = enemyData.PoolCapacity > 0 ? enemyData.PoolCapacity : _enemyPoolCapacity;
         CObjectPool<CEnemyController> pool = GetOrCreateEnemyPool(prefab, capacity);
 
-        Vector3 spawnPosition = GetSpreadSpawnPosition();
         CEnemyController enemy = pool.Get(spawnPosition, Quaternion.identity);
         enemy.Initialize
         (
-            selectedData,
+            enemyData,
             _currentStage.EnemyStatMultiplier,
             _player,
-            _damagePipeline
+            _damagePipeline,
+            modifier
         );
 
         enemy.OnEnemyDied += HandleEnemyDied;
         enemy.OnReadyToReturnPool += HandleEnemyReadyToReturnPool;
         _activeEnemies.Add(enemy);
         _activeEnemyPoolMap[enemy] = pool;
+    }
+    
+    private void CheckAndSpawnScriptedWaves()
+    {
+        IReadOnlyList<ScriptedWaveData> waves = _currentStage.ScriptedWaves;
+        if (waves == null || waves.Count == 0)
+        {
+            return;
+        }
+
+        float currentProgress = Progress;
+        for (int i = 0; i < waves.Count; i++)
+        {
+            if (i >= _scriptedWaveTriggered.Count || _scriptedWaveTriggered[i])
+            {
+                continue;
+            }
+
+            ScriptedWaveData wave = waves[i];
+            if (wave != null && currentProgress >= wave.TriggerProgress)
+            {
+                _scriptedWaveTriggered[i] = true;
+                SpawnScriptedWave(wave);
+            }
+        }
+    }
+
+    private void SpawnScriptedWave(ScriptedWaveData wave)
+    {
+        if (wave.Units == null || wave.Units.Count == 0)
+        {
+            return;
+        }
+
+        Vector3 forwardToPlayer = _player.Transform.position - _spawnPoint.position;
+        forwardToPlayer.y = 0.0f;
+        forwardToPlayer = forwardToPlayer.sqrMagnitude > 0.0001f ? forwardToPlayer.normalized : Vector3.right;
+
+        Debug.Log($"[CombatManager] 특수 대형 웨이브 발동: {wave.WaveName}");
+
+        for (int u = 0; u < wave.Units.Count; u++)
+        {
+            FormationSpawnUnit unit = wave.Units[u];
+            if (unit == null || unit.EnemyData == null || unit.Count <= 0)
+            {
+                continue;
+            }
+
+            for (int i = 0; i <unit.Count; i++)
+            {
+                CalculateFormationOffset
+                (
+                    unit.Layout,
+                    i,
+                    unit.Count,
+                    out float zOffset,
+                    out float extraBackOffset
+                );
+
+                Vector3 spawnPos = _spawnPoint.position;
+                spawnPos.z += zOffset;
+                spawnPos -= forwardToPlayer * (unit.DepthOffset + extraBackOffset);
+
+                SpawnEnemy(unit.EnemyData, spawnPos, unit.ToModifier(zOffset));
+            }
+        }
+    }
+
+    private void CalculateFormationOffset
+    (
+        EFormationLayout layout,
+        int index,
+        int totalCount,
+        out float zOffset,
+        out float extraBackOffset
+    )
+    {
+        zOffset = 0.0f;
+        extraBackOffset = 0.0f;
+
+        float halfWidth = Mathf.Max(0.2f, _spawnHalfWidth);
+
+        switch (layout)
+        {
+            case EFormationLayout.Center:
+                if (totalCount > 1)
+                {
+                    float clusterHalf = Mathf.Min(halfWidth * 0.45f, (totalCount - 1) * 0.45f);
+                    float t = (float)index / (totalCount - 1);
+                    zOffset = Mathf.Lerp(-clusterHalf, clusterHalf, t);
+                }
+                break;
+            case EFormationLayout.HorizontalWall:
+                if (totalCount > 1)
+                {
+                    float t = (float)index / (totalCount - 1);
+                    zOffset = Mathf.Lerp(-halfWidth, halfWidth, t);
+                }
+                break;
+            case EFormationLayout.Flanks:
+                float sign = (index % 2 == 0) ? -1.0f : 1.0f;
+                int row = index / 2;
+                zOffset = sign * Mathf.Max(0.2f, halfWidth - (row * 0.2f));
+                extraBackOffset = row * 0.9f;
+                break;
+            case EFormationLayout.VFormation:
+                if (totalCount > 1)
+                {
+                    float t = (float)index / (totalCount - 1);
+                    float normalizedZ = Mathf.Lerp(-1.0f, 1.0f, t);
+                    zOffset = normalizedZ * halfWidth;
+                    extraBackOffset = Mathf.Abs(normalizedZ) * 2.2f;
+                }
+                break;
+        }
     }
 
     private Vector3 GetSpreadSpawnPosition()
@@ -865,18 +1011,13 @@ public class CCombatManager : MonoBehaviour
         }
 
         _killedCount++;
-        _earnedGoldInSession += enemy.Data.GoldReward;
+        _earnedGoldInSession += enemy.RuntimeGoldReward;
 
         OnSessionGoldChanged?.Invoke(_earnedGoldInSession);
         _flowEvents?.RaiseSessionGoldChanged(_earnedGoldInSession);
 
         OnProgressChanged?.Invoke(Progress);
         _flowEvents?.RaiseProgressChanged(Progress);
-
-        if (!_hordeTriggered && Progress >= _currentStage.HordeTriggerProgress)
-        {
-            StartHorde();
-        }
 
         if (_killedCount >= _currentStage.TargetKillCount)
         {
@@ -889,7 +1030,22 @@ public class CCombatManager : MonoBehaviour
             OnStageCleared?.Invoke(_currentStage, _earnedGoldInSession);
             PublishStageResult(EStageResultType.Clear);
             HandleVictoryPostFlow();
+            return;
         }
+
+        bool shouldTriggerHorde = false;
+        while (_nextHordeIndex < _sortedHordeTriggers.Count && Progress >= _sortedHordeTriggers[_nextHordeIndex])
+        {
+            _nextHordeIndex++;
+            shouldTriggerHorde = true;
+        }
+
+        if (shouldTriggerHorde)
+        {
+            StartHorde();
+        }
+
+        CheckAndSpawnScriptedWaves();
     }
 
     private void HandleEnemyReadyToReturnPool(CEnemyController enemy)
@@ -1017,5 +1173,39 @@ public class CCombatManager : MonoBehaviour
         };
 
         _flowEvents.RaiseStageResult(result);
+    }
+
+    private void InitializeStageWaveTrackers(CStageDataSO stageData)
+    {
+        _sortedHordeTriggers.Clear();
+        _nextHordeIndex = 0;
+
+        IReadOnlyList<float> multiTriggers = stageData.HordeTriggerProgresses;
+        if (multiTriggers != null && multiTriggers.Count > 0)
+        {
+            for (int i = 0; i < multiTriggers.Count; i++)
+            {
+                if (multiTriggers[i] > 0.0f)
+                {
+                    _sortedHordeTriggers.Add(multiTriggers[i]);
+                }
+            }
+
+            _sortedHordeTriggers.Sort();
+        }
+        else if (stageData.HordeTriggerProgress > 0.0f)
+        {
+            _sortedHordeTriggers.Add(stageData.HordeTriggerProgress);
+        }
+
+        _scriptedWaveTriggered.Clear();
+        IReadOnlyList<ScriptedWaveData> waves = stageData.ScriptedWaves;
+        if (waves != null)
+        {
+            for (int i = 0; i < waves.Count; i++)
+            {
+                _scriptedWaveTriggered.Add(false);
+            }
+        }
     }
 }
