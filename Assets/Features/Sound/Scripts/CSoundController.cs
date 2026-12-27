@@ -30,7 +30,7 @@ public class CSoundController : MonoBehaviour
 
         _soundClip.InitDi();  
     }
-    private void Start()
+    protected virtual void Start()
     {
         BindMute();
         BindFade();
@@ -39,7 +39,7 @@ public class CSoundController : MonoBehaviour
     protected virtual void OnEnable()
     { 
         BindMute();
-        BindFade();  
+        BindFade();
     }
     protected virtual void OnDisable()
     { 
