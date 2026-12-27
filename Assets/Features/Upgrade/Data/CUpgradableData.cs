@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 /// <summary>
 /// [CM-01] 동료 / 총기 / 방어구가 공유하는 강화 대상 기반 SO
@@ -9,7 +9,8 @@ public abstract class CUpgradableData : ScriptableObject, IDataId
 	[Header("공통")]
 	[SerializeField] private string _id;
 
-	public string displayName;
+    [Tooltip("화면에 그대로 나오는 이름. 띄어쓰기 포함 한국어 7자(띄어쓰기가 없으면 6자), 영어 10자, 일본어 6자, 중국어 6자까지")]
+    public string displayName;
 	public Grade grade;
 	public Sprite icon;
 	public CUpgradeTableData upgradeTable;
