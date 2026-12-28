@@ -318,6 +318,8 @@ public class CGachaResultPanel : CUIWindow
         _singleArt.sprite = art;
         _singleArt.enabled = art != null;
 
+        CSoundcontrollerGacha.Instance.PlayGachaSound(result.grade);
+
         // 동료 그림 칸은 프리팹 값, 총기는 별도 칸
         RectTransform artRect = _singleArt.rectTransform;
         if (!_hasArtRect)
@@ -363,7 +365,7 @@ public class CGachaResultPanel : CUIWindow
         TMP_MeshInfo[] source = info.CopyMeshInfoVertexData();
         int letters = info.characterCount;
         float end = hit + Mathf.Max(MarkFadeTime, InfoFadeTime, LandTime - LandLead);
-
+         
         float time = 0f;
         while (time < end)
         {
@@ -600,6 +602,7 @@ public class CGachaResultPanel : CUIWindow
 
         float hit = SpotLead + LetterGap * result.grade.ToString().Length;
         float shown = _clock;
+        CSoundcontrollerGacha.Instance.PlayGachaSound(result.grade);
         yield return RevealSingle(result, hit, GetSpotGroups(), true);
 
         // 신규는 입력까지, 중복은 잠깐 보여 주고 넘어간다
