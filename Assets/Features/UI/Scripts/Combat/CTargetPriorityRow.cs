@@ -4,9 +4,10 @@ using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// 대상 우선순위 창의 한 줄. "얼굴 이름  ‹ 값 ›" 형태로, 좌우 버튼으로 값을 바꾼다.
+/// 대상 우선순위 창의 한 칸. 얼굴이나 이름 옆에 "‹ 아이콘 값 ›"을 보여 주고, 좌우 버튼으로 값을 바꾼다.
 /// 사용 방법
-///  - CTargetPriorityPanel이 SetName / SetFace / SetValue / SetInteractable로 채우고, OnValueChanged(줄, 새 값)를 구독한다.
+///  - CTargetPriorityPanel이 SetName / SetFace / SetValue / SetInteractable로 채우고, OnValueChanged(칸, 새 값)를 구독한다.
+///  - 여러 동료의 값을 대표하는 칸은 값이 서로 다를 때 SetMixed를 부른다.
 /// </summary>
 public class CTargetPriorityRow : MonoBehaviour
 {
@@ -16,6 +17,8 @@ public class CTargetPriorityRow : MonoBehaviour
     private const string FarText = "먼 적";
     private const string StrongText = "강한 적";
     private const string WeakText = "약한 적";
+    private const float LockedAlpha = 0.2f;     // 잠긴 칸의 투명도
+    private const string MixedText = "혼합 대상";
     #endregion
 
     #region 인스펙터
@@ -25,12 +28,22 @@ public class CTargetPriorityRow : MonoBehaviour
     [SerializeField] private Button _prevButton;
     [SerializeField] private Button _nextButton;
     [SerializeField] private CanvasGroup _canvasGroup;   // 비활성일 때 흐리게
-    [Tooltip("좌우 버튼이 선택되면 줄 전체를 강조 (밝은 줄 + 왼쪽 막대 + 하늘색 값). 없어도 된다")]
+    [Tooltip("좌우 버튼이 선택되면 칸 전체를 강조 (금색 테두리와 글자). 없어도 된다")]
     [SerializeField] private CUIRowStateView _rowView;
+
+    [Header("값 아이콘")]
+    [SerializeField] private Image _valueIcon;
+    [SerializeField] private Sprite _closeIcon;
+    [SerializeField] private Sprite _farIcon;
+    [SerializeField] private Sprite _strongIcon;
+    [SerializeField] private Sprite _weakIcon;
+    [Tooltip("값이 서로 다를 때의 아이콘. SetMixed를 쓰는 칸만 연결한다")]
+    [SerializeField] private Sprite _mixedIcon;
     #endregion
 
     #region 내부 변수
     private ETargetPriority _value;     // 지금 고른 우선순위
+    private bool _isMixed;              // "혼합 대상"을 보여 주는 중인지
     #endregion
 
     #region 프로퍼티
@@ -47,7 +60,7 @@ public class CTargetPriorityRow : MonoBehaviour
     {
         #region NullCheck
         if (_faceImage == null || _nameLabel == null || _valueLabel == null || _prevButton == null || _nextButton == null
-            || _canvasGroup == null)
+            || _canvasGroup == null || _valueIcon == null)
         {
             Debug.LogError("[TargetPriorityRow] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -115,17 +128,56 @@ public class CTargetPriorityRow : MonoBehaviour
     public void SetValue(ETargetPriority value)
     {
         _value = value;
+        _isMixed = false;
         _valueLabel.text = GetText(value);
+        _valueIcon.sprite = GetIcon(value);
     }
 
     /// <summary>
-    /// 파티원이 없는 줄은 비활성으로 둔다. (흐리게)
+    /// 대표하는 값들이 서로 다를 때 "혼합 대상"으로 보여 준다. (이벤트는 보내지 않는다)
+    /// </summary>
+    public void SetMixed()
+    {
+        _isMixed = true;
+        _valueLabel.text = MixedText;
+        _valueIcon.sprite = _mixedIcon;
+    }
+
+    /// <summary>
+    /// 이 칸의 버튼을 선택한다. 선택돼 있던 다른 버튼을 쓸 수 없게 될 때 부른다.
+    /// </summary>
+    public void Select()
+    {
+        _nextButton.Select();
+    }
+
+    // 우선순위의 아이콘
+    private Sprite GetIcon(ETargetPriority value)
+    {
+        switch (value)
+        {
+            case ETargetPriority.Far:
+                return _farIcon;
+
+            case ETargetPriority.Strong:
+                return _strongIcon;
+
+            case ETargetPriority.Weak:
+                return _weakIcon;
+
+            default:
+                return _closeIcon;
+        }
+    }
+
+    /// <summary>
+    /// 좌우 버튼을 쓸 수 있는지 정한다. 쓸 수 없으면 칸을 흐리게 보여 준다.
     /// </summary>
     public void SetInteractable(bool isInteractable)
     {
         _prevButton.interactable = isInteractable;
         _nextButton.interactable = isInteractable;
-        _canvasGroup.alpha = isInteractable ? 1.0f : 0.4f;
+        _canvasGroup.alpha = isInteractable ? 1.0f : LockedAlpha;
     }
 
     private void OnClickPrev()
@@ -140,11 +192,17 @@ public class CTargetPriorityRow : MonoBehaviour
 
     /// <summary>
     /// 값을 앞(-1) 또는 뒤(+1)로 하나 옮기고 알린다. 끝에서 넘기면 반대쪽 끝으로.
+    /// 혼합 대상에서 넘기면 뒤로는 첫 번째 값, 앞으로는 마지막 값이 된다.
     /// </summary>
     private void ChangeValue(int direction)
     {
         int count = PriorityCount;
         int next = ((int)_value + direction + count) % count;
+
+        if (_isMixed)
+        {
+            next = direction > 0 ? 0 : count - 1;
+        }
 
         SetValue((ETargetPriority)next);
         OnValueChanged?.Invoke(this, _value);

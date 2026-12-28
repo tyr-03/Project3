@@ -1,390 +1,414 @@
-using System;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
-using TMPro;
 
 /// <summary>
-/// CFormationPart의 슬롯 조작 (고르기, 자리 바꾸기, 빼기)과 카드 넣기·끌기 안내
+/// CFormationPart의 슬롯과 카드 조작 (누르기, 교체하기, 빼기, 끌기)
 /// 사용 방법
 ///  - 직접 붙이지 않는다. CFormationPart.cs와 한 클래스(partial)로 합쳐진다.
+///  - 넣기는 모두 Insert, 자리 바꾸기는 모두 Swap을 거친다. 클릭, 번호 입력, 끌기가 같은 함수를 쓴다.
 /// </summary>
 public partial class CFormationPart
 {
-    #region 슬롯 조작 (고르기, 자리 바꾸기, 빼기)
-    // 슬롯이 가리키는 대상: 동료 편성이면 동료, 총기 편성이면 그 동료의 총기
-    private string GetSlotTarget(int slot)
+    #region 내부 변수
+    private int _selectedSlot = NoSlot;     // 고른 슬롯
+    private int _actionSlot = NoSlot;       // 교체하기와 빼기가 나와 있는 슬롯
+    private int _heldSlot = NoSlot;         // 교체하기를 누르고 상대를 기다리는 슬롯
+    private string _heldId;                 // 들어갈 슬롯을 기다리는 카드
+    private string _focusedId;              // 커서가 마지막에 있던 카드
+    private int _dragSlot = NoSlot;         // 끌고 있는 슬롯
+    private int _dragOverSlot = NoSlot;     // 끌던 것이 위에 있는 슬롯
+    private bool _isDraggingCard;
+    private bool _isDraggedOut;             // 끌고 있는 슬롯이 줄 밖에 있는지
+    private float _ignoreClickUntil;        // 이 시각까지 카드 클릭을 무시
+    #endregion
+
+    #region 프로퍼티
+    private bool IsHoldingCard => !string.IsNullOrEmpty(_heldId);
+    private bool IsDragging => _isDraggingCard || _dragSlot != NoSlot;
+    #endregion
+
+    #region 슬롯과 카드의 상태
+    // 총기 편성에서는 동료가 있는 슬롯만 쓸 수 있다
+    private bool IsUsableSlot(int slot)
+    {
+        return !IsGunMode || !string.IsNullOrEmpty(CFormationReader.GetSlotCompanion(slot));
+    }
+
+    // 그 슬롯에 들어 있는 것: 동료 편성이면 동료, 총기 편성이면 그 동료의 총기
+    private string GetSlotContent(int slot)
     {
         string companionId = CFormationReader.GetSlotCompanion(slot);
         return IsGunMode ? CFormationReader.GetCompanionGun(companionId) : companionId;
     }
 
-    // OnClicked 이벤트를 받았을 때
+    private bool HasContent(int slot)
+    {
+        return !string.IsNullOrEmpty(GetSlotContent(slot));
+    }
+
+    // 바로 넣을 수 있는 첫 슬롯 (빈 슬롯, 총기가 없는 동료). 없으면 NoSlot
+    private int FindOpenSlot()
+    {
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            if (IsUsableSlot(i) && !HasContent(i))
+            {
+                return i;
+            }
+        }
+
+        return NoSlot;
+    }
+
+    // 편성하지 않은 동료가 든 총기의 주인. 아니면 null (편성된 동료의 총기는 목록에 없음)
+    private string GetGunOwner(string gunId)
+    {
+        CEquipmentManager equipment = CEquipmentManager.Instance;
+        string owner = IsGunMode && equipment != null ? equipment.GetCompanionUsingGun(gunId) : null;
+        return string.IsNullOrEmpty(owner) ? null : owner;
+    }
+    #endregion
+
+    #region 누르기
     private void HandleSlotClicked(int slot)
     {
-        OnSlotClicked(slot);
+        PressSlot(slot);
     }
 
     /// <summary>
-    /// 슬롯을 눌렀을 때 (마우스 클릭, 확인 입력). 상세 설명의 [슬롯 조작] 순서대로 정한다.
+    /// 슬롯을 눌렀을 때 (클릭, 확인 입력, 번호 입력)
     /// </summary>
-    private void OnSlotClicked(int slot)
+    private void PressSlot(int slot)
     {
-        // 1) 집은 동안: 다른 슬롯이면 바꾸고, 같은 슬롯이면 취소
-        if (IsPicking)
+        if (!IsUsableSlot(slot))
         {
-            if (slot == _pickedSlot)
+            return;
+        }
+
+        if (IsTargetMode)
+        {
+            SelectTarget(slot);
+            return;
+        }
+
+        if (IsSkillMode)
+        {
+            SelectSkillSlot(slot);
+            return;
+        }
+
+        // 상대를 기다리던 슬롯이 있으면 바로 바꾼다
+        if (_heldSlot != NoSlot)
+        {
+            if (slot != _heldSlot)
             {
-                CancelPick();
-            }
-            else
-            {
-                SwapSlots(_pickedSlot, slot);
+                Swap(_heldSlot, slot);
             }
 
             return;
         }
 
-        // 2) 이미 고른 슬롯을 한 번 더: 동료가 있으면 집기
-        if (slot == _selectedSlot && !string.IsNullOrEmpty(CFormationReader.GetSlotCompanion(slot)))
-        {
-            _pickedSlot = slot;
-            Screen.Refresh();
-            SetMessage(GetPickedText());
-            return;
-        }
-
-        // 3) 다른 슬롯: 고르고 고르는 창(보유 목록)으로 이동
-        SelectSlot(slot);
-        SelectInList();
-    }
-
-    private void SelectSlot(int slot)
-    {
+        bool isSameSlot = slot == _selectedSlot;
         _selectedSlot = slot;
 
-        string target = _isSkillMode ? CFormationReader.GetSlotCompanion(slot) : GetSlotTarget(slot);
-
-        if (!string.IsNullOrEmpty(target))
+        if (IsHoldingCard)
         {
-            Screen.SelectedId = target;
-        }
-
-        Screen.Refresh();
-
-        // 동료가 있는 슬롯이면 자리 바꾸기 방법을 알려 줌
-        SetMessage(string.IsNullOrEmpty(CFormationReader.GetSlotCompanion(slot)) ? string.Empty : SwapHintText);
-    }
-
-    // OnSlotDropped 이벤트를 받았을 때
-    private void HandleSlotDropped(int from, int to)
-    {
-        SwapSlots(from, to);
-    }
-
-    // 두 슬롯을 바꿈 (자리 바꾸기, 슬롯을 슬롯에 끌어다 놓기). 총기·스킬은 동료를 따라감
-    private void SwapSlots(int from, int to)
-    {
-        _pickedSlot = NoSlot;
-        CPartyManager party = CPartyManager.Instance;
-
-        if (party == null)
-        {
-            ShowResult(CFormationReader.NotReadyText);
+            PlaceCard(slot, _heldId, _actionSlot == slot);
             return;
         }
 
-        PartyEditResult result = party.MoveSlot(from, to);
-
-        // 바꾼 뒤에는 옮겨 간 슬롯을 고름 (키보드·패드 선택도 그 슬롯으로)
-        if (result == PartyEditResult.Success)
+        // 고른 슬롯을 한 번 더: 교체하기와 빼기
+        if (isSameSlot && HasContent(slot))
         {
-            _selectedSlot = to;
+            ShowActions(slot);
+            return;
         }
 
-        ShowResult(CFormationReader.PartyResultText(result));
-        SelectSlotObject(_selectedSlot);
+        _actionSlot = NoSlot;
+        GameObject card = Screen.ListPanel.FindCard(_focusedId);
+        RefreshAndSelect(card != null ? card : _slots[slot].Button.gameObject);
     }
 
-    private void CancelPick()
+    // 목록 카드에 커서가 왔을 때
+    private void HandleCardFocused(string id)
     {
-        int slot = _pickedSlot;
-        _pickedSlot = NoSlot;
-        SetMessage(string.Empty);
-        Screen.Refresh();
-        SelectSlotObject(slot);
+        _focusedId = id;
     }
 
-    // 키보드·패드 선택을 그 슬롯으로
-    private void SelectSlotObject(int slot)
+    // 목록 카드를 눌렀을 때 (클릭, 확인 입력)
+    private void HandleCardClicked(string id)
     {
-        if (EventSystem.current != null && slot >= 0 && slot < _slots.Length)
-        {
-            EventSystem.current.SetSelectedGameObject(_slots[slot].gameObject);
-        }
-    }
-
-    // 마우스로 슬롯을 슬롯 줄 밖에 놓음: 빼기 (스킬 편성은 빼는 개념이 없음)
-    private void HandleSlotDraggedOut(int slot)
-    {
-        _pickedSlot = NoSlot;
-
-        if (!_isSkillMode)
-        {
-            RemoveFromSlot(slot);
-        }
-    }
-
-    // 한 칸 빼기: 동료 편성 = 그 슬롯의 동료, 총기 편성 = 그 동료의 총기
-    private void RemoveFromSlot(int slot)
-    {
-        _selectedSlot = slot;
-        string companionId = CFormationReader.GetSlotCompanion(slot);
-
-        if (string.IsNullOrEmpty(companionId))
+        // 바로 들어간 뒤 이어진 두 번째 클릭으로 다음 카드까지 들어가지 않게
+        if (Time.unscaledTime < _ignoreClickUntil)
         {
             return;
         }
 
+        _mode = EFormationMode.Normal;
+
+        if (_heldSlot != NoSlot)
+        {
+            PlaceCard(_heldSlot, id, true);
+            return;
+        }
+
+        // 고른 슬롯이 없으면 카드를 든 채 슬롯을 기다린다
+        if (_selectedSlot == NoSlot)
+        {
+            _heldId = id;
+            RefreshAndSelect(GetFirstUsableSlot());
+            return;
+        }
+
+        PlaceCard(_selectedSlot, id, id == _heldId && _actionSlot == _selectedSlot);
+    }
+
+    /// <summary>
+    /// 카드를 슬롯에 넣는다. 물어봐야 하면 교체하기나 확인 창을 띄운다.
+    /// </summary>
+    /// <param name="isConfirmed">이미 확인한 것으로 볼지 (한 번 더 누름, 교체하기, 끌어다 놓기)</param>
+    private void PlaceCard(int slot, string id, bool isConfirmed)
+    {
+        string owner = GetGunOwner(id);
+
+        if (owner != null)
+        {
+            ReleaseHeld();
+            _selectedSlot = slot;
+            DrawSlotStates();
+            CGunTakeDialog.Ask(Screen.ConfirmDialog, owner, () => Insert(slot, id));
+            return;
+        }
+
+        if (isConfirmed || !HasContent(slot))
+        {
+            Insert(slot, id);
+            return;
+        }
+
+        _heldId = id;
+        ShowActions(slot);
+    }
+
+    private void ShowActions(int slot)
+    {
+        _actionSlot = slot;
+        RefreshAndSelect(_slots[slot].SwapButton.gameObject);
+    }
+
+    // 슬롯 위 교체하기: 들고 있는 카드가 있으면 넣고, 없으면 상대를 기다린다
+    private void HandleSwapClicked(int slot)
+    {
+        if (IsHoldingCard)
+        {
+            PlaceCard(slot, _heldId, true);
+            return;
+        }
+
+        _heldSlot = slot;
+        _actionSlot = NoSlot;
+        int next = FindUsableSlot(slot, 1);
+        next = next != NoSlot ? next : FindUsableSlot(slot, -1);
+        RefreshAndSelect(next != NoSlot ? _slots[next].Button.gameObject : Screen.ListPanel.FindCard(_focusedId));
+    }
+
+    private void HandleRemoveClicked(int slot)
+    {
+        Remove(slot);
+    }
+    #endregion
+
+    #region 넣기, 바꾸기, 빼기
+    private void Insert(int slot, string id)
+    {
         CPartyManager party = CPartyManager.Instance;
         CEquipmentManager equipment = CEquipmentManager.Instance;
 
-        if (IsGunMode && equipment != null)
-        {
-            ShowResult(CFormationReader.EquipmentResultText(equipment.UnequipCompanion(companionId)));
-        }
-        else if (!IsGunMode && party != null)
-        {
-            ShowResult(CFormationReader.PartyResultText(party.Unequip(slot)));
-        }
-        else
-        {
-            ShowResult(CFormationReader.NotReadyText);
-        }
-    }
-    #endregion
-
-    #region 카드 넣기
-    // 카드를 패드로 고르기만 했을 때: 상세만 바꿈
-    private void ShowDetail(string id)
-    {
-        Screen.SelectedId = id;
-        Screen.ListPanel.SetSelected(id);
-        DrawDetail();
-    }
-
-    #region 끌기 안내
-    // 끌던 슬롯·카드가 슬롯 위로 올라옴: 놓으면 무슨 일이 생기는지 안내 줄에 씀 (동료 편성만)
-    private void HandleSlotDragEnter(int slot, int fromSlot, string cardId)
-    {
-        if (IsGunMode || _isSkillMode)
+        if (party == null || equipment == null || !Screen.IsOpen)
         {
             return;
         }
 
-        if (fromSlot >= 0)
+        string previousId = GetSlotContent(slot);
+        string companionId = CFormationReader.GetSlotCompanion(slot);
+
+        if (string.IsNullOrEmpty(previousId))
         {
-            string from = GetShortName(CFormationReader.GetSlotCompanion(fromSlot));
-            string to = GetShortName(CFormationReader.GetSlotCompanion(slot));
-            SetMessage(string.Format(DragSwapFormat, from, CNameText.Josa(from, "과", "와"), to), _blockedMessageColor);
-            return;
+            _ignoreClickUntil = Time.unscaledTime + IgnoreClickSeconds;
         }
 
-        string cardName = GetShortName(cardId);
-        SetMessage(string.Format(DragInsertFormat, slot + 1, cardName, CNameText.Josa(cardName, "이", "가")), _guideMessageColor);
-    }
-
-    private void HandleSlotDragLeave(int slot)
-    {
-        SetMessage(string.Empty);
-    }
-
-    // 슬롯을 끄는 중 줄 밖으로 나가면 "놓으면 딜러가 편성에서 해제됩니다."
-    private void HandleSlotDragOutChanged(int slot, bool isOut)
-    {
-        if (IsGunMode || _isSkillMode)
-        {
-            return;
-        }
-
-        if (!isOut)
-        {
-            SetMessage(string.Empty);
-            return;
-        }
-
-        string memberName = GetShortName(CFormationReader.GetSlotCompanion(slot));
-        SetMessage(string.Format(DragOutFormat, memberName, CNameText.Josa(memberName, "이", "가")), _removeMessageColor);
-    }
-
-    // 색을 정해서 안내 줄을 씀 (끌기 안내용)
-    private void SetMessage(string message, Color color)
-    {
-        SetMessage(message);
-        _messageLabel.color = color;
-    }
-
-    // "딜러 SSR" → "딜러" (뒤에 붙은 등급을 뺀 동료 이름)
-    private static string GetShortName(string companionId)
-    {
-        string companionName = CFormationReader.GetCompanionName(companionId);
-
-        if (string.IsNullOrEmpty(companionName))
-        {
-            return string.Empty;
-        }
-
-        int space = companionName.LastIndexOf(' ');
-
-        if (space > 0 && companionName.Substring(space + 1).ToUpperInvariant() == companionName.Substring(space + 1))
-        {
-            companionName = companionName.Substring(0, space);
-        }
-
-        return companionName;
-    }
-    #endregion
-
-    // OnCardDropped 이벤트를 받았을 때
-    private void HandleCardDropped(int slot, string id)
-    {
-        OnCardDropped(slot, id);
-    }
-
-    // 카드를 슬롯에 끌어다 놓음: 그 슬롯을 고르고 넣음 (스킬 편성이면 그 슬롯 동료의 스킬을 바꿈)
-    private void OnCardDropped(int slot, string id)
-    {
-        _selectedSlot = slot;
-
-        if (_isSkillMode)
-        {
-            OnSkillCardClicked(id);
-            return;
-        }
-
-        AssignToSlot(id);
-    }
-
-    // 카드를 눌렀을 때(확인 입력 · 더블클릭): 고른 슬롯에 넣음
-    private void AssignToSlot(string id)
-    {
-        Screen.SelectedId = id;
+        // 밀려난 카드가 들어간 카드의 자리에 놓이도록 바꾸기 전에 순서를 붙잡는다
+        Screen.ListPanel.KeepOrder(id, previousId);
+        ClearHeld();
 
         if (IsGunMode)
         {
-            AssignGun(id);
+            equipment.EquipToCompanion(companionId, id);
         }
         else
         {
-            AssignCompanion(id);
+            party.Equip(slot, id);
+        }
+
+        _selectedSlot = FindOpenSlot();
+        Screen.Refresh();
+
+        // 커서가 있던 카드 자리는 그대로 두고, 사라진 버튼에 있었으면 밀려난 카드로 옮긴다
+        if (!IsCursorAlive())
+        {
+            GameObject card = Screen.ListPanel.FindCard(previousId);
+            Select(card != null ? card : _slots[slot].Button.gameObject);
         }
     }
 
-    private void AssignCompanion(string companionId)
+    // 두 슬롯을 바꾼다. 동료 편성은 동료끼리, 총기 편성은 총기끼리
+    private void Swap(int from, int to)
     {
         CPartyManager party = CPartyManager.Instance;
+        CEquipmentManager equipment = CEquipmentManager.Instance;
+        ClearHeld();
 
-        if (party == null)
+        if (party == null || equipment == null)
         {
-            ShowResult(CFormationReader.NotReadyText);
             return;
         }
 
-        PartyEditResult result = party.Equip(_selectedSlot, companionId);
-
-        // 다음 빈 슬롯으로 넘어가 연달아 넣기 쉽게 (어느 슬롯이 비었는지는 팀원 데이터에서 다시 읽음)
-        if (result == PartyEditResult.Success)
+        if (IsGunMode)
         {
-            int empty = CFormationReader.FindEmptySlot();
+            string fromCompanion = CFormationReader.GetSlotCompanion(from);
+            string toCompanion = CFormationReader.GetSlotCompanion(to);
+            string fromGun = CFormationReader.GetCompanionGun(fromCompanion);
+            string toGun = CFormationReader.GetCompanionGun(toCompanion);
 
-            if (empty >= 0)
+            // 총기를 옮기면 원래 들고 있던 동료는 팀원 쪽에서 빈손이 되므로 있는 총기만 옮긴다
+            if (!string.IsNullOrEmpty(toGun))
             {
-                _selectedSlot = empty;
+                equipment.EquipToCompanion(fromCompanion, toGun);
+            }
+
+            if (!string.IsNullOrEmpty(fromGun))
+            {
+                equipment.EquipToCompanion(toCompanion, fromGun);
             }
         }
+        else
+        {
+            party.MoveSlot(from, to);
+        }
 
-        ShowResult(CFormationReader.PartyResultText(result));
+        _selectedSlot = FindOpenSlot();
+        RefreshAndSelect(_slots[to].Button.gameObject);
     }
 
-    private void AssignGun(string gunId)
+    // 슬롯을 비운다. 다시 채우기 쉽게 그 슬롯을 고른 채로 둔다
+    private void Remove(int slot)
     {
+        CPartyManager party = CPartyManager.Instance;
         CEquipmentManager equipment = CEquipmentManager.Instance;
-        string companionId = CFormationReader.GetSlotCompanion(_selectedSlot);
+        ClearHeld();
 
-        if (equipment == null)
+        if (party == null || equipment == null)
         {
-            ShowResult(CFormationReader.NotReadyText);
             return;
         }
 
-        // 어느 동료에게 줄지는 화면이 고른 슬롯으로 정함. 빈 슬롯이면 줄 대상이 없음
-        if (string.IsNullOrEmpty(companionId))
+        if (IsGunMode)
         {
-            ShowResult(NeedCompanionText);
-            return;
+            equipment.UnequipCompanion(CFormationReader.GetSlotCompanion(slot));
+        }
+        else
+        {
+            party.Unequip(slot);
         }
 
-        ShowResult(CFormationReader.EquipmentResultText(equipment.EquipToCompanion(companionId, gunId)));
+        _selectedSlot = slot;
+        RefreshAndSelect(_slots[slot].Button.gameObject);
     }
 
-    // 결과 문구를 띄우고 다시 그림 (팀원 이벤트로도 다시 그려지지만, 실패해서 이벤트가 없을 때도 선택 표시를 맞추기 위해)
-    private void ShowResult(string message)
+    // 들고 있던 것과 나와 있던 버튼을 지운다. 화면은 다시 그리지 않는다
+    private void ClearHeld()
     {
+        _heldId = null;
+        _heldSlot = NoSlot;
+        _actionSlot = NoSlot;
+        _dragSlot = NoSlot;
+        _dragOverSlot = NoSlot;
+        _isDraggingCard = false;
+        _isDraggedOut = false;
+    }
+
+    private void ReleaseHeld()
+    {
+        ClearHeld();
         Screen.Refresh();
-        SetMessage(message);
+    }
+    #endregion
+
+    #region 끌기
+    private void HandleCardDragStarted(string id)
+    {
+        _mode = EFormationMode.Normal;
+        ReleaseHeld();
+        _isDraggingCard = true;
+        DrawSlotStates();
     }
 
-    // 안내 줄을 쓰고 색을 고른다. 안내(하늘색) / 막힘(금색) / 그 밖의 결과(원래 색)
-    // 빈 글이면, 동료가 한 명도 편성되지 않은 동료 편성 화면에서는 편성 안내를 띄움
-    private void SetMessage(string message)
+    private void HandleCardDragEnded()
     {
-        if (!_hasMessageColor)
-        {
-            _messageColor = _messageLabel.color;
-            _hasMessageColor = true;
-        }
-
-        if (string.IsNullOrEmpty(message) && !IsGunMode && !_isSkillMode && CFormationBulkEdit.CountPartyMembers() == 0)
-        {
-            message = VacantHintText;
-        }
-        else if (string.IsNullOrEmpty(message) && _isSkillMode && _skillView != null)
-        {
-            message = SkillSavedHintText;
-        }
-
-        Color color = _messageColor;
-
-        if (message == NeedCompanionText || message == GunZoneLockedText
-            || message == CFormationReader.PlayerGunText || message == CFormationReader.LockedText)
-        {
-            color = _blockedMessageColor;
-        }
-        else if (message == VacantHintText || message == SwapHintText || (IsPicking && message == GetPickedText()))
-        {
-            color = _guideMessageColor;
-        }
-        else if (message == SkillSavedHintText)
-        {
-            color = _noteMessageColor;
-        }
-
-        _messageLabel.color = color;
-        _messageLabel.text = message;
+        _isDraggingCard = false;
+        _dragOverSlot = NoSlot;
+        DrawSlotStates();
     }
 
-    // "딜러와 자리를 바꿀 동료를 선택하세요." (집은 슬롯의 동료 이름)
-    private string GetPickedText()
+    private void HandleSlotDragStarted(int slot)
     {
-        string companionName = GetShortName(CFormationReader.GetSlotCompanion(_pickedSlot));
+        ReleaseHeld();
+        CUpgradeEntry entry = Screen.Source.Get(GetSlotContent(slot));
+        entry.partyNumber = 0;
+        entry.ownerFace = null;
+        _dragCard.Setup(entry, true, null, null);
+        _dragSlot = slot;
+        DrawSlotStates();
+    }
 
-        if (string.IsNullOrEmpty(companionName))
+    private void HandleSlotDragOutChanged(int slot, bool isOut)
+    {
+        _isDraggedOut = isOut;
+        DrawSlotStates();
+    }
+
+    private void HandleSlotDragEnded(int slot, bool isDroppedOut)
+    {
+        ClearHeld();
+
+        if (isDroppedOut)
         {
-            return PickedText;
+            Remove(slot);
+            return;
         }
 
-        return string.Format(PickedNameFormat, companionName, CNameText.Josa(companionName, "과", "와"));
+        DrawSlotStates();
+    }
+
+    private void HandleDragEntered(int slot)
+    {
+        _dragOverSlot = slot;
+        DrawSlotStates();
+    }
+
+    private void HandleDragLeft()
+    {
+        _dragOverSlot = NoSlot;
+        DrawSlotStates();
+    }
+
+    private void HandleCardDropped(int slot, string id)
+    {
+        PlaceCard(slot, id, true);
+    }
+
+    private void HandleSlotDropped(int from, int to)
+    {
+        Swap(from, to);
     }
     #endregion
 }

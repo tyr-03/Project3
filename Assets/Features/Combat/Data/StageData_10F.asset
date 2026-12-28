@@ -47,6 +47,10 @@ MonoBehaviour:
       GoldMultiplier: 0
       UseTintColor: 0
       TintColor: {r: 0, g: 0, b: 0, a: 0}
+      ArmorRatio: 0
+      ArmorDamageReduction: 0.3
+      BreakDuration: 2
+      BreakDamageMultiplier: 1.5
   - WaveName: FinalBoss
     TriggerProgress: 0.7
     Units:
@@ -61,6 +65,10 @@ MonoBehaviour:
       GoldMultiplier: 5
       UseTintColor: 1
       TintColor: {r: 1, g: 0.01863086, b: 0, a: 1}
+      ArmorRatio: 0.55
+      ArmorDamageReduction: 0.3
+      BreakDuration: 2
+      BreakDamageMultiplier: 1.5
     - EnemyData: {fileID: 11400000, guid: df9df9f9b862a124ba5e4f3b3857c4e5, type: 2}
       Count: 2
       Layout: 2
@@ -72,6 +80,10 @@ MonoBehaviour:
       GoldMultiplier: 0
       UseTintColor: 0
       TintColor: {r: 0, g: 0, b: 0, a: 0}
+      ArmorRatio: 0
+      ArmorDamageReduction: 0.3
+      BreakDuration: 2
+      BreakDamageMultiplier: 1.5
   _clearCoreReward: 100
   _clearTicketReward: 0
   _unlockFeatureId: 

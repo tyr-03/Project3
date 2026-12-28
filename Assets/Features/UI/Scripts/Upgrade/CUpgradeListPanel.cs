@@ -1,90 +1,95 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using TMPro;
 
 #region 상세 설명
 /*
-[강화·편성 화면이 같이 쓰는 오른쪽 보유 목록]
-두 화면의 오른쪽 목록(제목, 정렬, 오름·내림차순, 카드)은 모양과 동작이 같아서 이 부품 하나로 모았다.
-화면은 "무엇을 보여 줄지(제공자)"와 "카드를 고르거나 눌렀을 때 할 일"만 정한다.
+[강화, 편성, 알파 장비 화면이 같이 쓰는 오른쪽 보유 목록]
+화면은 "무엇을 보여 줄지(제공자)"와 "카드를 눌렀을 때 할 일"만 정하고, 정렬과 카드 그리기는 이 부품이 맡는다.
 
-- 정렬은 펼침 목록(CDropdownList)으로 고른다: 항목은 제공자(CListSource.SortOptions)가 정한다. 기본은 레벨.
-  동료 = 기본 / 레벨 / 등급 / 획득순 / 속성, 총기 = 획득순 / 레벨 / 등급 / 종류
-- 종류(속성)를 고르면 오른쪽에 종류 필터 펼침 목록(_kindFilterDropdown)이 열린다. (제공자의 KindFilterNames가 있을 때만, 동료 = 전체 / 힐러 / 딜러 / 에스퍼 / 오퍼레이터, 총기 = 전체 / 권총 / 돌격소총 / 샷건 / 저격총)
-  필터 버튼은 종류 정렬인 동안만 보이고, 다른 정렬을 고르면 필터는 전체로 돌아간다.
-  정렬 상태는 이 부품이 기억한다. 화면을 닫았다 열어도 유지되고 게임을 끄면 처음으로 돌아간다. (팀원 인벤토리 UI와 같은 방식)
-- Gameplay/Target 입력: 정렬 목록을 펼치고 접는다. 이 부품이 들어 있는 화면이 맨 위 창일 때만 반응한다.
-  (스탯 표·확인 창 등이 위에 떠 있으면 무시. 펼친 동안에는 목록이 맨 위라 Target 입력으로 다시 접힌다)
-- 정렬이나 순서가 바뀌면 OnSortChanged로 알린다. 화면은 다시 그리기만 하면 된다.
-- 카드는 목록이 바뀔 때마다 새로 만들지 않고 다시 채운다. 모자라면 더 만들고, 남으면 끈다. (패드 선택이 끊기지 않게)
+[정렬]
+- 기준은 펼침 목록(CDropdownList)으로 고른다. 레벨(처음 값), 등급, 획득순, 종류(동료는 속성, 총기는 총기 종류) 순서다.
+- 화살표가 아래면 높은 순, 위면 낮은 순이다. 처음에는 높은 순이다.
+- 고른 기준은 이 부품이 기억한다. 화면을 닫았다 열어도 유지되고 게임을 끄면 처음으로 돌아간다.
+- Target 입력으로 펼치고 접는다. 이 부품이 들어 있는 화면이 맨 위 창일 때만 반응한다.
+
+[카드]
+- 목록이 바뀔 때마다 새로 만들지 않고 다시 채운다. 모자라면 더 만들고, 남으면 끈다. (패드 선택이 끊기지 않게)
+- 커서가 카드가 아닌 곳(슬롯, 버튼)에 있거나 정렬 목록이 열려 있으면 카드를 어둡게 한다. 고른 카드는 밝게 남는다.
+- 장비나 편성을 바꾼 직후에는 카드 순서가 섞이지 않게 KeepOrder로 순서를 붙잡는다. 정렬을 바꾸거나 목록에 없던 카드가 나타나면 풀린다.
 */
 #endregion
 /// <summary>
-/// 강화·편성 화면의 오른쪽 보유 목록 (제목, 정렬 펼침 목록, 오름·내림차순, 카드)
+/// 오른쪽 보유 목록 (정렬 펼침 목록, 순서 화살표, 카드)
 /// 사용 방법
 ///  - UIUpgradeListPanel 프리팹을 화면에 넣고 화면 스크립트에 연결한다.
-///  - 화면은 SetSource(제공자)로 목록을 정하고, GetList()로 정렬된 목록을 받아 Draw(목록, 고른 id, 골랐을 때, 눌렀을 때)로 그린다.
-///  - OnSortChanged를 구독해 다시 그린다.
+///  - SetSource(제공자)로 목록을 정하고, GetList()로 받은 목록을 Draw로 그린다. OnSortChanged를 구독해 다시 그린다.
+///  - 카드 끌기는 AllowDrag를 켜고 OnCardDragStarted / OnCardDragEnded로 받는다.
 /// </summary>
 public class CUpgradeListPanel : MonoBehaviour
 {
     #region 상수
-    private const string AcquiredText = "획득순";
-    private const string DefaultText = "기본";
     private const string LevelText = "레벨";
     private const string GradeText = "등급";
-    private const string AscendingIconText = "오름차순";
-    private const string DescendingIconText = "내림차순";
-    private const string DescendingText = "↓ 내림차순";
-    private const string AscendingText = "↑ 오름차순";
-    private const string CountFormat = "{0}  <size=22><style=Accent>{1}</style></size>";
-    private const string EmptyListText = "보유한 대상이 없습니다.";
+    private const string AcquiredText = "획득순";
     #endregion
 
     #region 인스펙터
-    [SerializeField] private TMP_Text _titleLabel;
     [SerializeField] private CDropdownList _sortDropdown;
-    [Tooltip("종류(속성) 정렬을 고르면 오른쪽에 여는 필터 목록. 비워 두면 필터 없이 종류 정렬만")]
-    [SerializeField] private CDropdownList _kindFilterDropdown;
     [SerializeField] private Button _orderButton;
-    [SerializeField] private TMP_Text _orderLabel;
-    [SerializeField] private Transform _cardParent;
+    [Tooltip("높은 순일 때 아래를 보는 화살표")]
+    [SerializeField] private RectTransform _orderArrow;
+    [Tooltip("목록이 비었을 때 함께 어두워지는 정렬 줄")]
+    [SerializeField] private CanvasGroup _sortHead;
+    [SerializeField, Range(0f, 1f)] private float _emptyHeadAlpha = 0.45f;
+    [SerializeField] private GridLayoutGroup _cardGrid;
     [SerializeField] private CUpgradeCard _cardPrefab;
-    [Tooltip("오름·내림차순 화살표. 비어 있으면 글자에 화살표를 넣는다")]
-    [SerializeField] private Image _orderArrow;
-    [SerializeField] private TMP_Text _emptyLabel;
-    #endregion
-
-    #region 이벤트
-    // 정렬 기준이나 오름·내림차순이 바뀌었을 때 (화면이 다시 그림)
-    public event Action OnSortChanged;
+    [Tooltip("카드가 보이는 영역. 열 수에 맞춰 너비를 바꾼다")]
+    [SerializeField] private RectTransform _viewport;
     #endregion
 
     #region 내부 변수
-    // 제공자가 없을 때 펼침 목록의 항목 순서 (번호 = 이 배열의 칸). 있으면 제공자의 SortOptions
-    private EUpgradeSort[] _fallbackSortOrder =
+    // 펼침 목록의 항목 순서
+    private EUpgradeSort[] _sortOrder =
     {
-        EUpgradeSort.Acquired, EUpgradeSort.Level, EUpgradeSort.Grade, EUpgradeSort.Kind
+        EUpgradeSort.Level, EUpgradeSort.Grade, EUpgradeSort.Acquired, EUpgradeSort.Kind
     };
-
+    private readonly List<string> _sortNames = new List<string>();
+    private readonly List<CUpgradeCard> _cards = new List<CUpgradeCard>();
+    private readonly List<string> _keptOrder = new List<string>();      // 붙잡아 둔 카드 순서 (비었으면 정렬 순서대로)
     private CListSource _source;
-    private IBackHandler _owner;        // 이 목록이 들어 있는 화면 (단축키는 이 화면이 맨 위일 때만)
+    private IBackHandler _owner;            // 이 목록이 들어 있는 화면 (단축키는 이 화면이 맨 위일 때만)
     private EUpgradeSort _sort = EUpgradeSort.Level;
     private bool _isAscending;
-    private readonly List<CUpgradeCard> _cards = new List<CUpgradeCard>();
-    private bool _skillLayout;
-    private Vector2 _scrollPosition;
-    private readonly List<string> _sortNames = new List<string>();
+    private string _selectedId;
+    private bool _isDimmed;
+    #endregion
+
+    #region 이벤트
+    // 정렬 기준이나 순서가 바뀌었을 때 (화면이 다시 그림)
+    public event Action OnSortChanged;
+    // 카드를 끌기 시작했을 때 (카드 id) / 끝났을 때
+    public event Action<string> OnCardDragStarted;
+    public event Action OnCardDragEnded;
+    #endregion
+
+    #region 프로퍼티
+    // 카드를 마우스로 끌 수 있는지 (다음 Draw부터 적용)
+    public bool AllowDrag { get; set; }
+    // 카드에 성급을 보일지 (다음 Draw부터 적용)
+    public bool ShowStar { get; set; }
+    // 맨 왼쪽 카드에서 왼쪽 입력을 했을 때 갈 곳 (다음 Draw부터 적용. 없으면 null)
+    public Selectable LeftTarget { get; set; }
     #endregion
 
     #region 이벤트 함수
     private void Awake()
     {
         #region NullCheck
-        if (_titleLabel == null || _sortDropdown == null || _orderButton == null || _orderLabel == null
-            || _cardParent == null || _cardPrefab == null || _emptyLabel == null)
+        if (_sortDropdown == null || _orderButton == null || _orderArrow == null || _sortHead == null
+            || _cardGrid == null || _cardPrefab == null || _viewport == null)
         {
             Debug.LogError("[UpgradeListPanel] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -92,19 +97,16 @@ public class CUpgradeListPanel : MonoBehaviour
         }
         #endregion
 
-        // 부모 중에서 화면(CCampManageScreen 등 뒤로가기를 받는 창)을 찾음
+        // 부모 중에서 뒤로가기를 받는 화면을 찾음
         _owner = GetComponentInParent<IBackHandler>();
 
+        #region BindEvents
         _orderButton.onClick.AddListener(OnClickOrder);
         _sortDropdown.OnValueChanged += HandleSortSelected;
-
-        if (_kindFilterDropdown != null)
-        {
-            _kindFilterDropdown.OnValueChanged += HandleKindFilterSelected;
-        }
+        #endregion
     }
 
-    // 화면이 열릴 때 켜지므로, 열려 있는 동안만 단축키를 받음
+    // 화면이 열려 있는 동안만 단축키를 받음
     private void OnEnable()
     {
         CCampInputHandler input = CCampInputHandler.Instance;
@@ -124,41 +126,51 @@ public class CUpgradeListPanel : MonoBehaviour
             input.OnTarget -= HandleSortKey;
         }
     }
-    #endregion
 
-    #region 프로퍼티
-    public EUpgradeSort Sort => _sort;
-    private EUpgradeSort[] SortOrder => _source != null ? _source.SortOptions : _fallbackSortOrder;
-    public bool IsAscending => _isAscending;
-    // 카드를 마우스로 끌어다 놓을 수 있는지 (편성 파트만 켬. 다음 Draw부터 적용)
-    public bool AllowDrag { get; set; }
+    private void Update()
+    {
+        bool isDimmed = IsCursorOutside();
+
+        if (isDimmed != _isDimmed)
+        {
+            _isDimmed = isDimmed;
+            RefreshDim();
+        }
+    }
     #endregion
 
     /// <summary>
-    /// 보여 줄 목록 제공자를 정한다. 제목과 정렬 이름(종류 정렬 이름은 제공자마다 다름)을 바꾼다.
+    /// 보여 줄 목록 제공자를 정한다. 종류 정렬의 이름이 제공자마다 다르다.
     /// </summary>
     public void SetSource(CListSource source)
     {
-        _source = source;
-        _titleLabel.text = source.ListTitle;
-
-        _sortNames.Clear();
-
-        for (int i = 0; i < SortOrder.Length; i++)
+        if (_source == source)
         {
-            _sortNames.Add(GetSortName(SortOrder[i]));
+            return;
         }
 
-        // 이 제공자에 없는 정렬이었으면 레벨로
-        if (Array.IndexOf(SortOrder, _sort) < 0)
+        _source = source;
+        _keptOrder.Clear();
+        _sortNames.Clear();
+
+        for (int i = 0; i < _sortOrder.Length; i++)
         {
-            _sort = EUpgradeSort.Level;
+            _sortNames.Add(GetSortName(_sortOrder[i]));
         }
 
         _sortDropdown.SetOptions(_sortNames);
-        _sortDropdown.SetValue(Array.IndexOf(SortOrder, _sort));
-        RefreshKindFilter();
+        _sortDropdown.SetValue(Array.IndexOf(_sortOrder, _sort));
         DrawOrder();
+    }
+
+    /// <summary>
+    /// 한 줄에 놓을 카드 수를 정한다. 오른쪽 끝을 맞춘 채 너비가 바뀐다.
+    /// </summary>
+    public void SetColumns(int count)
+    {
+        float width = _cardGrid.cellSize.x * count + _cardGrid.spacing.x * (count - 1);
+        _cardGrid.constraintCount = count;
+        _viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
     }
 
     /// <summary>
@@ -172,15 +184,20 @@ public class CUpgradeListPanel : MonoBehaviour
     /// <summary>
     /// 카드를 그린다.
     /// </summary>
-    /// <param name="list">그릴 목록 (GetList로 받은 것, 화면이 표시를 덮어써도 됨)</param>
-    /// <param name="selectedId">선택 테두리를 켤 대상</param>
-    /// <param name="onSelected">카드가 골라졌을 때 (패드로 옮김, 마우스 클릭)</param>
-    /// <param name="onClicked">눌렀을 때 (확인 입력, 마우스 더블클릭). 없으면 null → 눌러도 onSelected</param>
-    public void Draw(List<CUpgradeEntry> list, string selectedId, Action<string> onSelected, Action<string> onClicked)
+    /// <param name="list">그릴 목록 (GetList로 받아 화면이 고친 것)</param>
+    /// <param name="selectedId">고른 카드. 없으면 null</param>
+    /// <param name="onClicked">카드를 눌렀을 때. id를 넘김</param>
+    /// <param name="onFocused">커서가 왔을 때. id를 넘김. 필요 없으면 null</param>
+    public void Draw(List<CUpgradeEntry> list, string selectedId, Action<string> onClicked, Action<string> onFocused)
     {
+        ApplyKeptOrder(list);
+
         while (_cards.Count < list.Count)
         {
-            _cards.Add(Instantiate(_cardPrefab, _cardParent));
+            CUpgradeCard card = Instantiate(_cardPrefab, _cardGrid.transform);
+            card.OnDragStarted += HandleCardDragStarted;
+            card.OnDragEnded += HandleCardDragEnded;
+            _cards.Add(card);
         }
 
         for (int i = 0; i < _cards.Count; i++)
@@ -190,48 +207,64 @@ public class CUpgradeListPanel : MonoBehaviour
 
             if (isUsed)
             {
-                _cards[i].Setup(list[i], list[i].id == selectedId, onSelected, onClicked);
+                _cards[i].Setup(list[i], ShowStar, onClicked, onFocused);
                 _cards[i].CanDrag = AllowDrag;
             }
         }
 
-        if (_skillLayout)
-        {
-            ArrangeSkills(list.Count);
-        }
-        else if (_source != null)
-        {
-            _titleLabel.text = string.Format(CountFormat, _source.ListTitle, list.Count);
-        }
+        // 정렬할 카드가 없으면 정렬 줄을 막음
+        _sortHead.interactable = list.Count > 0;
+        _sortHead.alpha = list.Count > 0 ? 1f : _emptyHeadAlpha;
 
-        _emptyLabel.gameObject.SetActive(list.Count == 0);
-        _emptyLabel.text = _source != null ? _source.EmptyText : EmptyListText;
+        LinkCards(list.Count);
+        SetSelected(selectedId);
+        RefreshDim();
     }
 
     /// <summary>
-    /// 카드 없이 제목과 안내 문구만 보인다. (보여 줄 목록이 없을 때). 다음 SetSource·Draw에서 원래대로 돌아온다.
-    /// </summary>
-    public void ShowMessage(string title, string message)
-    {
-        for (int i = 0; i < _cards.Count; i++)
-        {
-            _cards[i].gameObject.SetActive(false);
-        }
-
-        _titleLabel.text = title;
-        _emptyLabel.gameObject.SetActive(true);
-        _emptyLabel.text = message;
-    }
-
-    /// <summary>
-    /// 선택 테두리만 옮긴다. (카드를 패드로 고르기만 했을 때)
+    /// 고른 카드 표시만 옮긴다. 아무것도 고르지 않으려면 null
     /// </summary>
     public void SetSelected(string id)
     {
+        _selectedId = id;
+
         for (int i = 0; i < _cards.Count; i++)
         {
-            _cards[i].SetSelected(_cards[i].gameObject.activeSelf && _cards[i].Id == id);
+            _cards[i].SetSelected(!string.IsNullOrEmpty(id) && _cards[i].Id == id);
         }
+    }
+
+    /// <summary>
+    /// 지금 카드 순서를 그대로 유지한다. 나간 카드의 자리에는 들어온 카드가 놓인다. 바꾸기 직전에 부른다.
+    /// </summary>
+    /// <param name="removedId">목록에서 빠질 카드</param>
+    /// <param name="addedId">그 자리에 들어올 카드. 없으면 null</param>
+    public void KeepOrder(string removedId, string addedId)
+    {
+        _keptOrder.Clear();
+
+        for (int i = 0; i < _cards.Count; i++)
+        {
+            if (!_cards[i].gameObject.activeSelf)
+            {
+                continue;
+            }
+
+            string id = _cards[i].Id == removedId ? addedId : _cards[i].Id;
+
+            if (!string.IsNullOrEmpty(id))
+            {
+                _keptOrder.Add(id);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 붙잡아 둔 순서를 풀고 정렬 순서로 돌아간다. (파트를 넘길 때)
+    /// </summary>
+    public void ResetOrder()
+    {
+        _keptOrder.Clear();
     }
 
     /// <summary>
@@ -243,15 +276,10 @@ public class CUpgradeListPanel : MonoBehaviour
         {
             _sortDropdown.Close();
         }
-
-        if (_kindFilterDropdown != null && _kindFilterDropdown.IsOpen)
-        {
-            _kindFilterDropdown.Close();
-        }
     }
 
     /// <summary>
-    /// 그 id의 카드. 없으면 첫 카드, 목록이 비었으면 null (키보드·패드 선택을 옮길 때)
+    /// 그 id의 카드. 없으면 첫 카드, 목록이 비었으면 null (키보드와 패드 선택을 옮길 때)
     /// </summary>
     public GameObject FindCard(string id)
     {
@@ -278,201 +306,132 @@ public class CUpgradeListPanel : MonoBehaviour
         return first;
     }
 
+    /// <summary>
+    /// 그 오브젝트가 이 목록의 카드인지
+    /// </summary>
+    public bool IsCard(GameObject target)
+    {
+        return target != null && target.transform.parent == _cardGrid.transform;
+    }
+
+    // 붙잡아 둔 순서대로 다시 놓는다. 순서에 없는 카드가 있으면 풀고 정렬 순서를 쓴다.
+    private void ApplyKeptOrder(List<CUpgradeEntry> list)
+    {
+        if (_keptOrder.Count == 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (!_keptOrder.Contains(list[i].id))
+            {
+                _keptOrder.Clear();
+                return;
+            }
+        }
+
+        list.Sort((a, b) => _keptOrder.IndexOf(a.id).CompareTo(_keptOrder.IndexOf(b.id)));
+    }
+
+    // 방향 이동을 직접 잇는다. 맨 윗줄에서 위는 정렬, 맨 왼쪽에서 왼쪽은 LeftTarget
+    private void LinkCards(int count)
+    {
+        int columns = _cardGrid.constraintCount;
+
+        for (int i = 0; i < count; i++)
+        {
+            bool isLastRow = i / columns == (count - 1) / columns;
+            int below = Mathf.Min(i + columns, count - 1);
+            Selectable up = i >= columns ? GetSelectable(i - columns) : _sortDropdown.ToggleButton;
+            Selectable down = isLastRow ? null : GetSelectable(below);
+            Selectable left = i % columns > 0 ? GetSelectable(i - 1) : LeftTarget;
+            Selectable right = i % columns < columns - 1 && i + 1 < count ? GetSelectable(i + 1) : null;
+            GetSelectable(i).navigation = CUINavigation.Make(up, down, left, right);
+        }
+    }
+
+    private Selectable GetSelectable(int index)
+    {
+        return _cards[index].GetComponent<Selectable>();
+    }
+
+    // 커서가 카드 밖에 있는지. 선택이 비어 있으면 마지막 상태를 유지한다.
+    private bool IsCursorOutside()
+    {
+        if (_sortDropdown.IsOpen)
+        {
+            return true;
+        }
+
+        GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        return selected != null ? !IsCard(selected) : _isDimmed;
+    }
+
+    private void RefreshDim()
+    {
+        for (int i = 0; i < _cards.Count; i++)
+        {
+            _cards[i].SetListDimmed(_isDimmed);
+        }
+    }
+
     private string GetSortName(EUpgradeSort sort)
     {
         switch (sort)
         {
-            case EUpgradeSort.Acquired:
-                return AcquiredText;
-
             case EUpgradeSort.Grade:
                 return GradeText;
 
-            case EUpgradeSort.Default:
-                return DefaultText;
+            case EUpgradeSort.Acquired:
+                return AcquiredText;
 
             case EUpgradeSort.Kind:
-                return _source != null ? _source.KindSortLabel : string.Empty;
+                return _source.KindSortLabel;
 
             default:
                 return LevelText;
         }
     }
 
-    private void HandleSortSelected(int index)
-    {
-        _sort = SortOrder[index];
-
-        // 다른 정렬을 고르면 필터는 전체로
-        if (_sort != EUpgradeSort.Kind && _source != null)
-        {
-            _source.KindFilter = 0;
-        }
-
-        RefreshKindFilter();
-        OnSortChanged?.Invoke();
-
-        // 종류(속성)를 고르면 오른쪽 필터 목록을 바로 펼침
-        if (HasKindFilter && _sort == EUpgradeSort.Kind)
-        {
-            _kindFilterDropdown.Open();
-        }
-    }
-
-    private void HandleKindFilterSelected(int index)
-    {
-        if (_source != null)
-        {
-            _source.KindFilter = index;
-        }
-
-        OnSortChanged?.Invoke();
-    }
-
-    private bool HasKindFilter => _kindFilterDropdown != null && _source != null && _source.KindFilterNames != null;
-
-    // 필터 버튼은 종류 정렬이고 제공자에 필터가 있을 때만 보임
-    private void RefreshKindFilter()
-    {
-        if (_kindFilterDropdown == null)
-        {
-            return;
-        }
-
-        bool isVisible = !_skillLayout && HasKindFilter && _sort == EUpgradeSort.Kind;
-        _kindFilterDropdown.gameObject.SetActive(isVisible);
-
-        if (isVisible)
-        {
-            _kindFilterDropdown.SetOptions(_source.KindFilterNames);
-            _kindFilterDropdown.SetValue(_source.KindFilter);
-        }
-    }
-
-    #region 스킬 선택
-    // 기존 카드와 입력을 유지하고 스킬을 고르는 동안만 격자 대신 직접 배치한다.
-    public void SetSkillLayout(bool active)
-    {
-        if (_skillLayout == active)
-        {
-            return;
-        }
-
-        CloseSortList();
-        _skillLayout = active;
-        _sortDropdown.gameObject.SetActive(!active);
-        _orderButton.gameObject.SetActive(!active);
-        RefreshKindFilter();
-
-        RectTransform content = (RectTransform)_cardParent;
-        ScrollRect scroll = content.GetComponentInParent<ScrollRect>(true);
-        scroll.StopMovement();
-        if (active)
-        {
-            _scrollPosition = content.anchoredPosition;
-        }
-
-        content.GetComponent<GridLayoutGroup>().enabled = !active;
-        content.GetComponent<ContentSizeFitter>().enabled = !active;
-        content.anchoredPosition = active ? Vector2.zero : _scrollPosition;
-        if (active)
-        {
-            content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, scroll.viewport.rect.height);
-        }
-        else
-        {
-            LayoutRebuilder.MarkLayoutForRebuild(content);
-        }
-    }
-
-    private void ArrangeSkills(int count)
-    {
-        GridLayoutGroup grid = _cardParent.GetComponent<GridLayoutGroup>();
-        Vector2 size = grid.cellSize;
-        Vector2 step = size + grid.spacing;
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 position = Vector2.zero;
-            if (count == 2)
-            {
-                position.x = (i - 0.5f) * step.x;
-            }
-            else if (count > 4)
-            {
-                // 에스퍼 5성은 액티브 효과가 다섯 개이므로 두 줄에 나눠 가운데 정렬한다.
-                int columns = (count + 1) / 2;
-                bool first = i < columns;
-                int width = first ? columns : count - columns;
-                int column = first ? i : i - columns;
-                position.x = (column - (width - 1) * 0.5f) * step.x;
-                position.y = (first ? 0.5f : -0.5f) * step.y;
-            }
-            else if (count >= 3)
-            {
-                switch (i)
-                {
-                    case 0:
-                        position.y = step.y * 0.5f;
-                        break;
-
-                    case 1:
-                        position.x = -step.x;
-                        break;
-
-                    case 2:
-                        position.x = step.x;
-                        break;
-
-                    default:
-                        position.y = -step.y * 0.5f;
-                        break;
-                }
-            }
-
-            RectTransform rect = (RectTransform)_cards[i].transform;
-            rect.anchorMin = rect.anchorMax = Vector2.one * 0.5f;
-            rect.sizeDelta = size;
-            rect.anchoredPosition = position + Vector2.Scale(rect.pivot - Vector2.one * 0.5f, size);
-        }
-    }
-    #endregion
-
     private void DrawOrder()
     {
-        if (_orderArrow == null)
-        {
-            _orderLabel.text = _isAscending ? AscendingText : DescendingText;
-            return;
-        }
-
-        _orderArrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, _isAscending ? 180f : 0f);
-        _orderLabel.text = _isAscending ? AscendingIconText : DescendingIconText;
+        _orderArrow.localRotation = Quaternion.Euler(0f, 0f, _isAscending ? 180f : 0f);
     }
 
     private void OnClickOrder()
     {
         _isAscending = !_isAscending;
+        _keptOrder.Clear();
         DrawOrder();
         OnSortChanged?.Invoke();
+    }
+
+    private void HandleSortSelected(int index)
+    {
+        _sort = _sortOrder[index];
+        _keptOrder.Clear();
+        OnSortChanged?.Invoke();
+    }
+
+    private void HandleCardDragStarted(string id)
+    {
+        OnCardDragStarted?.Invoke(id);
+    }
+
+    private void HandleCardDragEnded()
+    {
+        OnCardDragEnded?.Invoke();
     }
 
     // Target 입력: 펼쳐져 있으면 접고, 화면이 맨 위 창이면 펼침
     private void HandleSortKey()
     {
-        if (_skillLayout)
-        {
-            return;
-        }
-
-        if (_kindFilterDropdown != null && _kindFilterDropdown.IsOpen)
-        {
-            _kindFilterDropdown.Close();
-        }
-        else if (_sortDropdown.IsOpen)
+        if (_sortDropdown.IsOpen)
         {
             _sortDropdown.Close();
         }
-        else if (_owner != null && CBackKeyStack.IsTop(_owner))
+        else if (_sortHead.interactable && _owner != null && CBackKeyStack.IsTop(_owner))
         {
             _sortDropdown.Open();
         }

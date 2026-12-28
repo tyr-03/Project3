@@ -8,17 +8,17 @@ using TMPro;
 [공통 화면(Screen) + 갈아 끼우는 파트(Part)]
 연구실·무기고의 탭(알파, 편성, 강화)은 위 줄과 열고 닫는 방식이 같아 화면 하나(이 공통 화면)로 합치고,
 탭마다 다른 내용은 파트(CCampManagePart)로 나눠 갈아 끼운다.
-  공통 화면: 위 제목, [구역 이동] [다음 탭] 버튼, 열기·닫기, 뒤로가기
-  빌려 쓰는 부품: 왼쪽 위 그림 칸(3D 미리보기)·이름·정보, 오른쪽 보유 목록(CUpgradeListPanel), 확인 창, 스탯 표 창
+  공통 화면: 위쪽 [돌아가기], 탭 묶음(알파 / 편성 / 강화), 구역 묶음(연구실 / 무기고), 열기·닫기, 뒤로가기
+  빌려 쓰는 부품: 왼쪽 상세(CItemDetailView), 오른쪽 보유 목록(CUpgradeListPanel), 확인 창, 전체 능력치 창, 능력치 비교 창
   파트   : 왼쪽 아래 줄들, 아래 줄 버튼, 그 파트만의 단축키 (편성: CFormationPart, 강화: CUpgradePart)
-- 목록과 그림 칸은 그것을 쓰는 파트(UsesList)일 때만 켠다. 쓰지 않는 파트는 자기 배치를 직접 가진다.
+- 목록과 상세는 그것을 쓰는 파트(UsesList, UsesDetail)일 때만 켠다. 쓰지 않는 파트는 자기 배치를 직접 가진다.
 - 화면이 하나뿐이라 "한 번에 하나만 열기"가 저절로 지켜진다. 탭이나 구역을 바꿀 때 열고 닫는 일이 없어 선택·3D가 꼬이지 않는다.
 - 파트를 넘기거나 닫기 전에 그 파트의 RequestLeave를 거친다.
 
 [구역]
 - 구역(CCampManageZone)마다 동료/총기 중 무엇을 다루는지, 목록 제공자, 탭 순서가 정해져 있다.
 - 구역 줄로 열면 그 구역의 첫 탭으로 열린다. 닫으면 지금 보고 있는 구역의 줄이 허브에서 선택된다.
-- [구역 이동]은 잠기지 않은 다음 구역으로 옮긴다. 갈 수 있는 구역이 없으면 버튼을 숨긴다. 옮겨도 탭 순서(몇 번째 탭)는 유지한다.
+- 구역 묶음에서 다른 구역을 누르거나 단축키로 옮긴다. 갈 수 있는 구역이 없으면 구역 묶음을 숨긴다. 옮겨도 탭 순서(몇 번째 탭)는 유지한다.
 
 [단축키 (CCampInputHandler, 이 화면이 맨 위 창일 때만)]
 - Auto 입력   : 구역 이동
@@ -26,48 +26,36 @@ using TMPro;
 - Target 입력 : 정렬 목록 (목록 부품이 처리)
 - 나머지는 파트가 처리한다.
 - 뒤로가기는 파트가 먼저 받는다(Part.HandleBack). 파트가 처리하지 않으면 화면을 닫는다.
-- 파트가 LocksSwitch면(편성의 스킬 편성 중) 두 버튼을 숨기고 단축키도 무시한다.
 */
 #endregion
 /// <summary>
 /// 캠프 연구실·무기고의 공통 화면(Screen). 위 줄과 열기·닫기를 맡고, 구역과 탭(파트)을 갈아 끼운다.
 /// 사용 방법
 ///  - UICampManage 프리팹에 있다. 연구실·무기고 구역 줄(CCampSlot)의 _screen에 연결하고, _zones에 구역별 내용을 채운다.
-///  - 코드에서는 Open(연 구역 줄) / Close(). 파트는 Screen의 목록·그림 칸·확인 창을 빌려 쓴다.
+///  - 코드에서는 Open(연 구역 줄) / Close(). 파트는 Screen의 목록, 상세, 확인 창을 빌려 쓴다.
 /// </summary>
 public class CCampManageScreen : CCampScreen
 {
-    #region 상수
-    private const string InfoFormat = "{0} · {1} · Lv. {2}";
-    #endregion
-
     #region 인스펙터
     [Header("구역별 내용 (연구실, 무기고)")]
     [SerializeField] private CCampManageZone[] _zones;
 
     [Header("위")]
-    [SerializeField] private TMP_Text _titleLabel;
-    [Tooltip("제목 줄 왼쪽의 지금 구역 이름")]
-    [SerializeField] private TMP_Text _currentZoneLabel;
-    [Tooltip("구역 이동 버튼")]
-    [SerializeField] private Button _zoneButton;
-    [SerializeField] private TMP_Text _zoneLabel;
-    [Tooltip("다음 탭 버튼")]
-    [SerializeField] private Button _tabButton;
-    [SerializeField] private TMP_Text _tabLabel;
+    [Tooltip("돌아가기")]
+    [SerializeField] private Button _backButton;
+    [Tooltip("탭 묶음. 구역의 parts와 같은 순서")]
+    [SerializeField] private CTopTabGroup _partTabs;
+    [Tooltip("구역 묶음. _zones와 같은 순서")]
+    [SerializeField] private CTopTabGroup _zoneTabs;
 
-    [Header("왼쪽 위 (그림 칸, 이름)")]
-    [SerializeField] private GameObject _detailPanel;
-    [SerializeField] private Image _portrait;
-    [Tooltip("3D 모델을 띄울 미리보기 (비어도 됨) 대상에 모델이 있으면 그림 대신 모델을 보여 준다")]
-    [SerializeField] private CModelPreview _modelPreview;
-    [SerializeField] private TMP_Text _nameLabel;
-    [SerializeField] private TMP_Text _infoLabel;
+    [Header("왼쪽 상세 (그림, 그래프, 이름)")]
+    [SerializeField] private CItemDetailView _detail;
 
     [Header("오른쪽 목록 · 공용 창")]
     [SerializeField] private CUpgradeListPanel _listPanel;
     [SerializeField] private CConfirmDialog _confirmDialog;
     [SerializeField] private CStatTablePopup _statPopup;
+    [SerializeField] private CGunComparePopup _comparePopup;
     #endregion
 
     #region 내부 변수
@@ -90,7 +78,10 @@ public class CCampManageScreen : CCampScreen
     public CUpgradeListPanel ListPanel => _listPanel;
     public CConfirmDialog ConfirmDialog => _confirmDialog;
     public CStatTablePopup StatPopup => _statPopup;
-    // 이 화면이 맨 위 창인지 (스탯 표·확인 창·정렬 목록이 위에 있으면 false → 단축키 무시)
+    public CGunComparePopup ComparePopup => _comparePopup;
+    // 왼쪽 그림과 그래프 (UsesDetail인 파트만 씀)
+    public CItemDetailView Detail => _detail;
+    // 이 화면이 맨 위 창인지 (능력치 창, 확인 창, 정렬 목록이 위에 있으면 false → 단축키 무시)
     public bool IsTop => CBackKeyStack.IsTop(this);
     #endregion
 
@@ -101,9 +92,8 @@ public class CCampManageScreen : CCampScreen
 
         #region NullCheck
         if (_zones == null || _zones.Length == 0 || !AreZonesReady()
-            || _titleLabel == null || _currentZoneLabel == null || _zoneButton == null || _zoneLabel == null || _tabButton == null || _tabLabel == null
-            || _detailPanel == null || _portrait == null || _nameLabel == null || _infoLabel == null
-            || _listPanel == null || _confirmDialog == null || _statPopup == null)
+            || _backButton == null || _partTabs == null || _zoneTabs == null
+            || _detail == null || _listPanel == null || _confirmDialog == null || _statPopup == null || _comparePopup == null)
         {
             Debug.LogError("[CampManageScreen] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -112,8 +102,9 @@ public class CCampManageScreen : CCampScreen
         #endregion
 
         #region BindEvents
-        _zoneButton.onClick.AddListener(OnClickZone);
-        _tabButton.onClick.AddListener(OnClickTab);
+        _backButton.onClick.AddListener(OnClickBack);
+        _partTabs.OnSelected += HandlePartSelected;
+        _zoneTabs.OnSelected += HandleZoneSelected;
         _listPanel.OnSortChanged += HandleListChanged;
         #endregion
 
@@ -148,13 +139,15 @@ public class CCampManageScreen : CCampScreen
     protected override void OnClosed()
     {
         _statPopup.Close();
+        _comparePopup.Close();
         _listPanel.CloseSortList();
+        _listPanel.ResetOrder();
         Part.Exit();
         UnsubscribeInput();
         UnwatchSource();
 
         // 닫힌 뒤에도 전용 카메라가 계속 찍지 않게
-        HideModel();
+        _detail.HideModel();
     }
 
     /// <summary>
@@ -193,7 +186,7 @@ public class CCampManageScreen : CCampScreen
     }
 
     /// <summary>
-    /// 제목·위 버튼을 그리고, 파트가 쓰면 목록·그림 칸을 켜서 채운 뒤 지금 파트를 다시 그린다.
+    /// 위쪽 탭 표시를 맞추고, 파트가 쓰면 목록과 상세를 켠 뒤 지금 파트를 다시 그린다.
     /// </summary>
     public void Refresh()
     {
@@ -202,35 +195,41 @@ public class CCampManageScreen : CCampScreen
             return;
         }
 
-        _titleLabel.text = Part.GetTitle(IsGunMode);
-        _currentZoneLabel.text = Zone.slot.ZoneName;
+        RefreshTabs();
 
-        // 파트가 전환을 막으면(스킬 편성 중) 위 버튼을 숨김
-        int nextZone = FindNextZone();
-        _zoneButton.gameObject.SetActive(nextZone >= 0 && !Part.LocksSwitch);
-
-        if (nextZone >= 0)
-        {
-            _zoneLabel.text = _zones[nextZone].slot.ZoneName;
-        }
-
-        _tabButton.gameObject.SetActive(Zone.parts.Length > 1 && !Part.LocksSwitch);
-        _tabLabel.text = Zone.parts[NextPartIndex()].PartName;
-
-        // 목록·그림 칸은 쓰는 파트일 때만
-        _detailPanel.SetActive(Part.UsesList);
+        // 목록과 상세는 쓰는 파트일 때만
+        _detail.gameObject.SetActive(Part.UsesDetail);
         _listPanel.gameObject.SetActive(Part.UsesList);
 
         if (Part.UsesList)
         {
             _listPanel.SetSource(Source);
         }
-        else
+
+        if (!Part.UsesDetail)
         {
-            HideModel();
+            _detail.HideModel();
         }
 
         Part.Refresh();
+    }
+
+    // 위쪽 탭 묶음과 구역 묶음의 이름과 고른 칸
+    private void RefreshTabs()
+    {
+        for (int i = 0; i < Zone.parts.Length; i++)
+        {
+            _partTabs.SetName(i, Zone.parts[i].PartName);
+        }
+
+        for (int i = 0; i < _zones.Length; i++)
+        {
+            _zoneTabs.SetName(i, _zones[i].slot.ZoneName);
+        }
+
+        _partTabs.SetCurrent(_partIndex);
+        _zoneTabs.SetCurrent(_zoneIndex);
+        _zoneTabs.gameObject.SetActive(FindNextZone() >= 0);
     }
 
     #region 탭 전환
@@ -244,10 +243,16 @@ public class CCampManageScreen : CCampScreen
             return;
         }
 
-        Part.RequestLeave(DoSwitchPart);
+        ShowPart(NextPartIndex());
     }
 
-    private void DoSwitchPart()
+    // 지금 파트가 허락하면 그 번호의 탭으로 넘어간다
+    private void ShowPart(int partIndex)
+    {
+        Part.RequestLeave(() => DoSwitchPart(partIndex));
+    }
+
+    private void DoSwitchPart(int partIndex)
     {
         // 확인 창을 기다리는 사이 화면이 닫혔으면 넘어가지 않음
         if (!IsOpen)
@@ -256,8 +261,9 @@ public class CCampManageScreen : CCampScreen
         }
 
         _listPanel.CloseSortList();
+        _listPanel.ResetOrder();
         Part.Exit();
-        _partIndex = NextPartIndex();
+        _partIndex = partIndex;
         Part.Enter();
         Refresh();
         SelectFirst();
@@ -316,6 +322,7 @@ public class CCampManageScreen : CCampScreen
         }
 
         _listPanel.CloseSortList();
+        _listPanel.ResetOrder();
         Part.Exit();
         UnwatchSource();
 
@@ -398,16 +405,23 @@ public class CCampManageScreen : CCampScreen
     #endregion
 
     #region 버튼
-    private void OnClickZone()
+    private void OnClickBack()
     {
-        MoveZone();
-    }
-
-    private void OnClickTab()
-    {
-        SwitchPart();
+        HandleBack();
     }
     #endregion
+
+    // 탭 묶음에서 다른 탭을 눌렀을 때
+    private void HandlePartSelected(int index)
+    {
+        ShowPart(index);
+    }
+
+    // 구역 묶음에서 다른 구역을 눌렀을 때
+    private void HandleZoneSelected(int index)
+    {
+        Part.RequestLeave(() => DoMoveZone(index));
+    }
 
     private void SelectFirst()
     {
@@ -433,48 +447,6 @@ public class CCampManageScreen : CCampScreen
         _watchingSource.StopWatching();
         _watchingSource = null;
     }
-
-    #region 왼쪽 위 (그림 칸, 이름)
-    /// <summary>
-    /// 대상의 그림(3D 모델이 있으면 모델)과 이름·정보를 그린다. null이면 비운다.
-    /// </summary>
-    public void DrawEntry(CUpgradeEntry entry)
-    {
-        if (entry == null)
-        {
-            HideModel();
-            _portrait.enabled = false;
-            _nameLabel.text = string.Empty;
-            _infoLabel.text = string.Empty;
-            return;
-        }
-
-        _nameLabel.text = entry.displayName;
-        _infoLabel.text = string.Format(InfoFormat, entry.kindName, entry.grade, entry.level);
-
-        // 모델이 있고 미리보기가 쓸 수 있으면 3D 모델, 아니면 그림
-        bool canShowModel = entry.previewModel != null && _modelPreview != null && _modelPreview.isActiveAndEnabled;
-
-        if (canShowModel)
-        {
-            _modelPreview.Show(entry.previewModel, IsGunMode);
-            _portrait.enabled = false;
-            return;
-        }
-
-        HideModel();
-        _portrait.sprite = entry.portrait;
-        _portrait.enabled = entry.portrait != null;
-    }
-
-    private void HideModel()
-    {
-        if (_modelPreview != null && _modelPreview.IsShowing)
-        {
-            _modelPreview.Hide();
-        }
-    }
-    #endregion
 
     #region 단축키 (CCampInputHandler)
     private void SubscribeInput()
@@ -508,7 +480,7 @@ public class CCampManageScreen : CCampScreen
     // Auto 입력: 구역 이동
     private void HandleZoneKey()
     {
-        if (IsTop && !Part.LocksSwitch)
+        if (IsTop)
         {
             MoveZone();
         }
@@ -517,7 +489,7 @@ public class CCampManageScreen : CCampScreen
     // Speed 입력: 다음 탭
     private void HandleTabKey()
     {
-        if (IsTop && !Part.LocksSwitch)
+        if (IsTop)
         {
             SwitchPart();
         }

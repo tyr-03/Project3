@@ -1,14 +1,16 @@
+using System;
 using UnityEngine;
 
 #region 상세 설명
 /*
-- 편성이 바뀌면(OnSlotsChanged) 칸을 다시 그리고, 쿨타임은 매 프레임 GetCooldownRatio로 그린다.
+- 편성이 바뀌면(OnSlotsChanged) 칸을 다시 그리고, 쿨타임은 매 프레임 GetCooldownRatio와 GetCooldownRemaining으로 그린다.
 - 칸 클릭과 Gameplay 맵의 Slot1~4 입력은 모두 RequestCast(번호)로 보낸다.
 - 동료는 1~4명이라 빈 칸이 생길 수 있다. 빈 칸은 흐리게 그리고(CSkillSlotView), 클릭·키 입력은 무시한다.
   파티 편성은 캠프에서 하므로 전투 중 빈 칸을 눌러 편성 화면을 열지는 않는다.
 - CSkillSlotController에 레거시 Input 단축키 처리(_useHotkeys)가 따로 있어 Slot1~4 입력과 겹친다.
   _disableLegacyHotkeys를 켜 두면 UseHotkeys를 꺼서 입력을 이 스크립트 한 곳에서만 처리한다.
   스킬 키 입력은 UI(이 스크립트)가 받고 UseHotkeys는 끈다.
+- 칸의 스킬 그림은 지금 쓰는 성급의 스킬 그림이다. 고르는 규칙은 편성 화면과 같은 CUIArtData.GetSlotSkillIcon에 있다.
 */
 #endregion
 /// <summary>
@@ -22,9 +24,11 @@ public class CSkillSlotBar : MonoBehaviour
     #region 인스펙터
     [Tooltip("스킬 칸 1 ~ 4 순서대로 연결")]
     [SerializeField] private CSkillSlotView[] _slotViews;
-    [Tooltip("AUTO 상태를 읽어 자동 시전 테두리를 켠다.")]
+    [Tooltip("AUTO 상태를 읽어 칸에 넘긴다. (켜지면 테두리에 도는 빛, 꺼지면 준비된 칸 강조)")]
     [SerializeField] private CCombatControlBar _controlBar;
     [SerializeField] private bool _disableLegacyHotkeys = true;
+
+    [SerializeField] private CUIArtData _art;
     #endregion
 
     #region 내부 변수
@@ -36,8 +40,8 @@ public class CSkillSlotBar : MonoBehaviour
     private void Awake()
     {
         #region NullCheck
-        if (_slotViews == null || _slotViews.Length == 0 || System.Array.IndexOf(_slotViews, null) >= 0
-            || _controlBar == null)
+        if (_slotViews == null || _slotViews.Length == 0 || Array.IndexOf(_slotViews, null) >= 0
+            || _controlBar == null || _art == null)
         {
             Debug.LogError("[SkillSlotBar] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -95,8 +99,7 @@ public class CSkillSlotBar : MonoBehaviour
             // 직접 쓰는 스킬: 비어 있지 않고 패시브도 아닌 칸
             bool isActiveSkill = !info.IsEmpty && !info.IsPassive;
 
-            // 자동 시전 테두리는 직접 쓰는 스킬에만
-            _slotViews[i].SetAutoCast(_controlBar.IsAuto && isActiveSkill);
+            _slotViews[i].SetAuto(_controlBar.IsAuto);
 
             // 쿨타임이 없는 칸은 건너뜀
             if (!isActiveSkill)
@@ -178,8 +181,25 @@ public class CSkillSlotBar : MonoBehaviour
     {
         for (int i = 0; i < _slotViews.Length; i++)
         {
-            _slotViews[i].SetSlot(_controller.GetSlot(i));
+            SkillSlotInfo info = _controller.GetSlot(i);
+            _slotViews[i].SetSlot(info, FindSkillIcon(info));
         }
+    }
+
+    /// <summary>
+    /// 칸에 보여 줄 스킬 그림을 찾는다. 빈 칸이거나 등록된 그림이 없으면 null.
+    /// </summary>
+    private Sprite FindSkillIcon(SkillSlotInfo info)
+    {
+        if (info.IsEmpty)
+        {
+            return null;
+        }
+
+        // 고른 성급은 보유 동료 정보에 있다. 찾지 못하면 0(해금된 것 중 가장 높은 성급)
+        OwnedCompanion owned = CPartyManager.Instance != null ? CPartyManager.Instance.Inventory.Get(info.Companion.Id) : null;
+        int selectedStar = owned != null ? owned.selectedSkillStar : 0;
+        return _art.GetSlotSkillIcon(info.Companion.type, info.Skill, info.Star, selectedStar);
     }
 
     // OnSlot 이벤트를 받았을 때

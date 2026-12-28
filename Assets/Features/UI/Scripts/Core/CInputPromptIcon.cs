@@ -10,6 +10,7 @@ Refresh()  : (액션 이름으로 쓰는 경우) 지금 장치에 맞는 바인�
 Draw()     : 바인딩 번호로 장치 이름·컨트롤 이름을 얻어 아이콘 표에서 그림을 찾는다.
              그림이 있으면 그림만, 없으면 빈 키 그림 + 글자, 키가 없으면 아무것도 안 보여 준다.
 장치 변경(OnDeviceChanged)·키 변경(OnBindingsChanged) 이벤트가 오면 Refresh()가 다시 불린다.
+색만 바꿀 때(SetTextKeyColor)는 다시 찾지 않고 ApplyKeyColor()로 색만 칠한다.
 - 아이콘 표에 없는 키는 빈 키 아이콘 위에 글자로 보여 준다.
 - 키가 없는 칸(보조 조작키가 비어 있는 경우 등)은 아무것도 보여 주지 않는다.
 */
@@ -45,6 +46,8 @@ public class CInputPromptIcon : MonoBehaviour
     [SerializeField] private float _textKeyMaxWidth = 80f;
     [Tooltip("표에 없는 키를 빈 키 그림 위에 쓸 때 글자 색")]
     [SerializeField] private Color _iconLabelColor = Color.black;
+    [Tooltip("켜면 아이콘 그림에도 SetTextKeyColor로 받은 색을 곱한다. 꺼진 버튼이나 쿨타임 중인 칸의 키를 흐리게 할 때 쓴다")]
+    [SerializeField] private bool _tintIcon;
     [SerializeField] private bool _fitWidthToIcon = true; // 아이콘 비율에 맞춰 폭을 바꿀지 (Space처럼 긴 키 대비)
 
     [Header("보여 줄 입력 (코드에서 정할 때는 비워 둔다)")]
@@ -58,6 +61,7 @@ public class CInputPromptIcon : MonoBehaviour
     private InputAction _action;        // 지금 보여 주는 액션
     private int _bindingIndex = -1;     // 그 액션의 바인딩 번호. -1이면 "보여 줄 키 없음"
     private string _fixedGroup;     // 비어 있으면 지금 쓰는 장치의 그룹을 따른다
+    private bool _isTextKey;        // 지금 글자 키(배경 + 글자)로 그렸는지
     #endregion
 
     #region 이벤트 함수
@@ -125,6 +129,43 @@ public class CInputPromptIcon : MonoBehaviour
     {
         _fixedGroup = group;
         Refresh();
+    }
+
+    /// <summary>
+    /// 글자 키의 배경 색을 바꾼다. (버튼이 켜졌거나 스킬이 준비됐을 때 강조)
+    /// _tintIcon을 켠 곳에서는 아이콘 그림에 곱하는 색이 된다. (흰색이면 그림 그대로)
+    /// </summary>
+    /// <param name="color">배경 색</param>
+    public void SetTextKeyColor(Color color)
+    {
+        // 강조 상태를 자주 다시 알리는 곳이 있어 같은 색이면 넘어간다
+        if (_textKeyColor == color)
+        {
+            return;
+        }
+
+        _textKeyColor = color;
+
+        // NullCheck 실패로 꺼진 상태면 칠하지 않음
+        if (enabled)
+        {
+            ApplyKeyColor();
+        }
+    }
+
+    // 지금 그려진 모양에 맞게 색만 칠한다. (보여 줄 키를 다시 찾지 않음)
+    private void ApplyKeyColor()
+    {
+        if (_isTextKey)
+        {
+            _image.color = _textKeyColor;
+            _fallbackLabel.color = _textKeyLabelColor;
+        }
+        else if (_tintIcon)
+        {
+            _image.color = _textKeyColor;
+            _fallbackLabel.color = _iconLabelColor * _textKeyColor;
+        }
     }
 
     // OnDeviceChanged 이벤트를 받았을 때
@@ -230,12 +271,14 @@ public class CInputPromptIcon : MonoBehaviour
         {
             if (deviceLayout == "Keyboard")
             {
+                _isTextKey = true;
                 _image.type = Image.Type.Sliced;
-                _image.color = _textKeyColor;
-                _fallbackLabel.color = _textKeyLabelColor;
+                ApplyKeyColor();
                 ShowText(_textKeyBackground, displayText.ToUpperInvariant());
                 float width = Mathf.Clamp(_fallbackLabel.GetPreferredValues(_fallbackLabel.text).x + _textKeyPadding, _textKeyMinWidth, _textKeyMaxWidth);
                 ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                // 버튼 안에서 글자와 나란히 놓인 경우 폭이 바뀐 만큼 다시 정렬
+                LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
                 return;
             }
 
@@ -243,6 +286,10 @@ public class CInputPromptIcon : MonoBehaviour
             _image.color = Color.white;
             _fallbackLabel.color = _iconLabelColor;
         }
+
+        _isTextKey = false;
+
+        ApplyKeyColor();
 
         Sprite icon = _iconDatabase.FindIcon(deviceLayout, controlPath);
 

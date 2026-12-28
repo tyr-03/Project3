@@ -52,13 +52,21 @@ public class CSelectOnEnable : MonoBehaviour
             return;
         }
 
-        // 되돌릴 UI가 아직 보일 때만 (메뉴 전체가 닫히는 중이면 안 함)
-        if (_previous != null && _previous.activeInHierarchy)
+        // 되돌릴 UI가 아직 보이고 누를 수 있을 때만 (메뉴 전체가 닫히는 중이면 안 함)
+        if (CUISelection.CanSelect(_previous))
         {
-            EventSystem.current.SetSelectedGameObject(_previous);
+            CUISelection.Select(_previous);
         }
     }
     #endregion
+
+    /// <summary>
+    /// 처음 고를 UI를 바꾼다. 켜진 프레임에 부르면 이번 선택부터 적용된다. (선택은 다음 프레임에 하므로)
+    /// </summary>
+    public void SetFirst(Selectable first)
+    {
+        _first = first;
+    }
 
     /// <summary>
     /// 한 프레임 기다린 뒤 첫 UI를 선택한다.
@@ -75,11 +83,11 @@ public class CSelectOnEnable : MonoBehaviour
         }
 
         // 인스펙터의 첫 UI를 쓸 수 있으면 그것, 아니면 자식 중에서
-        Selectable target = CanSelect(_first) ? _first : FindFirst();
+        Selectable target = CUISelection.CanSelect(_first) ? _first : FindFirst();
 
         if (target != null)
         {
-            EventSystem.current.SetSelectedGameObject(target.gameObject);
+            CUISelection.Select(target.gameObject);
         }
     }
 
@@ -93,20 +101,12 @@ public class CSelectOnEnable : MonoBehaviour
 
         foreach (Selectable selectable in selectables)
         {
-            if (CanSelect(selectable))
+            if (CUISelection.CanSelect(selectable))
             {
                 return selectable;
             }
         }
 
         return null;
-    }
-
-    /// <summary>
-    /// 선택할 수 있는 상태인지 확인한다. (존재, 켜짐, 눌릴 수 있음)
-    /// </summary>
-    private bool CanSelect(Selectable selectable)
-    {
-        return selectable != null && selectable.IsActive() && selectable.interactable;
     }
 }

@@ -4,12 +4,12 @@ using UnityEngine.EventSystems;
 #region 상세 설명
 /*
 [끌어다 놓기 사본]
-마우스로 카드나 슬롯을 끄는 동안 그 모양 그대로 작고 흐린 사본이 마우스를 따라오게 한다.
+마우스로 카드나 슬롯을 끄는 동안 그 모양 그대로 작은 사본이 마우스를 따라오게 한다.
 원본은 제자리에 두고, 사본은 맨 위 캔버스에 올린다.
 - 사본은 클릭을 막지 않는다(blocksRaycasts = false). 그래야 마우스가 사본 너머의 놓을 곳(IDropHandler)을 본다.
 - 사본은 누를 수 없다(interactable = false). 그래서 키보드·패드 이동 후보에도 들지 않는다.
 - 사본에서는 원본 스크립트만 지운다. (끌기·클릭 처리가 사본에서 또 일어나지 않게)
-카드(CUpgradeCard)와 편성 슬롯(CFormationSlot)이 같이 쓴다.
+카드(CUpgradeCard)와 편성 슬롯(CFormationSlot)이 같이 쓴다. 슬롯을 끌 때도 목록 카드의 사본을 보여 준다.
 캔버스 방식(Overlay / Camera / World Space)과 상관없이 마우스를 따라오도록 화면 좌표를 캔버스 좌표로 바꿔 옮긴다.
 사본이 있는 동안은 마우스 커서도 끌기 모습으로 바뀐다. (CCursorView)
 */
@@ -30,7 +30,8 @@ public static class CDragGhost
     /// <param name="alpha">사본 투명도 (1 = 불투명)</param>
     public static GameObject Create(MonoBehaviour source, float scale, float alpha)
     {
-        Canvas canvas = source.GetComponentInParent<Canvas>();
+        // 끄는 그림으로만 쓰는 꺼 둔 원본도 받는다
+        Canvas canvas = source.GetComponentInParent<Canvas>(true);
 
         if (canvas == null)
         {
@@ -43,11 +44,14 @@ public static class CDragGhost
         RectTransform ghostRect = (RectTransform)ghost.transform;
         ghostRect.SetParent(canvas.rootCanvas.transform, false);
         ghostRect.sizeDelta = sourceRect.rect.size;
+        // 놓을 곳이 가려지지 않게 마우스 아래에 매단다
+        ghostRect.pivot = new Vector2(0.5f, 1f);
         ghostRect.localScale = Vector3.one * scale;
 
         // 원본을 복사해 틀에 채움
         GameObject copy = Object.Instantiate(source.gameObject, ghostRect);
         Object.Destroy(copy.GetComponent(source.GetType()));
+        copy.SetActive(true);
         RectTransform copyRect = (RectTransform)copy.transform;
         copyRect.anchorMin = Vector2.zero;
         copyRect.anchorMax = Vector2.one;

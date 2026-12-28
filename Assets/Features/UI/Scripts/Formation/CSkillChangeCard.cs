@@ -4,112 +4,161 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
+#region 상세 설명
+/*
+- 고를 수 있는 액티브만 커서가 오면 줄 전체가 주황색이 된다. 패시브와 잠긴 스킬은 테두리만 나오고 눌러도 아무 일이 없다.
+- 체크는 쓰고 있는 액티브와 적용 중인 패시브에 붙는다.
+- 수치가 하나면 크게(_singleValue), 둘이면 두 줄로(_firstValue, _secondValue) 보여 준다.
+*/
+#endregion
 /// <summary>
-/// 스킬 변경 화면의 스킬 카드 한 장 (성급 탭, 상태 표시, 아이콘, 효과 이름, 수치)
+/// 스킬 변경 화면의 스킬 한 줄 (성급, 아이콘, 이름, 설명, 수치)
 /// 사용 방법
-///  - UIFormationPart 프리팹 SkillChangeView 안에 다섯 장(★1~★5)이 있다. 스킬 변경 화면(CSkillChangeView)이 Draw로 그린다.
-///  - 고르기(패드 이동, 마우스 한 번 클릭) = 왼쪽 설명만 바꿈, 확인 입력 · 더블클릭 = 이 스킬로 바꾸기
+///  - UISkillRow 프리팹에 있다. 스킬 변경 화면(CSkillChangeView)이 Draw로 채우고 이벤트를 구독한다.
 /// </summary>
-public class CSkillChangeCard : Selectable, IPointerClickHandler, ISubmitHandler
+[RequireComponent(typeof(Button), typeof(CUICellView))]
+public class CSkillChangeCard : MonoBehaviour, ISelectHandler
 {
-    /// <summary>
-    /// 카드 상태
-    /// </summary>
-    public enum EState
+    [Serializable]
+    private struct ValueView
     {
-        Normal,     // 고를 수 있음
-        Using,      // 지금 사용 중
-        Passive,    // 상시 적용 (고를 것 없음)
-        Replaced,   // 상위 성급 효과로 대체됨
-        Locked,     // 성급이 모자라 미해금
-        Missing,    // 등록된 효과 없음
+        public GameObject root;
+        public TMP_Text nameLabel;
+        public TMP_Text valueLabel;
     }
 
     #region 인스펙터
-    [SerializeField] private Image _background;     // 아래 글자 칸
-    [SerializeField] private Image _art;            // 위 그림 칸
-    [SerializeField] private Image _icon;
-    [SerializeField] private TMP_Text _symbol;      // 아이콘이 없을 때 "—"
+    [SerializeField] private CUIArtData _art;
+    [SerializeField] private CanvasGroup _canvasGroup;
     [SerializeField] private TMP_Text _starLabel;
-    [SerializeField] private Image _badge;
-    [SerializeField] private TMP_Text _badgeLabel;
+    [SerializeField] private Image _gradeBackground;
+    [Tooltip("쓰고 있거나 커서가 있을 때 등급 배경을 덮는 주황 바탕")]
+    [SerializeField] private GameObject _accentBackground;
+    [SerializeField] private Image _icon;
+    [SerializeField] private GameObject _check;
     [SerializeField] private TMP_Text _nameLabel;
-    [SerializeField] private TMP_Text _valueLabel;
-    [SerializeField] private Image _bottomLine;
-    [SerializeField] private GameObject _focusFrame; // 고른 카드 흰 테두리
+    [SerializeField] private TMP_Text _descriptionLabel;
+    [SerializeField] private GameObject _passiveMark;
+    [SerializeField] private GameObject _lockMark;
+
+    [Header("수치")]
+    [SerializeField] private ValueView _singleValue;
+    [SerializeField] private ValueView _firstValue;
+    [SerializeField] private ValueView _secondValue;
+
+    [Header("흐린 정도")]
+    [SerializeField, Range(0f, 1f)] private float _lockedAlpha = 0.45f;
+    [SerializeField, Range(0f, 1f)] private float _replacedAlpha = 0.7f;
     #endregion
 
     #region 내부 변수
+    private CUICellView _cell;
     private int _star;
+    private ESkillState _state;
+    private bool _isHighlighted;
     #endregion
 
     #region 이벤트
-    public event Action<int> OnPeek;        // 고름 (성급)
-    public event Action<int> OnApply;       // 바꾸기 (성급)
+    // 커서가 옴 / 고를 수 있는 스킬을 누름 (성급)
+    public event Action<int> OnFocused;
+    public event Action<int> OnPicked;
     #endregion
 
-    #region 프로퍼티
-    public int Star => _star;
+    #region 이벤트 함수
+    private void Awake()
+    {
+        _cell = GetComponent<CUICellView>();
+        _cell.OnHighlighted += HandleHighlighted;
+        GetComponent<Button>().onClick.AddListener(OnClickCard);
+    }
     #endregion
 
     /// <summary>
-    /// 카드를 그린다.
+    /// 줄을 채운다. 켜져 있을 때 부른다.
     /// </summary>
-    public void Draw(int star, EState state, string effectName, string valueText, Sprite icon, CSkillChangeView.CardTone tone, string badgeText)
+    /// <param name="grade">동료의 등급 (아이콘 배경)</param>
+    public void Draw(CSkillInfo info, Grade grade)
     {
-        _star = star;
-        _starLabel.text = "★" + star;
-        _nameLabel.text = effectName;
-        _valueLabel.text = valueText;
+        _star = info.star;
+        _state = info.state;
+        _starLabel.text = info.star.ToString();
+        _gradeBackground.sprite = _art.GetGradeBackground(info.state == ESkillState.Locked ? Grade.C : grade);
+        _icon.sprite = _art.GetSkillIcon(info.companionType, info.unlock);
+        _check.SetActive(IsApplied());
+        _nameLabel.text = info.name;
+        _descriptionLabel.text = info.description;
+        _passiveMark.SetActive(info.isPassive);
+        _lockMark.SetActive(info.state == ESkillState.Locked);
+        _canvasGroup.alpha = GetAlpha();
 
-        _icon.sprite = icon;
-        _icon.enabled = icon != null && state != EState.Missing;
-        _symbol.gameObject.SetActive(!_icon.enabled);
+        bool isSingle = info.rows.Count == 1;
+        DrawValue(_singleValue, info, isSingle ? 0 : info.rows.Count);
+        DrawValue(_firstValue, info, isSingle ? info.rows.Count : 0);
+        DrawValue(_secondValue, info, 1);
 
-        _art.color = tone.art;
-        _background.color = tone.background;
-        _icon.color = tone.icon;
-        _symbol.color = tone.icon;
-        _nameLabel.color = tone.name;
-        _valueLabel.color = tone.value;
-        _bottomLine.color = tone.line;
-
-        bool hasBadge = !string.IsNullOrEmpty(badgeText);
-        _badge.gameObject.SetActive(hasBadge);
-        _badge.color = tone.badge;
-        _badgeLabel.text = badgeText;
+        _cell.SetBlocked(!CanPick());
+        DrawAccent();
     }
 
-    public void SetFocus(bool isFocused)
+    private static void DrawValue(ValueView view, CSkillInfo info, int index)
     {
-        _focusFrame.SetActive(isFocused);
-    }
+        bool hasValue = index < info.rows.Count;
+        view.root.SetActive(hasValue);
 
-    #region 입력
-    public override void OnSelect(BaseEventData eventData)
-    {
-        base.OnSelect(eventData);
-        OnPeek?.Invoke(_star);
-    }
-
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        if (eventData.button != PointerEventData.InputButton.Left)
+        if (hasValue)
         {
-            return;
-        }
-
-        OnPeek?.Invoke(_star);
-
-        if (eventData.clickCount >= 2)
-        {
-            OnApply?.Invoke(_star);
+            view.nameLabel.text = info.rows[index].name;
+            view.valueLabel.text = info.rows[index].now;
         }
     }
 
-    public void OnSubmit(BaseEventData eventData)
+    // 쓰고 있는 스킬도 눌러서 달라질 것은 없지만 액티브라 커서 색은 같다
+    private bool CanPick()
     {
-        OnApply?.Invoke(_star);
+        return _state == ESkillState.Selectable || _state == ESkillState.Using;
     }
-    #endregion
+
+    private bool IsApplied()
+    {
+        return _state == ESkillState.Using || _state == ESkillState.Passive;
+    }
+
+    private float GetAlpha()
+    {
+        switch (_state)
+        {
+            case ESkillState.Locked:
+                return _lockedAlpha;
+
+            case ESkillState.Replaced:
+                return _replacedAlpha;
+
+            default:
+                return 1f;
+        }
+    }
+
+    private void DrawAccent()
+    {
+        _accentBackground.SetActive(IsApplied() || _isHighlighted);
+    }
+
+    private void HandleHighlighted(bool isHighlighted)
+    {
+        _isHighlighted = isHighlighted;
+        DrawAccent();
+    }
+
+    public void OnSelect(BaseEventData eventData)
+    {
+        OnFocused?.Invoke(_star);
+    }
+
+    private void OnClickCard()
+    {
+        if (_state == ESkillState.Selectable)
+        {
+            OnPicked?.Invoke(_star);
+        }
+    }
 }

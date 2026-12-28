@@ -34,10 +34,8 @@ public class CDropdownList : CUIWindow
     #region 인스펙터
     [SerializeField] private Button _toggleButton;
     [SerializeField] private TMP_Text _valueLabel;
-    [Tooltip("펼치기 버튼 글자 모양. {0}에 고른 항목 이름이 들어간다 (예: 정렬: {0}  ▼)")]
-    [SerializeField] private string _valueFormat = "{0}  ▼";
-    [Tooltip("열리면 뒤집히는 화살표 (비어도 됨)")]
-    [SerializeField] private Image _arrow;
+    [Tooltip("펼친 동안 고른 칸으로 보이는 버튼 표시")]
+    [SerializeField] private CUICellView _toggleCell;
 
     [Header("펼쳐지는 목록 (처음엔 꺼 둠)")]
     [Tooltip("Canvas(덮어쓰기 정렬)와 GraphicRaycaster가 붙은 목록 루트")]
@@ -45,11 +43,8 @@ public class CDropdownList : CUIWindow
     [Tooltip("목록 밖을 누르면 닫는 투명 버튼 (화면 전체 크기)")]
     [SerializeField] private Button _blocker;
     [SerializeField] private Transform _itemParent;
+    [Tooltip("CUICellView가 붙은 항목 버튼")]
     [SerializeField] private Button _itemPrefab;
-
-    [Header("항목 색 (고른 항목 / 기본)")]
-    [SerializeField] private Color _selectedColor = new Color(0.18f, 0.44f, 0.60f, 1.0f);
-    [SerializeField] private Color _normalColor = new Color(0.17f, 0.21f, 0.26f, 1.0f);
     #endregion
 
     #region 이벤트
@@ -74,7 +69,7 @@ public class CDropdownList : CUIWindow
     {
         #region NullCheck
         if (_toggleButton == null || _valueLabel == null || _listRoot == null || _blocker == null
-            || _itemParent == null || _itemPrefab == null)
+            || _itemParent == null || _itemPrefab == null || _toggleCell == null)
         {
             Debug.LogError("[DropdownList] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -111,6 +106,12 @@ public class CDropdownList : CUIWindow
         if (_value >= _options.Count)
         {
             _value = 0;
+        }
+
+        // 고를 것이 없어지면 빈 목록이 펼쳐진 채로 남지 않게 닫는다
+        if (_options.Count == 0)
+        {
+            Close();
         }
 
         Redraw();
@@ -160,12 +161,9 @@ public class CDropdownList : CUIWindow
         // 뒤로가기를 목록이 먼저 받도록 맨 위에 올림. 항목 선택은 목록을 켠 뒤에
         OpenWindow(null);
         DrawItems();
-        ApplySorting();
         _listRoot.SetActive(true);
-        if (_arrow != null)
-        {
-            _arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
-        }
+        ApplySorting();
+        _toggleCell.SetSelected(true);
         SelectNow(_items[_value].gameObject);
     }
 
@@ -208,10 +206,7 @@ public class CDropdownList : CUIWindow
     private void Hide()
     {
         _listRoot.SetActive(false);
-        if (_arrow != null)
-        {
-            _arrow.rectTransform.localRotation = Quaternion.identity;
-        }
+        _toggleCell.SetSelected(false);
         CloseWindow(false);
     }
 
@@ -231,7 +226,7 @@ public class CDropdownList : CUIWindow
     // 펼치기 버튼 글자와 (열려 있으면) 항목 색
     private void Redraw()
     {
-        _valueLabel.text = _options.Count > 0 ? string.Format(_valueFormat, _options[_value]) : string.Empty;
+        _valueLabel.text = _options.Count > 0 ? _options[_value] : string.Empty;
 
         if (IsOpen)
         {
@@ -269,11 +264,7 @@ public class CDropdownList : CUIWindow
                 label.text = _options[i];
             }
 
-            // 공용 버튼은 흰 그림에 색을 곱하는(Color Tint) 방식이라 기본 색(normalColor)을 바꿈
-            ColorBlock colors = _items[i].colors;
-            colors.normalColor = i == _value ? _selectedColor : _normalColor;
-            colors.selectedColor = _arrow != null ? colors.normalColor : _itemPrefab.colors.selectedColor;
-            _items[i].colors = colors;
+            _items[i].GetComponent<CUICellView>().SetSelected(i == _value);
         }
 
         LinkNavigation();
@@ -284,15 +275,14 @@ public class CDropdownList : CUIWindow
     {
         for (int i = 0; i < _options.Count; i++)
         {
-            Navigation navigation = new Navigation();
-            navigation.mode = Navigation.Mode.Explicit;
-            navigation.selectOnUp = i > 0 ? _items[i - 1] : null;
-            navigation.selectOnDown = i < _options.Count - 1 ? _items[i + 1] : null;
-            _items[i].navigation = navigation;
+            Selectable up = i > 0 ? _items[i - 1] : null;
+            Selectable down = i < _options.Count - 1 ? _items[i + 1] : null;
+            _items[i].navigation = CUINavigation.Make(up, down, null, null);
         }
     }
 
     // 목록을 같은 화면의 다른 UI보다 위에 그림 (화면 Canvas 순서 + SortingOffset)
+    // 꺼진 Canvas에는 정렬 순서가 적용되지 않으므로 목록을 켠 뒤에 부른다
     private void ApplySorting()
     {
         if (_listCanvas == null)

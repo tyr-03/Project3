@@ -1,23 +1,48 @@
 
+using System;
 using UnityEngine;
 
+public enum EUISound
+{
+    Hover,
+    Click,
+    Fail,
+    WeaponChange,
+    CompanionChange,
+    Elevator,
+    Reset,
+    NewGameConfirm,
+    Horde 
+}
 public class CSoundControllerUI : CSoundController
 {
     public static CSoundControllerUI Instance { get; private set; }
-     
+      
+    private CPointerInputHandler _pointInstance;
+
+    #region 이벤트 함수 
     protected override void Awake()
-    { 
-        if(Instance != null && Instance != this)
+    {
+        if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
             return;
         }
 
-        Instance = this; 
+        Instance = this;
 
         base.Awake();
     }
-     
+
+    protected override void Start()
+    {
+        base.Start();
+
+        TrybindPointer();
+
+        FadeIn();
+    }
+
     protected override void OnDestroy()
     {
         if (Instance != null && Instance == this)
@@ -28,18 +53,94 @@ public class CSoundControllerUI : CSoundController
         base.OnDestroy();
     }
 
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+         
+        TrybindPointer();
+         
+    }
+
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+         
+        TryUnbindPointer();
+    }
+    #endregion
+
+    #region 퍼블릭 함수
     /// <summary>
     /// 버튼에 String을 입력하여 연결
     /// </summary>
     /// <param name="name"></param>
-    public void PlayUISound(string name)
+    public void PlayUISound(EUISound sound)
     {
-        if(!_soundClip.Clips.ContainsKey(name))
-        { 
+        string name = sound.ToString();
+
+        if (!_soundClip.Clips.ContainsKey(name))
+        {
             Debug.Log("잘못된 키 입력");
-            return; 
+            return;
         }
 
         _source.PlayOneShot(_soundClip.Clips[name]);
+    }
+ 
+    public void PlayUISound(string name)
+    {
+        if (!_soundClip.Clips.ContainsKey(name))
+        {
+            Debug.Log("잘못된 키 입력");
+            return;
+
+        }
+        _source.PlayOneShot(_soundClip.Clips[name]);
+    } 
+
+    public void StopSound()
+    {
+        _source.Stop();
+    }
+    #endregion
+
+    /// <summary>
+    /// 포인터가 호버 대상 위로 들어갈때만 사운드 출력
+    /// </summary> 
+    private void PlayHoverSound(bool hoverChanged)
+    {
+        if (hoverChanged)
+        {
+            _source.PlayOneShot(_soundClip.Clips[EUISound.Hover.ToString()]);
+        }
+    }
+    /// <summary>
+    /// 클릭할때만 출력
+    /// </summary> 
+    private void PlayClickSound(bool onClicked)
+    {
+        if (onClicked)
+        {
+            _source.PlayOneShot(_soundClip.Clips[EUISound.Click.ToString()]);
+        }
+    }
+
+    private void TrybindPointer()
+    {
+        if(_pointInstance == null && CPointerInputHandler.Instance != null)
+        {
+            _pointInstance = CPointerInputHandler.Instance;
+
+            CPointerInputHandler.Instance.OnHoverChanged += PlayHoverSound;
+            CPointerInputHandler.Instance.OnPressed += PlayClickSound;
+        } 
+    }
+    private void TryUnbindPointer()
+    {
+        if(CPointerInputHandler.Instance != null)
+        { 
+            CPointerInputHandler.Instance.OnHoverChanged -= PlayHoverSound;
+            CPointerInputHandler.Instance.OnPressed -= PlayClickSound;
+        } 
     }
 }

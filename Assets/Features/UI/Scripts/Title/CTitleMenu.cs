@@ -31,9 +31,7 @@ using TMPro;
 public class CTitleMenu : CUIWindow
 {
     #region 상수
-    private const string QuitTitle = "게임 종료";
     private const string QuitMessage = "게임을 종료하시겠습니까?";
-    private const string QuitConfirmText = "종료";
     private const string CancelText = "취소";
     private const string CampLoadFailedText = "캠프를 불러올 수 없습니다.";
     private const string NewGameFailedText = "새 게임을 시작할 수 없습니다. 저장 공간과 접근 권한을 확인하세요.";
@@ -85,7 +83,6 @@ public class CTitleMenu : CUIWindow
     private void OnEnable()
     {
         _settingsMenu.OnBackRequested += HandleSettingsClosed;
-        _settingsMenu.OnCloseRequested += HandleSettingsClosed;
         _newGameDialog.OnConfirmed += HandleNewGameConfirmed;
         _newGameDialog.OnCancelled += HandleNewGameCancelled;
         _creditsPanel.OnClosed += HandleCreditsClosed;
@@ -107,7 +104,6 @@ public class CTitleMenu : CUIWindow
         if (_settingsMenu != null)
         {
             _settingsMenu.OnBackRequested -= HandleSettingsClosed;
-            _settingsMenu.OnCloseRequested -= HandleSettingsClosed;
         }
 
         if (_newGameDialog != null)
@@ -224,7 +220,8 @@ public class CTitleMenu : CUIWindow
     private void OnClickQuit()
     {
         _menuGroup.interactable = false;
-        _confirmDialog.SetStyle(QuitTitle, EConfirmTone.Danger).Open(QuitMessage, QuitConfirmText, CancelText, HandleQuitConfirmed, HandleQuitCancelled);
+        _confirmDialog.SetStyle(CGameQuit.Title, EConfirmTone.Danger)
+            .Open(QuitMessage, CGameQuit.ConfirmText, CGameQuit.CancelText, HandleQuitConfirmed, HandleQuitCancelled);
     }
     #endregion
 

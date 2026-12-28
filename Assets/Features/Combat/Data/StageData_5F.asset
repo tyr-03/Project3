@@ -47,6 +47,10 @@ MonoBehaviour:
       GoldMultiplier: 3
       UseTintColor: 1
       TintColor: {r: 1, g: 0, b: 0.06774902, a: 1}
+      ArmorRatio: 0.35
+      ArmorDamageReduction: 0.3
+      BreakDuration: 2
+      BreakDamageMultiplier: 1.5
     - EnemyData: {fileID: 11400000, guid: df9df9f9b862a124ba5e4f3b3857c4e5, type: 2}
       Count: 2
       Layout: 2
@@ -58,6 +62,10 @@ MonoBehaviour:
       GoldMultiplier: 1
       UseTintColor: 1
       TintColor: {r: 1, g: 0, b: 0, a: 0}
+      ArmorRatio: 0
+      ArmorDamageReduction: 0.3
+      BreakDuration: 2
+      BreakDamageMultiplier: 1.5
   _clearCoreReward: 50
   _clearTicketReward: 0
   _unlockFeatureId: 

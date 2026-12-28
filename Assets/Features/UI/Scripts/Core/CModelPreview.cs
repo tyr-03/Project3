@@ -14,7 +14,8 @@ RawImage가 그 텍스처를 보여 준다. 메인 화면과 섞이지 않게 �
 - 모델이 없을 때는 카메라와 RawImage를 꺼서 찍는 비용을 없앤다.
 - 끌어 돌리기: RawImage에 CModelPreviewDrag를 붙이면 마우스 왼쪽으로 좌우로 끌어 모델을 Y축으로 돌린다.
   끄는 동안은 자동 회전(_spinSpeed)을 멈추고, 놓으면 그 방향에서 다시 돈다.
-- ↺ 버튼은 처음 방향으로 되돌리고 자동 회전을 멈춘다. 다른 모델을 띄우면 다시 돈다.
+- ↺ 버튼을 누르면 처음 방향으로 되돌리고 자동 회전을 멈춘다. 멈춘 동안 버튼은 눌린 모습이다.
+  한 번 더 누르거나 다른 모델을 띄우면 다시 돈다.
   _dragSpeed가 0이면 RawImage가 마우스를 받지 않는다. (뒤의 UI를 가리지 않게)
 - 미리보기 레이어는 30번 UIPreview다. (Tags and Layers) 다른 오브젝트를 이 레이어에 두지 않는다.
 */
@@ -27,6 +28,11 @@ RawImage가 그 텍스처를 보여 준다. 메인 화면과 섞이지 않게 �
 /// </summary>
 public class CModelPreview : MonoBehaviour
 {
+    #region 상수
+    // 전투 총 프리팹에서 총 모델이 모여 있는 곳
+    private const string CombatModelRootPath = "Geo";
+    #endregion
+
     // 총기를 비추는 조명 하나. 위치는 미리보기 카메라 기준
     [Serializable]
     private class GunLight
@@ -58,7 +64,7 @@ public class CModelPreview : MonoBehaviour
     [Tooltip("끌어 돌릴 때 마우스 1픽셀당 도는 각도. 0이면 끌어 돌리지 않는다 (RawImage에 CModelPreviewDrag 필요)")]
     [SerializeField, Range(0f, 2f)] private float _dragSpeed = 0.4f;
 
-    [Tooltip("모델을 처음 방향으로 되돌리는 ↺ 버튼 (없어도 됨, 모델이 보일 때만 켬)")]
+    [Tooltip("모델을 처음 방향으로 되돌려 멈추고, 다시 누르면 돌리는 ↺ 버튼 (없어도 됨, 모델이 보일 때만 켬)")]
     [SerializeField] private Button _resetButton;
 
     [Header("총기 미리보기")]
@@ -79,8 +85,10 @@ public class CModelPreview : MonoBehaviour
     private RenderTexture _texture;
     private GameObject _currentModel;
     private GameObject _currentPrefab;   // 지금 띄운 모델의 원본 (같은 모델을 다시 만들지 않기 위해)
+    private GameObject _currentCombatPrefab;    // 지금 띄운 총기의 재질을 가져온 전투 프리팹
     private bool _isDragging;            // 끌어 돌리는 중이면 자동 회전을 멈춘다
-    private bool _isSpinStopped;         // ↺로 되돌린 뒤에는 자동 회전을 멈춘다
+    private bool _isSpinStopped;         // ↺로 멈춘 상태. 다시 누르면 풀린다
+    private CUICellView _resetCell;      // ↺ 버튼의 눌린 모습
     #endregion
 
     #region 프로퍼티
@@ -115,6 +123,7 @@ public class CModelPreview : MonoBehaviour
         if (_resetButton != null)
         {
             _resetButton.onClick.AddListener(OnClickReset);
+            _resetCell = _resetButton.GetComponent<CUICellView>();
         }
 
         SetVisible(false);
@@ -152,14 +161,18 @@ public class CModelPreview : MonoBehaviour
     /// 이미 같은 프리팹을 띄우고 있으면 그대로 둔다. (화면을 다시 그릴 때마다 모델이 새로 생기지 않게)
     /// </summary>
     /// <param name="modelPrefab">보여 줄 모델 프리팹</param>
-    public void Show(GameObject modelPrefab, bool isGun = false)
+    /// <param name="isGun">총기면 true. 크기를 칸에 맞추고 총기 조명을 켠다</param>
+    /// <param name="combatPrefab">등급별 재질을 가져올 전투 총 프리팹. 없으면 모델의 재질을 그대로 쓴다</param>
+    /// <param name="gunScale">칸에 맞춘 총기 크기에 곱하는 값. 짧은 총이 너무 커 보이지 않게 줄일 때 쓴다</param>
+    public void Show(GameObject modelPrefab, bool isGun = false, GameObject combatPrefab = null, float gunScale = 1f)
     {
         if (!enabled || modelPrefab == null)
         {
             return;
         }
 
-        if (_currentModel != null && _currentPrefab == modelPrefab)
+        // 총기는 등급이 달라도 모델 프리팹이 같으므로 재질을 가져올 프리팹까지 비교한다
+        if (_currentModel != null && _currentPrefab == modelPrefab && _currentCombatPrefab == combatPrefab)
         {
             return;
         }
@@ -167,22 +180,60 @@ public class CModelPreview : MonoBehaviour
         ClearModel();
 
         _currentPrefab = modelPrefab;
+        _currentCombatPrefab = combatPrefab;
         _currentModel = Instantiate(modelPrefab, _spawnPoint);
         _currentModel.transform.localPosition = Vector3.zero;
         _currentModel.transform.localRotation = Quaternion.Euler(0f, _modelRotation, 0f);
 
         SetLayerRecursively(_currentModel.transform, _previewLayer);
 
+        if (combatPrefab != null)
+        {
+            CopyGunMaterials(combatPrefab.transform);
+        }
+
         if (isGun)
         {
-            FrameGun();
+            FrameGun(gunScale);
         }
 
         SetVisible(true);
     }
 
+    // 전투 총 프리팹에서 켜져 있는 총의 재질을 이름이 같은 부품에 입힌다. (전투의 CPlayerWeaponView와 같은 방식)
+    private void CopyGunMaterials(Transform combatGun)
+    {
+        Transform modelRoot = combatGun.Find(CombatModelRootPath);
+
+        if (modelRoot == null)
+        {
+            return;
+        }
+
+        foreach (Transform gun in modelRoot)
+        {
+            // 프리팹에는 모든 총이 들어 있고 그 프리팹의 총만 켜져 있다
+            if (!gun.gameObject.activeSelf)
+            {
+                continue;
+            }
+
+            foreach (Transform sourcePart in gun)
+            {
+                Transform targetPart = _currentModel.transform.Find(sourcePart.name);
+
+                if (targetPart != null
+                    && sourcePart.TryGetComponent(out Renderer sourceRenderer)
+                    && targetPart.TryGetComponent(out Renderer targetRenderer))
+                {
+                    targetRenderer.sharedMaterials = sourceRenderer.sharedMaterials;
+                }
+            }
+        }
+    }
+
     // 총기는 원본 크기가 달라도 같은 칸에 들어오도록 회전 반경과 높이를 기준으로 맞춘다.
-    private void FrameGun()
+    private void FrameGun(float gunScale)
     {
         Renderer[] parts = _currentModel.GetComponentsInChildren<Renderer>();
 
@@ -204,7 +255,7 @@ public class CModelPreview : MonoBehaviour
         if (radius > 0f && bounds.extents.y > 0f)
         {
             float scale = Mathf.Min(halfHeight * _previewCamera.aspect * _gunFillWidth / radius,
-                                    halfHeight * _gunFillHeight / bounds.extents.y);
+                                    halfHeight * _gunFillHeight / bounds.extents.y) * gunScale;
             _currentModel.transform.localScale *= scale;
             _currentModel.transform.position += (_spawnPoint.position - bounds.center) * scale;
         }
@@ -254,6 +305,7 @@ public class CModelPreview : MonoBehaviour
         {
             _currentModel.transform.localRotation = Quaternion.Euler(0f, _modelRotation, 0f);
             _isSpinStopped = true;
+            RefreshResetButton();
         }
     }
 
@@ -273,10 +325,26 @@ public class CModelPreview : MonoBehaviour
         }
     }
 
-    // ↺ 버튼: 처음 방향으로 되돌리기
+    // ↺ 버튼: 처음 방향으로 되돌려 멈추고, 이미 멈췄으면 다시 돌린다
     private void OnClickReset()
     {
+        if (_isSpinStopped)
+        {
+            _isSpinStopped = false;
+            RefreshResetButton();
+            return;
+        }
+
         ResetRotation();
+    }
+
+    // 멈춘 동안 ↺ 버튼을 눌린 모습으로 둔다
+    private void RefreshResetButton()
+    {
+        if (_resetCell != null)
+        {
+            _resetCell.SetSelected(_isSpinStopped);
+        }
     }
 
     /// <summary>모델을 지우고 RawImage와 카메라를 끈다.</summary>
@@ -299,6 +367,7 @@ public class CModelPreview : MonoBehaviour
 
         SetGunLighting(false);
         _currentPrefab = null;
+        _currentCombatPrefab = null;
     }
 
     private void SetVisible(bool isVisible)
@@ -309,6 +378,7 @@ public class CModelPreview : MonoBehaviour
         if (_resetButton != null)
         {
             _resetButton.gameObject.SetActive(isVisible);
+            RefreshResetButton();
         }
     }
 

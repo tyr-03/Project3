@@ -37,6 +37,8 @@ public class CSkillSystem : MonoBehaviour
     [Tooltip("화염구(운석) 이펙트 생성 후 폭발 피해가 들어가기까지의 시간")]
     [SerializeField] private float _fireballImpactDelay = 0.2f;
     [SerializeField] private float _fireballExplosionRadius = 2.5f;
+    [Tooltip("바람 장판의 피해 반경 (장판 중심 = 노린 적의 위치). 스킬 사거리(CSkillData.range)는 적을 찾는 거리로만 사용")]
+    [SerializeField] private float _windFieldRadius = 5f;
     [SerializeField] private float _windFieldTickInterval = 0.5f;
     [SerializeField] private int _defaultLightningChains = 3;
     [SerializeField] private float _lightningChainRange = 4f;
@@ -62,6 +64,7 @@ public class CSkillSystem : MonoBehaviour
 
     private CDamagePipeline _pipeline;
     private CSkillBuffDamageModifier _buffModifier;
+    private CCombatManager _combatManager;  // 클릭으로 지정한 적(일점사 대상)을 읽는 용도
     private int _passiveReviveCharges;  // 힐러 ★5 패시브 부활 횟수 (RefreshPassives가 계산)
     private StarUnlock _reviveVfx;      // 부활이 실제로 발동할 때 재생할 이펙트 (패시브 / 액티브 부활 효과가 설정)
     private readonly List<GameObject> _activeVfx = new List<GameObject>();
@@ -139,6 +142,7 @@ public class CSkillSystem : MonoBehaviour
     public float VfxLifetime => _vfxLifetime;
     public int MaxStunVfxCount => _maxStunVfxCount;
     public float FireballExplosionRadius => _fireballExplosionRadius;
+    public float WindFieldRadius => _windFieldRadius;
     public float WindFieldTickInterval => _windFieldTickInterval;
     public int DefaultLightningChains => _defaultLightningChains;
     public float LightningChainRange => _lightningChainRange;
@@ -224,6 +228,14 @@ public class CSkillSystem : MonoBehaviour
 
         _pipeline = pipeline;
         _pipeline.AddModifier(_buffModifier);
+    }
+
+    /// <summary>
+    /// 클릭으로 지정한 적을 스킬도 먼저 노리도록 전투 매니저를 연결. 연결하지 않으면 항상 가장 가까운 적
+    /// </summary>
+    public void SetCombatManager(CCombatManager combatManager)
+    {
+        _combatManager = combatManager;
     }
 
     public void SetPlayer(GameObject player)
@@ -662,6 +674,17 @@ public class CSkillSystem : MonoBehaviour
     }
 
     /// <summary>
+    /// 이미 재생 중인 이펙트를 position 아래 바닥으로 옮김 (대상이 바뀐 화살 / 화염구용). 이미 제거된 이펙트면 무시
+    /// </summary>
+    public void MoveVfx(GameObject vfx, Vector3 position)
+    {
+        if (vfx != null)
+        {
+            vfx.transform.position = SnapToGround(position);
+        }
+    }
+
+    /// <summary>
     /// 주인공 발밑 바닥에 이펙트를 생성하고 주인공을 따라다니게 함 (주인공이 없으면 CSkillSystem 위치)
     /// </summary>
     public GameObject SpawnVfxOnPlayer(GameObject prefab, float scale = 1f, float lifetime = 0f)
@@ -847,6 +870,28 @@ public class CSkillSystem : MonoBehaviour
                 results.Add(target);
             }
         }
+    }
+
+    /// <summary>
+    /// 스킬이 노릴 적. 클릭으로 지정한 적(CCombatManager.PriorityTarget)이 범위 안에 있으면 그 적, 없으면 가장 가까운 적
+    /// </summary>
+    public IDamageable FindSkillTarget(Vector3 center, float radius)
+    {
+        if (_combatManager != null && _combatManager.HasPriorityTarget)
+        {
+            // 가장 가까운 적을 찾을 때와 같은 범위 판정(콜라이더 기준)을 쓴다
+            List<IDamageable> list = new List<IDamageable>();
+            FindEnemies(center, radius, list);
+
+            IDamageable priorityTarget = _combatManager.PriorityTarget;
+
+            if (list.Contains(priorityTarget))
+            {
+                return priorityTarget;
+            }
+        }
+
+        return FindNearestEnemy(center, radius);
     }
 
     /// <summary>

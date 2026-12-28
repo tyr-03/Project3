@@ -42,7 +42,7 @@ AudioSource:
   m_GameObject: {fileID: 783280949522956665}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 5789747108618492252, guid: 4118131fe080c264bb79370a7aa519d8, type: 2}
+  OutputAudioMixerGroup: {fileID: 3563508244589715869, guid: 4118131fe080c264bb79370a7aa519d8, type: 2}
   m_audioClip: {fileID: 0}
   m_PlayOnAwake: 1
   m_Volume: 1
@@ -89,7 +89,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -142,5 +142,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _source: {fileID: 1672996880827959322}
-  _soundClip: {fileID: 11400000, guid: 2234c102d2713ad46887b3a340f915e1, type: 2}
+  _soundClip: {fileID: 11400000, guid: 75df18a5ec28719459de76517073b261, type: 2}
   volScale: 0.2
+  _baseVolume: 0.5

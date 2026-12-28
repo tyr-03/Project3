@@ -19,11 +19,15 @@ public class CSoundControllerBGM : CSoundController
         Instance = this;
 
         base.Awake();
+         
+    }
+
+    protected override void Start()
+    {
+        base.Start();
 
         FadeIn();
     }
-
-
 
     protected override void OnDestroy()
     {
