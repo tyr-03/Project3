@@ -12,6 +12,9 @@ using TMPro;
 
 - countdown을 주면 시간이 끝났을 때 confirmOnTimeout에 따라 확인 또는 취소를 실행하고, 그 버튼 글자 옆에 남은 초를 보여 준다.
 - 처음 선택되는 버튼은 시간이 끝났을 때 실행되는 쪽(카운트다운이 없으면 취소)이다.
+  _selectConfirmFirst를 켠 창은 카운트다운이 없을 때 확인을 먼저 고른다. 보상 수령처럼 확인이 주된 행동이고 잃는 것이 없는 창에서 켠다.
+- 확인 글자를 비워(null) 열면 확인 버튼을 숨기고 취소 버튼 하나만 가운데에 놓는다. 시간이 끝나면 취소를 실행한다.
+  고를 수 있는 것이 하나뿐일 때 쓴다. 예) 마지막 층에서 이기면 다음 층이 없어 "현재 층 반복"만 남는다.
 - 열린 채로 꺼지면(부모 패널이 닫히는 등) 취소로 처리한다. (해상도 확인 창은 이걸로 원래 해상도로 되돌린다)
   _cancelOnDisable을 끄면 아무것도 실행하지 않고 닫기만 한다. 전투 결과 창처럼 씬이 바뀌며 꺼질 때
   "반복·다시 도전" 같은 결과가 실행되면 안 되는 곳에서 끈다.
@@ -20,17 +23,22 @@ using TMPro;
 모양
 - 머리: 제목 + 색조 띠. 색조(EConfirmTone)는 안내·주의·위험 3가지이고, 머리 띠·확인 버튼·강조 글자 색이 함께 바뀐다.
 - 본문 아래에 부가 문구 한 줄, 또는 상세 줄("현재 → 이후"나 값 하나)을 넣을 수 있다. 내용에 따라 본문 위치를 다시 잡는다.
-  둘을 함께 쓰면 부가 문구가 상세 줄 아래로 가고 창 높이를 _subWithDetailGrow만큼 늘린다. (상세 줄이 둘이면 부가 문구는 보이지 않는다)
+  둘을 함께 쓰면 부가 문구를 _subWithDetailY에 놓고 창 높이를 _subWithDetailGrow만큼 늘린다.
 - 상세 줄은 SetSecondDetail로 한 줄 더 넣을 수 있다. 두 번째 줄을 쓰면 창 높이를 _secondDetailGrow만큼 늘리고(버튼은 아래에 붙어 따라 내려감), 닫히면 원래 높이로 돌린다.
+- 확인 버튼 안에 남은 시간을 보여 주는 창은 _timeNumber(숫자)와 _timeRing(줄어드는 테두리)을 연결한다.
 - 본문에 <hl>강조</hl>를 쓰면 그 부분이 색조 색으로 보인다.
+- 버튼 가로 묶음(_buttonRow)을 연결한 창(UIFrameDialog)은 본문과 버튼 자리를 레이아웃이 정한다. 버튼이 하나면 저절로 가운데에 온다.
+  두 버튼 중 시간이 끝났을 때 실행되는 쪽을 오른쪽에 둔다. 카운트다운이 없으면 확인이 오른쪽이다.
 - 고른 버튼에 모서리 테두리(_focusFrame)를 옮겨 단다.
-- 모양 설정(SetStyle, SetSubText, SetDetail)은 Open 전에 부르고, 창이 닫히면 기본값(제목 "확인", 안내 색조, 부가 없음)으로 돌아간다.
+- 버튼의 자리와 좌우 이동은 CConfirmDialogLayout이 정한다.
+- 모양 설정(SetStyle, SetIcons, SetSubText, SetDetail)은 Open 전에 부르고, 창이 닫히면 기본값(제목 "확인", 안내 색조, 프리팹의 아이콘, 부가 없음)으로 돌아간다.
+- 이미 열려 있을 때 Open을 부르면 무시한다. 답을 기다리는 창의 내용과 할 일이 바뀌지 않게 한다.
 - 열려 있는 동안 값이 바뀌는 창(방치 보상 수령 등)은 SetDetail 뒤에 RefreshContent로 본문과 상세 줄만 다시 그린다.
   버튼, 선택, 카운트다운은 그대로 둔다.
 */
 #endregion
 /// <summary>
-/// 공용 확인 창 (확인 / 취소 버튼 2개, 카운트다운 선택. 필요하면 가운데 세 번째 버튼). 프리팹 UIConfirmDialog.
+/// 공용 확인 창 (확인 / 취소 버튼 2개, 카운트다운 선택. 필요하면 가운데 세 번째 버튼). 프리팹 UIConfirmDialog, UIFrameDialog.
 /// 사용 방법
 ///  - 쓰는 창 안에 UIConfirmDialog를 넣고 인스펙터로 연결한 뒤, Open(문구, 확인 글자, 취소 글자, 확인 시 함수, 취소 시 함수, 초, 시간 끝나면 확인?)을 부른다.
 ///    예) _confirmDialog.Open("캠프로 돌아갈까요?", "확인", "취소", GoToCamp, null);
@@ -53,8 +61,18 @@ public class CConfirmDialog : CUIWindow
     [SerializeField] private Button _altButton;
     [SerializeField] private TMP_Text _altLabel;
 
+    [Header("버튼 가로 묶음 (없어도 된다. 연결하면 본문과 버튼 자리를 레이아웃이 정함)")]
+    [SerializeField] private Transform _buttonRow;
+    [SerializeField] private Image _confirmIcon;        // 버튼 왼쪽 칸의 아이콘 (SetIcons로 바꿈)
+    [SerializeField] private Image _cancelIcon;
+    [Tooltip("시간이 끝났을 때 실행될 버튼 글자 뒤에 붙는 남은 초. {0} = 초")]
+    [SerializeField] private string _secondsSuffix = " ({0})";
+
     [Header("열린 채로 꺼질 때 취소 함수를 실행할지 (끄면 조용히 닫기만)")]
     [SerializeField] private bool _cancelOnDisable = true;
+
+    [Header("카운트다운이 없을 때 확인 버튼을 먼저 고를지 (끄면 취소)")]
+    [SerializeField] private bool _selectConfirmFirst;
 
     [Header("머리 (제목, 색조 띠)")]
     [SerializeField] private TMP_Text _titleLabel;
@@ -78,6 +96,12 @@ public class CConfirmDialog : CUIWindow
     [SerializeField] private TMP_Text _infoValue;        // 오른쪽 남은 초
     [SerializeField] private GameObject _timeGaugeRoot;  // 시간 게이지 바탕 (카운트다운일 때만 켬)
     [SerializeField] private Image _timeGauge;           // 창 아래 남은 시간 막대 (Filled)
+
+    [Header("확인 버튼 안의 남은 시간 (없어도 된다. 전투 결과 창에서 쓴다)")]
+    [Tooltip("남은 초 숫자. 연결하면 버튼 글자 뒤에 초를 붙이지 않는다")]
+    [SerializeField] private TMP_Text _timeNumber;
+    [Tooltip("남은 시간만큼 줄어드는 테두리 (Image Type = Filled). 카운트다운이 없으면 끝까지 채운다")]
+    [SerializeField] private Image _timeRing;
 
     [Header("고른 버튼에 붙는 모서리 테두리 (없어도 된다)")]
     [SerializeField] private RectTransform _focusFrame;
@@ -120,10 +144,7 @@ public class CConfirmDialog : CUIWindow
     private Action _onConfirm;          // 확인 시 실행할 함수
     private Action _onCancel;           // 취소 시 실행할 함수
     private Action _onAlt;              // 세 번째 버튼 시 실행할 함수
-    // 버튼 2개일 때 자리 (버튼 3개로 열었다가 2개로 다시 열 때 되돌리기 위해 처음 한 번 기억)
-    // 창이 꺼진 채 시작하면 Awake가 첫 Open 도중에야 불리므로, Awake가 아니라 처음 쓸 때 기억한다.
-    private bool _hasLayout;
-    private Vector2 _cancelAnchorMin, _cancelAnchorMax, _confirmAnchorMin, _confirmAnchorMax;
+    private CConfirmDialogLayout _layout;   // 버튼 자리와 이동
     private string _confirmText;        // 확인 버튼 원래 글자 (뒤에 남은 초를 붙이기 전)
     private string _cancelText;         // 취소 버튼 원래 글자
     private bool _isPaused;            // 잠시 멈춤 상태인지 (SetPaused)
@@ -147,6 +168,27 @@ public class CConfirmDialog : CUIWindow
     private string _infoManualText;     // 카운트다운이 없을 때 가운데 안내 문구
     private bool _hasInfoRow;           // 이번에 남은 시간 줄을 쓰는지 (쓰면 버튼 글자에 초를 붙이지 않음)
     private float _totalTime;           // 카운트다운 전체 시간 (게이지 비율용)
+    private Sprite _confirmSprite;      // SetIcons로 받은 아이콘 (없으면 프리팹에 놓인 아이콘)
+    private Sprite _cancelSprite;
+    private bool _hasDefaultIcons;      // 프리팹에 놓인 아이콘을 기억했는지
+    private Sprite _defaultConfirmSprite;
+    private Sprite _defaultCancelSprite;
+    #endregion
+
+    #region 프로퍼티
+    // 버튼 자리. 창이 꺼진 채 시작하면 Awake보다 Open이 먼저 불리므로 처음 쓸 때 만든다
+    private CConfirmDialogLayout Layout
+    {
+        get
+        {
+            if (_layout == null)
+            {
+                _layout = new CConfirmDialogLayout(_confirmButton, _cancelButton, _altButton, _buttonRow, _timeRing, _timeNumber);
+            }
+
+            return _layout;
+        }
+    }
     #endregion
 
     #region 이벤트 함수
@@ -200,6 +242,7 @@ public class CConfirmDialog : CUIWindow
         // 일시정지 중에도 흐르도록 unscaledDeltaTime
         _remainTime -= Time.unscaledDeltaTime;
         RefreshGauge();
+        RefreshRing();
 
         if (_remainTime <= 0.0f)
         {
@@ -229,9 +272,10 @@ public class CConfirmDialog : CUIWindow
 
     /// <summary>
     /// 창을 연다. countdown이 0보다 크면 그 시간(초)이 지난 뒤 confirmOnTimeout에 따라 확인 또는 취소를 실행한다.
+    /// 이미 열려 있으면 아무것도 하지 않는다. 열린 채로 내용만 바꿀 때는 RefreshContent를 쓴다.
     /// </summary>
     /// <param name="message">본문 문구</param>
-    /// <param name="confirmText">확인 버튼 글자</param>
+    /// <param name="confirmText">확인 버튼 글자. 비우면 취소 버튼 하나만 보임</param>
     /// <param name="cancelText">취소 버튼 글자</param>
     /// <param name="onConfirm">확인 시 실행할 함수 (없으면 null)</param>
     /// <param name="onCancel">취소 시 실행할 함수 (없으면 null)</param>
@@ -240,18 +284,28 @@ public class CConfirmDialog : CUIWindow
     public void Open(string message, string confirmText, string cancelText, Action onConfirm, Action onCancel,
         float countdown = 0.0f, bool confirmOnTimeout = false)
     {
+        // 답을 기다리는 창의 함수가 바뀌면 처음 연 쪽은 답을 받지 못한다
+        if (IsOpen)
+        {
+            Debug.LogWarning("[ConfirmDialog] 이미 열려 있어 새 요청을 무시합니다.", this);
+            return;
+        }
+
         SetAltButton(null, null);
+        Layout.ShowConfirm(!string.IsNullOrEmpty(confirmText));
         _confirmText = confirmText;
         _cancelText = cancelText;
         _onConfirm = onConfirm;
         _onCancel = onCancel;
         _hasCountdown = countdown > 0.0f;
-        // 카운트다운이 없으면 시간 끝 확인도 없음
-        _confirmOnTimeout = _hasCountdown && confirmOnTimeout;
+        // 카운트다운이나 확인 버튼이 없으면 시간 끝 확인도 없음
+        _confirmOnTimeout = _hasCountdown && Layout.HasConfirm && confirmOnTimeout;
         _remainTime = countdown;
         _totalTime = countdown;
         _shownSeconds = Mathf.CeilToInt(countdown);
         _isPaused = false;
+        Layout.ArrangeRow(_hasCountdown && Layout.HasConfirm && !_confirmOnTimeout);
+        ApplyIcons();
         ApplyStyle(message);
 
         _canvasGroup.interactable = true;
@@ -259,10 +313,7 @@ public class CConfirmDialog : CUIWindow
         RefreshButtonTexts();
 
         // 뒤로가기를 이 창이 먼저 받도록 맨 위에 올리고, 닫을 때 되돌릴 이전 선택을 기억
-        // (이미 열려 있으면 내용만 바뀌고 처음 기억한 선택은 그대로)
         OpenWindow(null);
-
-        // 키보드·패드 조작용으로 버튼을 선택 (다시 열어 내용이 바뀌었을 때도)
         SelectDefaultButton();
     }
 
@@ -280,6 +331,12 @@ public class CConfirmDialog : CUIWindow
     public void Open(string message, string confirmText, string altText, string cancelText,
         Action onConfirm, Action onAlt, Action onCancel)
     {
+        // 이미 열려 있으면 세 번째 버튼도 바꾸지 않음
+        if (IsOpen)
+        {
+            return;
+        }
+
         Open(message, confirmText, cancelText, onConfirm, onCancel);
         SetAltButton(altText, onAlt);
     }
@@ -307,7 +364,16 @@ public class CConfirmDialog : CUIWindow
         return this;
     }
 
-    /// <summary>본문 아래 회색 부가 문구 한 줄. 상세 줄이 하나 있으면 그 아래에 놓인다.</summary>
+    /// <summary>버튼 왼쪽 칸의 아이콘. 같은 창을 여러 확인에 쓸 때 부르고, 창이 닫히면 원래 아이콘으로 돌아간다. (아이콘 칸이 없는 창은 무시)</summary>
+    public CConfirmDialog SetIcons(Sprite confirm, Sprite cancel)
+    {
+        _confirmSprite = confirm;
+        _cancelSprite = cancel;
+
+        return this;
+    }
+
+    /// <summary>본문 아래 회색 부가 문구 한 줄. 상세 줄이 있으면 _subWithDetailY 자리에 놓인다.</summary>
     public CConfirmDialog SetSubText(string text)
     {
         _subText = text;
@@ -330,7 +396,7 @@ public class CConfirmDialog : CUIWindow
         return this;
     }
 
-    /// <summary>"이름 · 현재 → 이후" 두 번째 상세 줄. SetDetail과 함께 쓴다. 예) 복제 코어 840개 → 860개</summary>
+    /// <summary>"이름 · 현재 → 이후" 두 번째 상세 줄. SetDetail 없이 이 줄만 써도 된다. 예) 복제 코어 840개 → 860개</summary>
     public CConfirmDialog SetSecondDetail(string name, string before, string after)
     {
         _detailName2 = name;
@@ -346,6 +412,14 @@ public class CConfirmDialog : CUIWindow
     {
         _infoCountdownText = countdownText;
         _infoManualText = manualText;
+        return this;
+    }
+
+    /// <summary>"이름 · 값" 두 번째 상세 줄. SetDetail 없이 이 줄만 써도 된다. 예) 획득한 복제 코어 3개</summary>
+    public CConfirmDialog SetSecondDetail(string name, string value)
+    {
+        _detailName2 = name;
+        _detailText2 = value;
         return this;
     }
 
@@ -376,8 +450,8 @@ public class CConfirmDialog : CUIWindow
         _confirmButton.colors = tone.confirmColors;
 
         bool hasDetail = _detailRoot != null && !string.IsNullOrEmpty(_detailText);
-        bool hasSecond = hasDetail && !string.IsNullOrEmpty(_detailText2);
-        bool hasSub = !hasSecond && _subLabel != null && !string.IsNullOrEmpty(_subText);
+        bool hasSecond = _detailRoot2 != null && !string.IsNullOrEmpty(_detailText2);
+        bool hasSub = _subLabel != null && !string.IsNullOrEmpty(_subText);
 
         if (_detailRoot != null)
         {
@@ -386,12 +460,24 @@ public class CConfirmDialog : CUIWindow
 
         if (hasDetail)
         {
-            _detailLabel.text = _detailName;
+            if (_detailLabel != null)
+            {
+                _detailLabel.text = _detailName;
+            }
+
             _detailValue.text = _detailText;
             _detailValue.color = tone.main;
         }
 
         ApplySecondDetail(hasSecond, tone);
+
+        // 레이아웃이 자리를 정하는 창은 창 높이와 본문 위치를 바꾸지 않음
+        if (_buttonRow != null)
+        {
+            _messageLabel.gameObject.SetActive(!string.IsNullOrEmpty(message));
+            return;
+        }
+
         ApplyWindowHeight(hasSecond, hasDetail && hasSub);
 
         if (_subLabel != null)
@@ -426,6 +512,13 @@ public class CConfirmDialog : CUIWindow
             RefreshGauge();
         }
 
+        if (_timeNumber != null)
+        {
+            _timeNumber.gameObject.SetActive(_hasCountdown);
+        }
+
+        RefreshRing();
+
         bool isCrowded = hasDetail || _hasInfoRow;
         float messageY = hasSub && !hasDetail ? _messageWithSubY : isCrowded ? _messageWithDetailY : _messageY;
         PlaceFromTop(_messageLabel.rectTransform, messageY);
@@ -434,7 +527,7 @@ public class CConfirmDialog : CUIWindow
     // 두 번째 상세 줄을 켜고 끈다
     private void ApplySecondDetail(bool hasSecond, ToneStyle tone)
     {
-        if (_detailRoot2 == null || _detailLabel2 == null || _detailValue2 == null)
+        if (_detailRoot2 == null || _detailValue2 == null)
         {
             return;
         }
@@ -443,7 +536,11 @@ public class CConfirmDialog : CUIWindow
 
         if (hasSecond)
         {
-            _detailLabel2.text = _detailName2;
+            if (_detailLabel2 != null)
+            {
+                _detailLabel2.text = _detailName2;
+            }
+
             _detailValue2.text = _detailText2;
             _detailValue2.color = tone.main;
         }
@@ -477,6 +574,15 @@ public class CConfirmDialog : CUIWindow
         }
     }
 
+    // 확인 버튼 테두리 = 남은 시간 비율. 카운트다운이 없으면 끝까지 채운다
+    private void RefreshRing()
+    {
+        if (_timeRing != null)
+        {
+            _timeRing.fillAmount = _hasCountdown ? Mathf.Clamp01(_remainTime / _totalTime) : 1.0f;
+        }
+    }
+
     // 글자 칸의 세로 가운데를 창 위에서 y 픽셀 아래에 둔다. (칸 높이는 그대로)
     private static void PlaceFromTop(RectTransform rect, float y)
     {
@@ -504,6 +610,27 @@ public class CConfirmDialog : CUIWindow
         _detailText2 = null;
         _infoCountdownText = null;
         _infoManualText = null;
+        _confirmSprite = null;
+        _cancelSprite = null;
+    }
+
+    // SetIcons로 정한 아이콘을 넣는다. 정하지 않은 쪽은 프리팹에 놓인 아이콘을 쓴다
+    private void ApplyIcons()
+    {
+        if (_confirmIcon == null || _cancelIcon == null)
+        {
+            return;
+        }
+
+        if (!_hasDefaultIcons)
+        {
+            _hasDefaultIcons = true;
+            _defaultConfirmSprite = _confirmIcon.sprite;
+            _defaultCancelSprite = _cancelIcon.sprite;
+        }
+
+        _confirmIcon.sprite = _confirmSprite != null ? _confirmSprite : _defaultConfirmSprite;
+        _cancelIcon.sprite = _cancelSprite != null ? _cancelSprite : _defaultCancelSprite;
     }
 
     // 고른 버튼이 이 창의 버튼이면 모서리 테두리를 그 버튼으로 옮긴다.
@@ -540,7 +667,7 @@ public class CConfirmDialog : CUIWindow
     }
     #endregion
 
-    // 세 번째 버튼을 켜고(글자가 있을 때) 세 버튼이 같은 폭으로 나눠 서게 자리를 바꾼다. 글자가 없으면 끄고 2개 자리로 되돌린다.
+    // 세 번째 버튼을 켠다. 글자가 없으면 끈다
     private void SetAltButton(string altText, Action onAlt)
     {
         if (_altButton == null)
@@ -550,68 +677,13 @@ public class CConfirmDialog : CUIWindow
 
         bool isUsed = !string.IsNullOrEmpty(altText);
         _onAlt = isUsed ? onAlt : null;
-        _altButton.gameObject.SetActive(isUsed);
-        SetNavigation(isUsed);
 
-        RectTransform cancelRect = (RectTransform)_cancelButton.transform;
-        RectTransform confirmRect = (RectTransform)_confirmButton.transform;
-
-        if (!_hasLayout)
+        if (isUsed)
         {
-            _hasLayout = true;
-            _cancelAnchorMin = cancelRect.anchorMin;
-            _cancelAnchorMax = cancelRect.anchorMax;
-            _confirmAnchorMin = confirmRect.anchorMin;
-            _confirmAnchorMax = confirmRect.anchorMax;
+            _altLabel.text = altText;
         }
 
-        if (!isUsed)
-        {
-            cancelRect.anchorMin = _cancelAnchorMin;
-            cancelRect.anchorMax = _cancelAnchorMax;
-            confirmRect.anchorMin = _confirmAnchorMin;
-            confirmRect.anchorMax = _confirmAnchorMax;
-            return;
-        }
-
-        _altLabel.text = altText;
-
-        // 왼쪽 끝(취소 시작)부터 오른쪽 끝(확인 끝)까지를 3칸으로 나눔. 칸 사이 간격은 2개일 때와 같게
-        float left = _cancelAnchorMin.x;
-        float right = _confirmAnchorMax.x;
-        float gap = _confirmAnchorMin.x - _cancelAnchorMax.x;
-        float width = (right - left - gap * 2.0f) / 3.0f;
-        RectTransform altRect = (RectTransform)_altButton.transform;
-
-        SetHorizontalAnchors(cancelRect, left, left + width);
-        SetHorizontalAnchors(altRect, left + width + gap, left + width * 2.0f + gap);
-        SetHorizontalAnchors(confirmRect, right - width, right);
-    }
-
-    // 좌우 이동을 창 안 버튼끼리만: 취소 ↔ (세 번째) ↔ 확인. 위아래는 없음 (자동 이동이면 뒤의 화면으로 빠져나감)
-    private void SetNavigation(bool hasAlt)
-    {
-        Selectable middleOrConfirm = hasAlt ? _altButton : (Selectable)_confirmButton;
-        Selectable middleOrCancel = hasAlt ? _altButton : (Selectable)_cancelButton;
-
-        _cancelButton.navigation = MakeNavigation(null, middleOrConfirm);
-        _confirmButton.navigation = MakeNavigation(middleOrCancel, null);
-        _altButton.navigation = MakeNavigation(_cancelButton, _confirmButton);
-    }
-
-    private static Navigation MakeNavigation(Selectable left, Selectable right)
-    {
-        Navigation navigation = new Navigation();
-        navigation.mode = Navigation.Mode.Explicit;
-        navigation.selectOnLeft = left;
-        navigation.selectOnRight = right;
-        return navigation;
-    }
-
-    private static void SetHorizontalAnchors(RectTransform rect, float min, float max)
-    {
-        rect.anchorMin = new Vector2(min, rect.anchorMin.y);
-        rect.anchorMax = new Vector2(max, rect.anchorMax.y);
+        Layout.ShowAlt(isUsed);
     }
 
     // 버튼을 눌렀을 때
@@ -731,7 +803,14 @@ public class CConfirmDialog : CUIWindow
             return;
         }
 
-        string countText = " (" + _shownSeconds + ")";
+        // 버튼 안에 숫자 칸이 있으면 초는 그 칸에만
+        if (_timeNumber != null)
+        {
+            _timeNumber.text = string.Format(SecondsFormat, _shownSeconds);
+            return;
+        }
+
+        string countText = string.Format(_secondsSuffix, _shownSeconds);
 
         if (_confirmOnTimeout)
         {
@@ -757,15 +836,11 @@ public class CConfirmDialog : CUIWindow
 
     /// <summary>
     /// 처음 선택할 버튼. 실수로 확인하지 않게 시간 끝에 실행될 버튼(기본은 취소)을 고른다.
+    /// 카운트다운이 없고 _selectConfirmFirst가 켜져 있으면 확인을 고른다.
     /// </summary>
     private void SelectDefaultButton()
     {
-        if (EventSystem.current == null)
-        {
-            return;
-        }
-
-        Button button = _confirmOnTimeout ? _confirmButton : _cancelButton;
-        EventSystem.current.SetSelectedGameObject(button.gameObject);
+        bool isConfirmFirst = Layout.HasConfirm && (_hasCountdown ? _confirmOnTimeout : _selectConfirmFirst);
+        CUISelection.Select(isConfirmFirst ? _confirmButton.gameObject : _cancelButton.gameObject);
     }
 }

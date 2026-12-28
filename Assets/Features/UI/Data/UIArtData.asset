@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8af41543384934488e718569c4adeac, type: 3}
+  m_Name: UIArtData
+  m_EditorClassIdentifier: 
+  _gradeBackgrounds:
+  - {fileID: 21300000, guid: e4d009f6499666c40b9f03958ab86e1c, type: 3}
+  - {fileID: 21300000, guid: afe68a624e874fe458ef7d065961f7d7, type: 3}
+  - {fileID: 21300000, guid: eb75cad4b5586564d9eda50cadd7fd29, type: 3}
+  - {fileID: 21300000, guid: db327ce563a989b4b813cbbf442e2cc5, type: 3}
+  _roleIcons:
+  - {fileID: 21300000, guid: 49738c928b3f3554497d3c8f0414d511, type: 3}
+  - {fileID: 21300000, guid: 91e1231b4d1bf1f4080321f667e42b3e, type: 3}
+  - {fileID: 21300000, guid: 053e8e0881cb68c4598250c218a681db, type: 3}
+  - {fileID: 21300000, guid: 2996f798f7e5e6249958516adbca65b5, type: 3}
+  _statIcons:
+  - {fileID: 21300000, guid: 21d9902052ebdad4890fd08586e4d8a4, type: 3}
+  - {fileID: 21300000, guid: a5c1d03861bca8646af35954282a368f, type: 3}
+  - {fileID: 21300000, guid: bdd9fb9c2bb05ba44b2d0d4c00be9c86, type: 3}
+  - {fileID: 21300000, guid: d25bfb9b5bb81674099710b0ba84b62a, type: 3}
+  - {fileID: 21300000, guid: 8cd993e1df6e43449a77faed0ef97569, type: 3}
+  - {fileID: 21300000, guid: c3896044cc391ea469164481c8494d69, type: 3}
+  - {fileID: 21300000, guid: 4ada16b29e9a3e440b6b93871403601b, type: 3}
+  - {fileID: 21300000, guid: f1fb12bd2eced834e99193de92ad44e8, type: 3}
+  _skillIcons:
+  - {fileID: 21300000, guid: edd6b6ddb9a9476ea7416272369bd7d0, type: 3}
+  - {fileID: 21300000, guid: 3aad3b2d4f624db0b01b2fe83f5ee94e, type: 3}
+  - {fileID: 21300000, guid: 7721cef286ba4213a263f517790d3d9e, type: 3}
+  - {fileID: 21300000, guid: 3f5c6d6e9bf24a5c98cc24526c1d6d54, type: 3}
+  - {fileID: 21300000, guid: 19d1bd6bca2c472ab0da50bb3c8f444c, type: 3}
+  - {fileID: 21300000, guid: 1559a790e9bc45dd9d17feec291abc1f, type: 3}
+  - {fileID: 21300000, guid: f1ef09643a7e4dcaa8a6d19bce24eaa6, type: 3}
+  - {fileID: 21300000, guid: c6058fec5de646fcaacc7d4d69af602d, type: 3}
+  - {fileID: 21300000, guid: 610c532263b64d52a7067765b6d488cf, type: 3}
+  - {fileID: 21300000, guid: 8da55ea49d1f4441b85c5cba1f3f3252, type: 3}
+  - {fileID: 21300000, guid: 991830e5a4084f96a9ef1b22a8516f5d, type: 3}
+  - {fileID: 21300000, guid: 5cdfe5aa7bdb496487e05ae95c4ad693, type: 3}
+  - {fileID: 21300000, guid: dc985d59d72d40d3a514330193507d34, type: 3}
+  - {fileID: 21300000, guid: 7d0aeea90b8e4810b20ed6e1af0023ee, type: 3}
+  - {fileID: 21300000, guid: ae24479ef06043b7b6f1e431a8061ae3, type: 3}
+  - {fileID: 21300000, guid: fc59cc25444e43de810bc07971859f67, type: 3}
+  - {fileID: 21300000, guid: 3acf4151bd764a30a30d61f0ceb57c82, type: 3}
+  - {fileID: 21300000, guid: e8c9654743d04950a544ec2612972ce3, type: 3}
+  _operatorSkillIcon: {fileID: 21300000, guid: 2996f798f7e5e6249958516adbca65b5, type: 3}
+  _gunIcons:
+  - {fileID: 21300000, guid: 01b0abebc0fa4a78b38806a0a1452f4f, type: 3}
+  - {fileID: 21300000, guid: 6351430dde5443269320232c99a44d0f, type: 3}
+  - {fileID: 21300000, guid: 13595285cd2441c7ab497637cf8e36b9, type: 3}
+  - {fileID: 21300000, guid: c613f3e049ba4c1d9f99d763458538a8, type: 3}
+  _gunPictures:
+  - pictures:
+    - {fileID: 21300000, guid: cb90ff997425446abcab976096125818, type: 3}
+    - {fileID: 21300000, guid: 15e32cb24e66478f876a0b97bba06e00, type: 3}
+    - {fileID: 21300000, guid: 272752c252b143cca48d3beb312c1cc1, type: 3}
+    - {fileID: 21300000, guid: eca759b159064957928d12c495b46af6, type: 3}
+  - pictures:
+    - {fileID: 21300000, guid: 3e1db177737a4dd692132da4c35ab1e6, type: 3}
+    - {fileID: 21300000, guid: decc05d21e5145fcbd899c214a10ec91, type: 3}
+    - {fileID: 21300000, guid: 718ccfd90a60480dbaddf482ad2181f0, type: 3}
+    - {fileID: 21300000, guid: 2d48f2206b9e4152ab37b0fa17484d1a, type: 3}
+  - pictures:
+    - {fileID: 21300000, guid: ee60f2f67a234e87bb3d067e3999b522, type: 3}
+    - {fileID: 21300000, guid: 07649ada6b1146fc80932093d7ee6dce, type: 3}
+    - {fileID: 21300000, guid: 0b895f07e7f146a58e0bd8febd686f56, type: 3}
+    - {fileID: 21300000, guid: 9e2f97fc55594bf79f740d5fb86bc699, type: 3}
+  - pictures:
+    - {fileID: 21300000, guid: 8e05c1e6d78d405ea94732a639189c45, type: 3}
+    - {fileID: 21300000, guid: 95b0f31f50a84e59bca34dcaf72349a9, type: 3}
+    - {fileID: 21300000, guid: 1c6c011b4a0c4ff88fac0663a700c1b5, type: 3}
+    - {fileID: 21300000, guid: 5371317d76124794b8ac4ed3a778b3b2, type: 3}
+  _revolverIcon: {fileID: 21300000, guid: beeba49245e245a7b0ce9df19b8fb3a5, type: 3}
+  _revolverPicture: {fileID: 21300000, guid: 53010a84965de254d9c66303c3ffae35, type: 3}

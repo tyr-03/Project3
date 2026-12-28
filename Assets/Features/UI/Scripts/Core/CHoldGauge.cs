@@ -5,6 +5,7 @@ using UnityEngine.UI;
 /*
 - Image는 Image Type: Filled로 둔다. (예: Radial 360, 위에서 시계 방향 → 버튼 테두리를 한 바퀴)
 - 버튼 진행도와 ExternalProgress 중 큰 값을 그린다.
+- 바탕(_holdBase)을 연결하면 누르는 동안만 켜서, 차오르지 않은 부분을 다른 색으로 보여 준다.
 - 그리기만 하고 판단은 하지 않는다.
 */
 #endregion
@@ -19,6 +20,8 @@ public class CHoldGauge : MonoBehaviour
     #region 인스펙터
     [SerializeField] private CHoldButton _holdButton;
     [SerializeField] private Image _fill;
+    [Tooltip("누르는 동안만 보이는 게이지 바탕. 없어도 된다")]
+    [SerializeField] private Graphic _holdBase;
     #endregion
 
     #region 프로퍼티
@@ -38,19 +41,30 @@ public class CHoldGauge : MonoBehaviour
         }
         #endregion
 
-        _fill.fillAmount = 0.0f;
+        SetProgress(0.0f);
     }
 
     private void OnDisable()
     {
         ExternalProgress = 0.0f;
-        _fill.fillAmount = 0.0f;
+        SetProgress(0.0f);
     }
 
     private void Update()
     {
         // 매 프레임 바뀌는 값이라 매 프레임 읽어서 그림
-        _fill.fillAmount = Mathf.Clamp01(Mathf.Max(_holdButton.Progress, ExternalProgress));
+        SetProgress(Mathf.Clamp01(Mathf.Max(_holdButton.Progress, ExternalProgress)));
     }
     #endregion
+
+    // 게이지를 그리고, 바탕은 누르는 동안만 보여 준다
+    private void SetProgress(float progress)
+    {
+        _fill.fillAmount = progress;
+
+        if (_holdBase != null)
+        {
+            _holdBase.enabled = progress > 0.0f;
+        }
+    }
 }

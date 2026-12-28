@@ -27,6 +27,11 @@ public class CMenuInputHandler : MonoBehaviour
     [SerializeField] private InputActionReference _backAction;
     #endregion
 
+    #region 프로퍼티
+    // 지금 처리하는 뒤로가기가 마우스 버튼(우클릭)인지. 창이 HandleBack 안에서 확인한다
+    public bool IsMouseBack { get; private set; }
+    #endregion
+
     #region 이벤트
     public event Action OnPause;
     public event Action OnBack;
@@ -114,6 +119,8 @@ public class CMenuInputHandler : MonoBehaviour
 
     private void HandleBackPerformed(InputAction.CallbackContext context)
     {
+        IsMouseBack = context.control.device is Mouse;
+
         // 열린 창(CBackKeyStack)이 먼저 받고, 처리한 창이 없을 때만 알림
         if (CBackKeyStack.SendBack())
         {
