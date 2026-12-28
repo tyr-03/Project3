@@ -242,6 +242,11 @@ public class CGachaResultPanel : CUIWindow
         _singleArt.sprite = result.illust != null ? result.illust : result.portrait;
         _singleArt.enabled = _singleArt.sprite != null;
 
+        if (CSoundcontrollerGacha.Instance != null)
+        {
+            CSoundcontrollerGacha.Instance.PlayGachaSound(result.grade);
+        }
+
         string gradeText = result.grade.ToString();
         _singleBack.sprite = _art.GetGradeBackground(result.grade);
         _singleMark.text = gradeText;
