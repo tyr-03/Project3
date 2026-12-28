@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -8,217 +6,110 @@ using TMPro;
 #region 상세 설명
 /*
 [파일 나눔]
-이 파일은 "화면 흐름"만 맡고, 나머지는 아래 파일이 맡는다.
-  CFormationPart     : 화면 흐름 (파트 기본, 팀원 데이터 구독, 버튼, 단축키, 확인 창 띄우기)
-  CFormationPart.SkillMode / .Slots / .Draw : 같은 클래스(partial)를 나눈 파일. 스킬 편성 모드 / 슬롯 조작·카드 넣기 / 그리기
-  CFormationReader     : 팀원 데이터 읽기 (슬롯의 동료, 동료의 총기, 이름, 결과 문구). 읽기만 한다
-  CFormationBulkEdit : 여러 칸 한 번에 바꾸기 (자동 편성, 전체 비우기)
-  CTargetPriorityPopup : 대상 설정 팝업
+  CFormationPart           : 화면 흐름 (파트 기본, 팀원 데이터 구독, 아래 버튼, 단축키)
+  CFormationPart.Slots     : 슬롯과 카드 누르기, 교체하기, 빼기, 끌기
+  CFormationPart.Draw      : 목록과 슬롯 그리기, 방향 이동
+  CFormationPart.SkillMode : 스킬 변경
+  CFormationPart.TargetMode: 대상 설정
+  (모두 같은 클래스를 나눈 파일)
+  CFormationReader         : 팀원 데이터 읽기
+  CFormationBulkEdit       : 자동 편성, 전체 비우기처럼 여러 칸을 한 번에 바꾸기
 
-[편성 파트 흐름]
-- 아래 전투 슬롯을 고르고(처음엔 첫 빈 슬롯), 오른쪽 카드를 누르면 팀원 함수를 바로 부른다.
-  동료 편성: CPartyManager.Equip(슬롯, 동료)      빼기: CPartyManager.Unequip(슬롯)
-  총기 편성: CEquipmentManager.EquipToCompanion(슬롯의 동료, 총기)      빼기: UnequipCompanion(슬롯의 동료)
-- "넣으면 어떻게 되는가"(다른 슬롯 동료면 교환, 다른 동료 총기면 그 동료는 해제, 알파 총기 금지)는 팀원 규칙이다.
-  UI는 규칙을 따라 짜지 않고, 부른 뒤 팀원 데이터를 다시 읽어서 그린다. 실패하면 팀원 함수가 돌려준 결과를 문구로 바꿔 보여 준다.
-- 팀원 데이터가 바뀌면(CPartyData.OnChanged, CEquipmentManager.OnCompanionGunChanged, 보유 목록 변경) 다시 그린다.
-- 카드를 패드로 옮기기만 하면(고르기) 왼쪽 상세만 바뀌고, 눌러야 슬롯에 들어간다.
-- 위 제목, 구역 이동, 다음 탭은 공통 화면(CCampManageScreen)이 맡고, 그림 칸·이름·목록은 공통 화면에서 빌려 쓴다.
-  총기 카드 표시(알파, 장착 중, 편성 n, 동료 장착)는 팀원 데이터를 읽어 이 파트에 맞게 덮어쓴다.
+[편성은 바로 저장된다]
+넣고 뺄 때마다 팀원 함수를 부르고, 팀원 함수가 저장한다. 그래서 적용 버튼이 없고 나갈 때도 묻지 않는다.
+  동료 편성: CPartyManager.Equip / Unequip / MoveSlot      총기 편성: CEquipmentManager.EquipToCompanion / UnequipCompanion
 
-[바로 저장 / 우하단 버튼]
-- 넣고 뺄 때마다 팀원 함수가 저장한다. 그래서 취소·적용이 없고, 나갈 때도 묻지 않는다.
-- 우하단: [닫기] 하나 (스킬 편성 중에는 글자가 [동료 편성]으로 바뀌고 동료 편성으로 돌아간다. 아이콘 = 뒤로가기 키)
+[조작 규칙] 클릭, 확인 입력, 번호 입력, 끌기가 모두 같은 규칙을 쓴다.
+1. 같은 것을 한 번 더 누르면 다음 단계로 간다. 취소는 뒤로가기로만 한다.
+2. 확인은 많아야 한 번이다.
+   · 빈 슬롯이나 총기가 없는 동료에게는 바로 들어간다.
+   · 누군가 밀려나면 슬롯 위의 교체하기를 한 번 누른다. 끌어다 놓기는 놓는 것이 확인이다.
+   · 편성하지 않은 동료의 총기는 교체하기 대신 확인 창으로 묻는다.
+3. 지금 누를 수 있는 것만 밝다. 목록을 쓰는 동안에는 고른 슬롯만 밝다.
+4. 끝나면 처음 상태로 돌아간다. 빈 슬롯이 있으면 그 슬롯을 고르고, 없으면 아무 슬롯도 고르지 않는다.
 
-[키보드·패드 단축키]
-전투 단축키(Gameplay 맵)를 뜻이 맞는 곳에 다시 쓴다. 새 키는 만들지 않는다. 입력은 CCampInputHandler가 알려 준다.
-- Slot1~4 입력 : 그 슬롯을 고르고, 선택을 보유 목록으로 옮긴다. → "슬롯 입력으로 슬롯, 방향으로 카드, 확인으로 넣기"
-                                 자리 바꾸기로 슬롯을 집은 동안에는 그 슬롯과 바꾼다.
-- NextFloor 입력 : 동료 편성 = 스킬 편성으로 들어가기·돌아오기, 총기 편성 = 스탯 비교 (짧게 눌러도 됨)
-- Auto·Speed·Target 입력은 공통 화면·목록이 처리한다. (스킬 편성 중에는 두 전환을 막음 = LocksSwitch)
-- 화면이 맨 위 창일 때만 반응한다. (스탯 표·확인 창·정렬 목록이 위에 있으면 무시)
+- 슬롯을 두 번 누르거나 번호를 두 번 누르면 그 슬롯에 교체하기와 빼기가 나온다.
+  거기서 교체하기를 누른 뒤 상대(다른 슬롯이나 카드)를 누르면 바로 바뀐다.
+- 총기 편성에서 슬롯끼리 바꾸면 동료는 그대로 있고 총기만 바뀐다. 동료가 없는 슬롯은 고를 수 없다.
+- 뒤로가기 순서: 슬롯 위 버튼 → 들고 있는 카드나 슬롯 → 스킬 변경, 대상 설정 → 화면 닫기
+- 알파가 든 총기는 동료가 가져올 수 없다.
 
-[슬롯 조작]
-- 슬롯 누르기(클릭, 확인 입력)
-  · 다른 슬롯이면: 그 슬롯을 고르고 선택을 보유 목록으로 옮긴다. (고르는 창으로 이동)
-  · 이미 고른 슬롯을 한 번 더: 그 슬롯을 "집는다"(자리 바꾸기). 동료가 있는 슬롯만
-  · 집은 동안 다른 슬롯을 누름: 두 슬롯을 바꾼다 (CPartyManager.MoveSlot). 총기·스킬은 동료를 따라간다.
-  · 집은 슬롯을 다시 누르거나 뒤로가기: 취소
-- 마우스: 슬롯을 다른 슬롯에 끌어다 놓으면 바꾸기, 슬롯 줄 밖에 놓으면 빼기 (동료 편성 = 동료, 총기 편성 = 총기)
-- 키보드·패드의 빼기는 전체 비우기만.
-
-[스킬 편성]
-- 총기 편성과 같은 구조(슬롯 고르기 → 오른쪽 카드로 장착)의 세 번째 모드. 슬롯 1~4 = 편성된 동료, 장착 = 그 동료의 액티브 스킬
-- 들어가기: 동료 편성에서 NextFloor 입력 또는 "액티브 스킬" 줄. 돌아오기: NextFloor 입력 또는 뒤로가기
-- 자동 편성·비우기 없음(버튼 숨김). 스킬 변경은 바로 확정한다.
-- 아래 버튼: "닫기"가 "동료 편성"(돌아가기)으로 바뀐다. (마우스로도 돌아가는 길이 보이게)
-- 오른쪽 카드 = 고른 슬롯 동료의 스킬 중 지금 성급까지 해금된 액티브 효과 (CSkillData.GetSelectableUnlocks, 패시브 제외)
-  카드를 누르면(확인 입력 · 더블클릭 · 슬롯에 끌어다 놓기) CPartyManager.SelectSkill(동료, 성급)로 바꾼다. 사용 중인 효과는 isMarked + "사용 중"
-  상시 효과 동료(오퍼레이터)는 고를 것이 없어 안내 문구만 보인다.
-
-[슬롯 옆 자동 편성·전체 비우기 (단축키 없음)] → 실제 작업은 CFormationBulkEdit
-- 여러 칸을 한 번에 바꾸므로 확인 창(기준 안내 + 적용하시겠습니까?)을 거친다.
-- 자리를 고정해 두려고 숨기지 않고, 할 것이 없으면 누를 수 없게(interactable)만 한다.
-
-[대상 설정] → 자세한 방식은 CTargetPriorityPopup
-- 자동 편성·전체 비우기 아래 "대상 설정" 버튼 → 화면 가운데 팝업에서 슬롯 1~4 동료의 대상을 고른다.
-- 편성된 동료가 없으면 누를 수 없고, 스킬 편성에서는 숨긴다.
-
-[나머지 창]
-- 스탯 비교(총기 편성): 고른 슬롯 동료의 지금 총기 / 상세의 총기. 값은 팀원 GunListItem.Stat 그대로 → 공용 스탯 표 창
-
-[마우스 조작]
-- 카드 한 번 클릭: 상세만 바꾼다. (스탯 비교는 "스탯 비교" 버튼 · NextFloor 입력)
-- 카드 더블클릭 또는 슬롯에 끌어다 놓기: 슬롯에 넣기 (놓은 슬롯이 고른 슬롯이 됨)
-- 패드·키보드: 고르기 = 상세, 확인 입력 = 넣기, 스탯 비교 = NextFloor 입력 (버튼에 아이콘)
-- 액티브 스킬 줄 → 스킬 편성 모드
-- 카드의 "편성 중" 테두리(isMarked): 동료 편성 = 편성된 동료, 총기 편성 = 편성된 동료가 든 총기
-
-[여는 곳]
-- 연구실·무기고 공통 화면(CCampManageScreen)의 "편성" 탭. 두 구역 모두 알파 → 편성 → 강화 순서다.
-
-[스킬 성장]
-- UIFormationPart 프리팹의 SkillGrowth/Root = 스킬 성장 창. 스킬 변경 화면의 "스킬 성장" 버튼으로 연다.
-- CSkillGrowthPopup이 고른 슬롯 동료의 스킬 효과 배율과 레벨업 시 스킬 수치(팀원 CCompanionDetailInfo)로 표를 채운다. 닫기 버튼은 Root를 끈다.
+[단축키] 전투 입력을 뜻이 맞는 곳에 다시 쓴다. (CCampInputHandler)
+- Slot1~4 입력 : 그 슬롯을 누른 것과 같다
+- NextFloor 입력 : 동료 편성 = 스킬 변경, 스킬 변경 중 = 스킬 상세정보, 총기 편성 = 능력치 비교
 */
 #endregion
 /// <summary>
-/// 강화·편성 화면의 편성 파트 (동료 편성 / 총기 편성 / 스킬 편성). 왼쪽 아래 스킬·총기 줄, 아래 전투 슬롯 4칸과 버튼
+/// 연구실·무기고 공통 화면의 편성 탭 (동료 편성, 총기 편성, 스킬 변경, 대상 설정)
 /// 사용 방법
 ///  - UICampManage 프리팹의 FormationPart(UIFormationPart 프리팹)에 있다. 공통 화면(CCampManageScreen)의 구역별 parts에 연결한다.
-///  - _slots에 슬롯 4칸을 순서대로 연결한다. _targetPopup은 같은 프리팹 안의 대상 설정 팝업.
+///  - _slots에 슬롯 4칸을 순서대로, _dragCard에 꺼 둔 카드(UIItemCard) 하나를 연결한다.
 /// </summary>
 public partial class CFormationPart : CCampManagePart
 {
+    /// <summary>
+    /// 편성 화면에서 지금 하는 일
+    /// </summary>
+    private enum EFormationMode
+    {
+        Normal,     // 넣고 빼기
+        Skill,      // 스킬 변경
+        Target      // 대상 설정
+    }
+
     #region 상수
     private const string PartTitle = "편성";
-    private const string SlotCountFormat = "{0} / {1}";
-    private const string EquippedBadge = "장착 중";
-    private const string PlayerBadge = "알파";
-    private const string PlayerStateText = "알파 장착 중";
-    private const string CandidateStateText = "교체 후보";
-    private const string SlotLevelFormat = "Lv. {0}";
-    private const string GunRowFormat = "{0} · {1}";
-    private const string GunTargetFormat = "슬롯 {0}　·　{1}";
-    private const string GunTargetEmptyText = "빈 슬롯";
-    private const string NeedCompanionText = "먼저 이 슬롯에 동료를 편성하세요.";
-    private const string GunZoneLockedText = "아직 무기고가 열리지 않았습니다.";
-    private const string CompareTitle = "총기 스탯 비교";
-    private const string CompareCurrentHeader = "현재";
-    private const string CompareCandidateHeader = "후보";
-    private const string CloseText = "닫기";
-    // 빨간 글자, × 없음
-    private const string ClearCompanionText = "전체 비우기";
-    private const string ClearGunText = "전체 해제";
-    private const string ClearCompanionTitle = "편성 전체 비우기";
-    private const string ClearCompanionQuestion = "편성된 동료를 <hl>모두 뺄</hl>까요?";
-    private const string ClearGunTitle = "총기 전체 해제";
-    private const string ClearGunQuestion = "동료가 장착한 총기를 <hl>모두 해제</hl>할까요?";
-    private const string ClearGunSub = "편성하지 않은 동료도 포함됩니다.";
-    private const string ClearConfirmText = "비우기";
-    private const string ClearGunConfirmText = "전체 해제";
     private const string AutoCompanionText = "자동 편성";
     private const string AutoGunText = "자동 장착";
+    private const string ClearCompanionText = "전체 비우기";
+    private const string ClearGunText = "전체 해제";
     private const string AutoCompanionTitle = "동료 자동 편성";
-    private const string AutoCompanionQuestionFormat = "레벨이 높은 동료 <hl>{0}명</hl>을 편성할까요?";
-    private const string AutoCompanionSub = "레벨이 같으면 등급이 높은 동료를 우선합니다.";
+    private const string AutoCompanionQuestionFormat = "레벨이 높은 동료 {0}명을 편성할까요?";
     private const string AutoGunTitle = "총기 자동 장착";
-    private const string AutoGunQuestion = "편성된 동료에게 <hl>레벨이 높은 총기</hl>를 장착할까요?";
-    private const string AutoGunSub = "슬롯 순서대로 장착하며, 알파가 든 총기는 제외합니다.";
+    private const string AutoGunQuestion = "편성된 동료에게 레벨이 높은 총기를 장착할까요?";
+    private const string ClearCompanionTitle = "편성 전체 비우기";
+    private const string ClearCompanionQuestion = "편성된 동료를 모두 해제할까요?";
+    private const string ClearCompanionConfirmText = "비우기";
+    private const string ClearGunTitle = "총기 전체 해제";
+    private const string ClearGunQuestion = "동료가 장착한 총기를 모두 해제할까요?\n편성하지 않은 동료도 포함됩니다.";
     private const string ApplyText = "적용";
     private const string CancelText = "취소";
-    private const string SkillTitle = "스킬 편성";
-    private const string SkillListTitle = "스킬";
-    private const string NotReadySkillListText = "고를 수 있는 스킬 목록이 아직 없습니다.";
-    private const string PassiveSkillListText = "상시 효과 동료라 고를 스킬이 없습니다. (편성하면 항상 적용)";
-    private const string SkillCardPrefix = "skillstar_";        // 스킬 카드 id = 접두사 + 성급
-    private const string SkillCardNameFormat = "★{0} {1}";
-    private const string SkillSlotTextFormat = "★{0} {1}";
-    private const string UsingSkillBadge = "사용 중";
-    private const string SkillChangedFormat = "★{0} {1}(으)로 바꿨습니다.";
-    private const string SkillLockedText = "전투 중에는 스킬을 바꿀 수 없습니다.";
-    private const string SkillInvalidText = "고를 수 없는 스킬입니다.";
-    private const string SwapHintText = "슬롯을 한 번 더 누르면 자리를 바꿀 수 있습니다.";
-    private const string PickedText = "바꿀 슬롯을 고르세요. (같은 슬롯 · 뒤로가기: 취소)";
-    // 안내 줄 문구
-    private const string PickedNameFormat = "{0}{1} 자리를 바꿀 동료를 선택하세요.";
-    private const string VacantHintText = "보유 동료를 선택해 전투 슬롯에 편성하세요.";
-    private const string DragSwapFormat = "놓으면 {0}{1} {2}의 자리가 바뀝니다.";
-    private const string DragOutFormat = "놓으면 {0}{1} 편성에서 해제됩니다.";
-    private const string DragInsertFormat = "놓으면 {0}번 슬롯에 {1}{2} 편성됩니다.";
-    // 스킬 변경 화면
-    private const string SkillChangeTitle = "스킬 변경";
-    private const string SkillSavedHintText = "사용 중인 스킬은 동료별로 저장됩니다.";
-    private const string SkillBackLabel = "동료 편성";
-    private const string SlotPassiveName = "상시 효과";
-    private const string SlotPassiveStar = "패시브";
-    private const string SlotStarFormat = "★ {0}";
-    private const int NoSlot = -1;          // 집은 슬롯이 없음
+    private const int ColumnCount = 3;                  // 목록 한 줄의 카드 수
+    private const int NoSlot = -1;                      // 슬롯이 없음
+    private const float IgnoreClickSeconds = 0.3f;      // 바로 들어간 뒤 두 번째 클릭을 무시하는 시간
     #endregion
 
     #region 인스펙터
-    [Header("위 (총기 편성일 때만 보이는 버튼)")]
-    [Tooltip("고른 슬롯 동료의 지금 총기와 상세의 총기 비교 (단축키 NextFloor)")]
-    [SerializeField] private Button _compareButton;
-
-    [Header("왼쪽 아래")]
-    [SerializeField] private Button _skillRow;          // 누르면 스킬 편성으로
-    [SerializeField] private TMP_Text _skillValue;
-    [SerializeField] private Button _gunRow;            // 누르면 그 동료의 총기 편성으로
-    [SerializeField] private TMP_Text _gunValue;
-
-    [Header("아래")]
-    [SerializeField] private TMP_Text _slotCountLabel;
     [SerializeField] private CFormationSlot[] _slots;
-    [Tooltip("슬롯 옆 \"자동 편성\" 버튼. 확인 창을 거쳐 레벨이 높은 순으로 채운다 (총기 편성이면 총기)")]
+    [Tooltip("슬롯을 끄는 동안 보여 줄 카드의 원본. 꺼 둔다")]
+    [SerializeField] private CUpgradeCard _dragCard;
+
+    [Header("아래 버튼")]
+    [Tooltip("동료 편성: 스킬 변경 열기")]
+    [SerializeField] private Button _skillButton;
+    [Tooltip("동료 편성: 대상 설정 켜고 끄기")]
+    [SerializeField] private Button _targetButton;
+    [SerializeField] private CUICellView _targetCell;
+    [Tooltip("총기 편성: 능력치 비교")]
+    [SerializeField] private Button _compareButton;
     [SerializeField] private Button _autoButton;
     [SerializeField] private TMP_Text _autoLabel;
-    [Tooltip("슬롯 옆 \"전체 비우기\" 버튼. 확인 창을 거쳐 모든 슬롯을 비운다 (총기 편성이면 총기만)")]
     [SerializeField] private Button _clearButton;
     [SerializeField] private TMP_Text _clearLabel;
-    [Tooltip("슬롯 옆 \"대상 설정\" 버튼. 대상 설정 팝업을 연다")]
-    [SerializeField] private Button _targetButton;
-    [SerializeField] private CTargetPriorityPopup _targetPopup;
-    [SerializeField] private TMP_Text _messageLabel;
-    [Tooltip("안내 줄 색: 할 일 안내(하늘색) / 막힘(금색)")]
-    [SerializeField] private Color _guideMessageColor = new Color(0.52f, 0.86f, 1f, 1f);
-    [SerializeField] private Color _blockedMessageColor = new Color(0.93f, 0.76f, 0.49f, 1f);
-    [SerializeField] private Color _removeMessageColor = new Color(1f, 0.62f, 0.57f, 1f);
-    [SerializeField] private Color _noteMessageColor = new Color(0.79f, 0.85f, 0.89f, 1f);
-    [Tooltip("누를 수 없을 때 비우기 버튼 글자 색")]
-    [SerializeField] private Color _disabledLabelColor = new Color(0.56f, 0.66f, 0.73f, 1f);
-    [Tooltip("닫기 (스킬 편성 중에는 동료 편성으로 돌아가기). 편성은 바꿀 때마다 저장되므로 따로 확정하지 않는다")]
-    [SerializeField] private Button _confirmButton;
 
-    [Header("총기 편성 상세 (없어도 됨)")]
-    [Tooltip("그림 오른쪽 위 \"알파 장착 중\"")]
-    [SerializeField] private GameObject _stateTag;
-    [SerializeField] private TMP_Text _stateTagLabel;
-    [SerializeField] private Color _stateTagGoldColor = new Color(0.94f, 0.76f, 0.49f, 1f);
-    [SerializeField] private Color _stateTagNormalColor = Color.white;
-    [Tooltip("이름 아래 \"장착 대상 / 현재 장착\" 상자")]
-    [SerializeField] private GameObject _gunDetails;
-    [SerializeField] private TMP_Text _gunTargetValue;
-    [SerializeField] private TMP_Text _gunCurrentValue;
-
-    [Header("스킬 변경 화면 (없으면 카드 목록)")]
+    [Header("스킬 변경")]
+    [SerializeField] private CUIArtData _art;
     [SerializeField] private CSkillChangeView _skillView;
-    [Tooltip("스킬 성장 창의 Root (\"스킬 성장\" 버튼으로 켬)")]
-    [SerializeField] private GameObject _growthRoot;
-    [Tooltip("스킬 성장 창 (있으면 고른 동료 값으로 채워 연다)")]
-    [SerializeField] private CSkillGrowthPopup _growthPopup;
+    [Tooltip("켜진 스킬 변경 버튼. 누르면 나간다")]
+    [SerializeField] private Button _skillExitButton;
+    [SerializeField] private Button _skillInfoButton;
+    [Tooltip("_skillInfoButton에 붙은 것. 마우스인지 구분한다")]
+    [SerializeField] private CPressListener _skillInfoPress;
+    [SerializeField] private CSkillInfoPopup _skillInfoPopup;
     #endregion
 
     #region 내부 변수
-    private TMP_Text _confirmLabel;
-    private string _confirmText;
-    private int _selectedSlot;
-    private int _gunSlotOnEnter = NoSlot;
-    private int _pickedSlot = NoSlot;  // 자리 바꾸기로 집은 슬롯 (없으면 NoSlot)
-    private bool _isSkillMode;         // 스킬 편성 중인지 (동료 편성 안의 세 번째 모드)
-    private readonly List<CStatRow> _statRows = new List<CStatRow>();       // 스탯 비교 창에 넘길 줄 (다시 씀)
-    private readonly List<CUpgradeEntry> _skillEntries = new List<CUpgradeEntry>();  // 스킬 편성 카드 (다시 씀)
-
+    private EFormationMode _mode = EFormationMode.Normal;   // 지금 하는 일 (한 번에 하나만)
     // 구독해 둔 매니저 (해제할 때 같은 대상에서 빼기 위해)
     private CPartyManager _subscribedParty;
     private CEquipmentManager _subscribedEquipment;
@@ -226,24 +117,34 @@ public partial class CFormationPart : CCampManagePart
 
     #region 프로퍼티
     public override string PartName => PartTitle;
-    // 스킬 편성 중에는 구역 이동, 다음 탭을 막음
-    public override bool LocksSwitch => _isSkillMode;
+    public override bool UsesDetail => false;
     private bool IsGunMode => Screen.IsGunMode;
-    private bool IsPicking => _pickedSlot != NoSlot;
-    private Color _messageColor;
-    private bool _hasMessageColor;
-    private CListSource Source => Screen.Source;
+    private bool IsSkillMode => _mode == EFormationMode.Skill;
+    private bool IsTargetMode => _mode == EFormationMode.Target;
+    #endregion
+
+    #region 이벤트 함수
+    // 커서가 목록과 슬롯 사이를 오가면 밝고 어두운 슬롯이 바뀐다
+    private void Update()
+    {
+        bool isInList = IsCursorInList();
+
+        if (isInList != _isCursorInList)
+        {
+            _isCursorInList = isInList;
+            DrawSlotStates();
+        }
+    }
     #endregion
 
     #region 파트 기본 (공통 화면이 부름)
     protected override void OnSetup()
     {
         #region NullCheck
-        if (_slots == null || _slots.Length != CPartyData.SlotCount || _confirmButton == null
-            || _compareButton == null || _skillRow == null || _gunRow == null
-            || _skillValue == null || _gunValue == null || _slotCountLabel == null || _messageLabel == null
+        if (_slots == null || _slots.Length != CPartyData.SlotCount || _dragCard == null || _art == null
+            || _skillButton == null || _targetButton == null || _targetCell == null || _compareButton == null
             || _autoButton == null || _autoLabel == null || _clearButton == null || _clearLabel == null
-            || _targetButton == null || _targetPopup == null)
+            || _skillView == null || _skillExitButton == null || _skillInfoButton == null || _skillInfoPress == null || _skillInfoPopup == null)
         {
             Debug.LogError("[FormationPart] 인스펙터에 연결되지 않은 참조가 있습니다. (슬롯은 " + CPartyData.SlotCount + "칸)", this);
             enabled = false;
@@ -252,193 +153,181 @@ public partial class CFormationPart : CCampManagePart
         #endregion
 
         #region BindEvents
-        _gunRow.onClick.AddListener(OnClickGunRow);
-        _skillRow.onClick.AddListener(OnClickSkillRow);
+        _skillButton.onClick.AddListener(OnClickSkill);
+        _targetButton.onClick.AddListener(OnClickTarget);
         _compareButton.onClick.AddListener(OnClickCompare);
-        _confirmButton.onClick.AddListener(OnClickConfirm);
         _autoButton.onClick.AddListener(OnClickAuto);
         _clearButton.onClick.AddListener(OnClickClear);
-        _targetButton.onClick.AddListener(_targetPopup.Open);
+        _skillExitButton.onClick.AddListener(OnClickSkillExit);
+        _skillInfoPress.OnPressed += HandleSkillInfoPressed;
+        _skillView.OnPicked += HandleSkillPicked;
 
         for (int i = 0; i < _slots.Length; i++)
         {
-            _slots[i].Setup(i);
+            _slots[i].Setup(i, _dragCard);
             _slots[i].OnClicked += HandleSlotClicked;
+            _slots[i].OnSwapClicked += HandleSwapClicked;
+            _slots[i].OnRemoveClicked += HandleRemoveClicked;
+            _slots[i].OnTargetPicked += HandleTargetPicked;
+            _slots[i].OnDragEntered += HandleDragEntered;
+            _slots[i].OnDragLeft += HandleDragLeft;
             _slots[i].OnCardDropped += HandleCardDropped;
             _slots[i].OnSlotDropped += HandleSlotDropped;
-            _slots[i].OnDraggedOut += HandleSlotDraggedOut;
-            _slots[i].OnDragEnter += HandleSlotDragEnter;
-            _slots[i].OnDragLeave += HandleSlotDragLeave;
+            _slots[i].OnDragStarted += HandleSlotDragStarted;
             _slots[i].OnDragOutChanged += HandleSlotDragOutChanged;
-        }
-
-        if (_skillView != null)
-        {
-            _skillView.OnApply += star => OnSkillCardClicked(SkillCardPrefix + star);
-            _skillView.OnBlocked += message => SetMessage(message, _blockedMessageColor);
-            _skillView.OnBackClicked += HandleSkillBackClicked;
-            _skillView.OnGrowthClicked += HandleGrowthClicked;
-            _skillView.Hide();
+            _slots[i].OnDragEnded += HandleSlotDragEnded;
         }
         #endregion
 
-        _confirmLabel = _confirmButton.GetComponentInChildren<TMP_Text>(true);
-        // 편성은 바꿀 때마다 저장되므로 버튼은 "닫기"
-        _confirmText = CloseText;
-    }
-
-    // 스킬 변경 화면의 뒤로 버튼: 스킬 변경 화면을 닫는다
-    private void HandleSkillBackClicked()
-    {
-        ExitSkillMode();
-    }
-
-    // "스킬 성장" 버튼: 고른 슬롯 동료의 스킬 성장 창
-    private void HandleGrowthClicked()
-    {
-        string companionId = CFormationReader.GetSlotCompanion(_selectedSlot);
-        OwnedCompanion owned;
-        CCompanionData data;
-
-        if (_growthPopup != null && !string.IsNullOrEmpty(companionId) && TryGetSkillOwner(companionId, out owned, out data))
-        {
-            _growthPopup.Open(GetShortName(companionId), owned, data);
-            return;
-        }
-
-        if (_growthRoot != null)
-        {
-            _growthRoot.SetActive(true);
-        }
+        _skillView.Hide();
     }
 
     protected override void OnEnter()
     {
-        SetMessage(string.Empty);
-        // 장착 총기 행에서 바로 넘어온 경우에만 그 동료의 슬롯을 이어받는다.
-        _selectedSlot = IsGunMode && _gunSlotOnEnter != NoSlot
-            ? _gunSlotOnEnter : Mathf.Max(0, CFormationReader.FindEmptySlot());
-        _gunSlotOnEnter = NoSlot;
-        _pickedSlot = NoSlot;
-        _isSkillMode = false;
+        ClearHeld();
+        _mode = EFormationMode.Normal;
+        _focusedId = null;
+        _selectedSlot = FindOpenSlot();
+        _isCursorInList = true;
+
+        Screen.ListPanel.ShowStar = true;
+        Screen.ListPanel.AllowDrag = true;
+        Screen.ListPanel.SetColumns(ColumnCount);
         Subscribe();
         SubscribeInput();
-
-        // 카드를 슬롯에 끌어다 놓을 수 있게 (목록은 강화 파트와 같이 쓰므로 나갈 때 끔)
-        Screen.ListPanel.AllowDrag = true;
     }
 
     protected override void OnExit()
     {
-        _pickedSlot = NoSlot;
-        _isSkillMode = false;
-        _skillView?.Hide();
-        Screen.ListPanel.SetSkillLayout(false);
-        Screen.ListPanel.AllowDrag = false;
+        ClearHeld();
+        _mode = EFormationMode.Normal;
+        _skillView.Hide();
+        _skillInfoPopup.Close();
         Unsubscribe();
         UnsubscribeInput();
     }
 
-    public override string GetTitle(bool isGunMode)
-    {
-        if (_isSkillMode)
-        {
-            return _skillView != null ? SkillChangeTitle : SkillTitle;
-        }
-
-        return (isGunMode ? "총기 " : "동료 ") + PartTitle;
-    }
-
     /// <summary>
-    /// 뒤로가기: 자리 바꾸기 중이면 취소, 스킬 편성 중이면 동료 편성으로 돌아간다. 아니면 false (공통 화면이 닫음)
+    /// 뒤로가기를 한 단계씩 되돌린다. 되돌릴 것이 없으면 false (공통 화면이 닫음)
     /// </summary>
     public override bool HandleBack()
     {
-        if (IsPicking)
+        if (_actionSlot != NoSlot)
         {
-            CancelPick();
+            GameObject target = IsHoldingCard ? Screen.ListPanel.FindCard(_heldId) : _slots[_actionSlot].Button.gameObject;
+            _actionSlot = NoSlot;
+            RefreshAndSelect(target);
             return true;
         }
 
-        if (_isSkillMode)
+        if (IsHoldingCard || _heldSlot != NoSlot)
+        {
+            GameObject target = IsHoldingCard ? Screen.ListPanel.FindCard(_heldId) : _slots[_heldSlot].Button.gameObject;
+            ClearHeld();
+            RefreshAndSelect(target);
+            return true;
+        }
+
+        if (IsSkillMode)
         {
             ExitSkillMode();
+            return true;
+        }
+
+        if (IsTargetMode)
+        {
+            ExitTargetMode();
             return true;
         }
 
         return false;
     }
 
-    // 지금 고른 슬롯부터 패드 조작
+    // 목록의 첫 카드부터. 목록이 비었으면 슬롯
     public override GameObject GetFirstSelected()
     {
-        return _slots[_selectedSlot].gameObject;
-    }
-
-    public override void OnZoneChanged()
-    {
-        SetMessage(string.Empty);
-        _pickedSlot = NoSlot;
+        GameObject card = Screen.ListPanel.FindCard(_focusedId);
+        return card != null ? card : GetSlotObject();
     }
 
     /// <summary>
-    /// 편성은 바꿀 때마다 저장되므로 묻지 않고 바로 떠난다.
-    /// </summary>
-    public override void RequestLeave(Action leave)
-    {
-        leave();
-    }
-
-    /// <summary>
-    /// 목록·상세·슬롯을 모두 팀원 데이터에서 다시 읽어 그린다.
+    /// 목록, 슬롯, 아래 버튼을 모두 팀원 데이터에서 다시 읽어 그린다.
     /// </summary>
     public override void Refresh()
     {
-        Screen.ListPanel.SetSkillLayout(_isSkillMode);
-        // 스탯 비교는 총기 편성에만 있음
-        _compareButton.gameObject.SetActive(IsGunMode && !_isSkillMode);
-
-        // 스킬 변경 화면에서는 아래 큰 버튼이 "동료 편성"(돌아가기)
-        if (_confirmLabel != null && _skillView != null)
-        {
-            _confirmLabel.text = _isSkillMode ? SkillBackLabel : _confirmText;
-        }
-
-        if (_isSkillMode)
-        {
-            RefreshSkillMode();
-            return;
-        }
-
-        _skillView?.Hide();
-
-        List<CUpgradeEntry> list = Screen.ListPanel.GetList();
-
-        for (int i = 0; i < list.Count; i++)
-        {
-            if (IsGunMode)
-            {
-                list[i].badge = GetGunBadge(list[i].id);
-            }
-
-            // 알파가 든 총기는 동료에게 넣을 수 없음: 금색 표시·테두리
-            list[i].isBlocked = IsGunMode && list[i].badge == PlayerBadge;
-
-            // "편성 중" 테두리: 편성된 동료 / 편성된 동료가 든 총기
-            list[i].isMarked = IsGunMode ? CFormationReader.IsGunUsedByParty(list[i].id) : CFormationReader.FindPartySlot(list[i].id) >= 0;
-        }
-
-        // 상세에 보일 대상이 목록에 없으면: 고른 슬롯의 동료(또는 그 동료의 총기), 그것도 없으면 첫 카드
-        if (CCampManageScreen.FindIndex(list, Screen.SelectedId) < 0)
-        {
-            string preferred = GetSlotTarget(_selectedSlot);
-            Screen.SelectedId = CCampManageScreen.FindIndex(list, preferred) >= 0 ? preferred : (list.Count > 0 ? list[0].id : null);
-        }
-
-        // 고르기(패드 이동·마우스 한 번 클릭) = 상세, 넣기 = 확인 입력 · 더블클릭 · 끌어다 놓기
-        Screen.ListPanel.Draw(list, Screen.SelectedId, ShowDetail, AssignToSlot);
-        DrawDetail();
+        DrawList();
         DrawSlots();
+        DrawSkillView();
+        DrawTargetPickers();
+        DrawButtons();
+        DrawSlotStates();
+        LinkNavigation();
+    }
+    #endregion
+
+    #region 아래 버튼
+    private void OnClickSkill()
+    {
+        EnterSkillMode();
+    }
+
+    private void OnClickTarget()
+    {
+        if (IsTargetMode)
+        {
+            ExitTargetMode();
+        }
+        else
+        {
+            EnterTargetMode();
+        }
+    }
+
+    // 능력치 비교: 고른 슬롯의 동료가 든 총기와, 들고 있거나 커서가 마지막에 있던 총기
+    private void OnClickCompare()
+    {
+        string currentId = CFormationReader.GetCompanionGun(CFormationReader.GetSlotCompanion(_selectedSlot));
+        Screen.ComparePopup.Open(Screen.Source, currentId, IsHoldingCard ? _heldId : _focusedId);
+    }
+
+    private void OnClickAuto()
+    {
+        ReleaseHeld();
+        string question = IsGunMode
+            ? AutoGunQuestion
+            : string.Format(AutoCompanionQuestionFormat, CFormationBulkEdit.GetAutoFillCount());
+        Screen.ConfirmDialog.SetStyle(IsGunMode ? AutoGunTitle : AutoCompanionTitle, EConfirmTone.Info)
+            .Open(question, ApplyText, CancelText, AutoFill, null);
+    }
+
+    private void OnClickClear()
+    {
+        ReleaseHeld();
+        string title = IsGunMode ? ClearGunTitle : ClearCompanionTitle;
+        string question = IsGunMode ? ClearGunQuestion : ClearCompanionQuestion;
+        string confirm = IsGunMode ? ClearGunText : ClearCompanionConfirmText;
+        Screen.ConfirmDialog.SetStyle(title, EConfirmTone.Caution)
+            .Open(question, confirm, CancelText, ClearAll, null);
+    }
+
+    private void AutoFill()
+    {
+        CFormationBulkEdit.AutoFill(IsGunMode);
+        FinishBulkEdit();
+    }
+
+    private void ClearAll()
+    {
+        CFormationBulkEdit.ClearAll(IsGunMode);
+        FinishBulkEdit();
+    }
+
+    private void FinishBulkEdit()
+    {
+        Screen.ListPanel.ResetOrder();
+        _selectedSlot = FindOpenSlot();
+        Screen.Refresh();
+        Select(GetFirstSelected());
     }
     #endregion
 
@@ -450,15 +339,16 @@ public partial class CFormationPart : CCampManagePart
 
         if (_subscribedParty != null)
         {
-            _subscribedParty.Party.OnChanged -= Screen.Refresh;
             _subscribedParty.Party.OnChanged += Screen.Refresh;
         }
 
         if (_subscribedEquipment != null)
         {
-            _subscribedEquipment.OnCompanionGunChanged -= HandleCompanionGunChanged;
             _subscribedEquipment.OnCompanionGunChanged += HandleCompanionGunChanged;
         }
+
+        Screen.ListPanel.OnCardDragStarted += HandleCardDragStarted;
+        Screen.ListPanel.OnCardDragEnded += HandleCardDragEnded;
     }
 
     private void Unsubscribe()
@@ -474,6 +364,9 @@ public partial class CFormationPart : CCampManagePart
             _subscribedEquipment.OnCompanionGunChanged -= HandleCompanionGunChanged;
             _subscribedEquipment = null;
         }
+
+        Screen.ListPanel.OnCardDragStarted -= HandleCardDragStarted;
+        Screen.ListPanel.OnCardDragEnded -= HandleCardDragEnded;
     }
 
     private void HandleCompanionGunChanged(string companionId, CEquipmentData gun)
@@ -482,198 +375,84 @@ public partial class CFormationPart : CCampManagePart
     }
     #endregion
 
-    #region 버튼
-    // 상세의 "장착 총기" 줄: 이 동료가 편성돼 있으면 그 슬롯을 골라 총기 편성으로
-    private void OnClickGunRow()
-    {
-        int slot = CFormationReader.FindPartySlot(Screen.SelectedId);
-
-        if (slot < 0)
-        {
-            SetMessage(NeedCompanionText);
-            return;
-        }
-
-        _gunSlotOnEnter = slot;
-        if (!Screen.MoveToZone(true))
-        {
-            _gunSlotOnEnter = NoSlot;
-            SetMessage(GunZoneLockedText);
-        }
-    }
-
-    // 슬롯 옆 "전체 비우기": 한 번에 여러 칸이 바뀌므로 확인 창으로 묻는다
-    private void OnClickClear()
-    {
-        // 한 번에 여러 칸이 비므로 주의 색조
-        string question = IsGunMode ? ClearGunQuestion : ClearCompanionQuestion;
-        string sub = IsGunMode ? ClearGunSub : null;
-        string title = IsGunMode ? ClearGunTitle : ClearCompanionTitle;
-        string confirm = IsGunMode ? ClearGunConfirmText : ClearConfirmText;
-        Screen.ConfirmDialog.SetStyle(title, EConfirmTone.Caution).SetSubText(sub)
-            .Open(question, confirm, CancelText, ClearAll, null);
-    }
-
-    // 슬롯 옆 "자동 편성": 기준을 알려 주고 묻는다
-    private void OnClickAuto()
-    {
-        string question = IsGunMode
-            ? AutoGunQuestion
-            : string.Format(AutoCompanionQuestionFormat, CFormationBulkEdit.GetAutoFillCount());
-        string sub = IsGunMode ? AutoGunSub : AutoCompanionSub;
-        Screen.ConfirmDialog.SetStyle(IsGunMode ? AutoGunTitle : AutoCompanionTitle, EConfirmTone.Info).SetSubText(sub)
-            .Open(question, ApplyText, CancelText, AutoFill, null);
-    }
-
-    // 확인 창의 "적용": 자동 편성 (실제 작업은 CFormationBulkEdit)
-    private void AutoFill()
-    {
-        string message = CFormationBulkEdit.AutoFill(IsGunMode);
-        _selectedSlot = Mathf.Max(0, CFormationReader.FindEmptySlot());
-        ShowResult(message);
-    }
-
-    // 확인 창의 "비우기": 전체 비우기 (실제 작업은 CFormationBulkEdit)
-    private void ClearAll()
-    {
-        string message = CFormationBulkEdit.ClearAll(IsGunMode);
-
-        // 다시 채우기 쉽게 첫 빈 슬롯을 고름
-        _selectedSlot = Mathf.Max(0, CFormationReader.FindEmptySlot());
-        ShowResult(message);
-
-        // 비우기 버튼은 이제 누를 수 없으니 다시 채우기 쉽게 보유 목록의 카드로 선택을 옮김 (확인 창이 되돌린 선택을 덮어씀)
-        SelectInList();
-    }
-
-    // 확인: 닫기. 스킬 편성 중에는 동료 편성으로 돌아가기 (뒤로가기와 같음)
-    // 편성은 팀원 함수를 부를 때마다 저장되므로 여기서 따로 저장하지 않는다
-    private void OnClickConfirm()
-    {
-        if (_isSkillMode)
-        {
-            ExitSkillMode();
-            return;
-        }
-
-        Screen.Close();
-    }
-
-    // 버튼을 눌렀을 때
-    private void OnClickCompare()
-    {
-        OpenGunCompare();
-    }
-
-    // 스탯 비교: 고른 슬롯 동료가 지금 든 총기(왼쪽)와 상세에 보이는 총기(오른쪽). 값은 팀원 GunListItem.Stat(레벨·성급 반영)
-    private void OpenGunCompare()
-    {
-        CEquipmentManager equipment = CEquipmentManager.Instance;
-
-        if (equipment == null || string.IsNullOrEmpty(Screen.SelectedId))
-        {
-            return;
-        }
-
-        string slotCompanion = CFormationReader.GetSlotCompanion(_selectedSlot);
-        string currentId = CFormationReader.GetCompanionGun(slotCompanion);
-        GunListItem current = string.IsNullOrEmpty(currentId) ? new GunListItem() : equipment.GetGun(currentId);
-        GunListItem candidate = equipment.GetGun(Screen.SelectedId);
-        bool hasCurrent = current.Data != null;
-        bool hasCandidate = candidate.Data != null;
-
-        FillGunCompareRows(_statRows, current, candidate);
-
-        string leftHeader = CompareCurrentHeader + (hasCurrent ? " · " + current.Data.displayName : string.Empty);
-        string rightHeader = CompareCandidateHeader + (hasCandidate ? " · " + candidate.Data.displayName : string.Empty);
-        Screen.StatPopup.Open(CompareTitle, CFormationReader.GetCompanionName(slotCompanion), leftHeader, rightHeader, _statRows, true);
-    }
-    #endregion
-
     #region 단축키 (CCampInputHandler)
     private void SubscribeInput()
     {
         CCampInputHandler input = CCampInputHandler.Instance;
 
-        if (input == null)
+        if (input != null)
         {
-            return;
+            input.OnSlot += HandleSlotKey;
+            input.OnNextFloor += HandleInfoKey;
         }
-
-        input.OnSlot += HandleSlotKey;
-        input.OnNextFloor += HandleSkillKey;
     }
 
     private void UnsubscribeInput()
     {
         CCampInputHandler input = CCampInputHandler.Instance;
 
-        if (input == null)
+        if (input != null)
         {
-            return;
+            input.OnSlot -= HandleSlotKey;
+            input.OnNextFloor -= HandleInfoKey;
         }
-
-        input.OnSlot -= HandleSlotKey;
-        input.OnNextFloor -= HandleSkillKey;
     }
 
-    // Slot1~4 입력: 그 슬롯을 고르고, 바로 카드를 고를 수 있게 선택을 보유 목록으로 옮김
+    // Slot1~4 입력
     private void HandleSlotKey(int slot)
     {
-        if (!Screen.IsTop || slot < 0 || slot >= _slots.Length)
+        if (Screen.IsTop && slot >= 0 && slot < _slots.Length)
         {
-            return;
+            PressSlot(slot);
         }
-
-        // 자리 바꾸기로 집은 동안에는 그 슬롯과 바꿈
-        if (IsPicking)
-        {
-            OnSlotClicked(slot);
-            return;
-        }
-
-        SelectSlot(slot);
-        SelectInList();
     }
 
-    // NextFloor 입력: 스킬 편성 중이면 돌아오기, 동료 편성이면 스킬 편성으로, 총기 편성이면 스탯 비교 (강화 파트의 강화 미리보기와 같은 "자세히 보기" 입력)
-    private void HandleSkillKey()
+    // NextFloor 입력: 스킬 변경, 스킬 상세정보, 능력치 비교
+    private void HandleInfoKey()
     {
         if (!Screen.IsTop)
         {
             return;
         }
 
-        if (_isSkillMode)
+        if (IsSkillMode)
         {
-            ExitSkillMode();
+            OpenSkillInfo(_skillView.FocusedStar);
         }
-        else if (IsGunMode)
+        else if (IsGunMode && _compareButton.interactable)
         {
-            OpenGunCompare();
+            OnClickCompare();
         }
-        else
+        else if (!IsGunMode && _skillButton.interactable)
         {
             EnterSkillMode();
         }
     }
+    #endregion
 
-    /// <summary>
-    /// 보유 목록에서 선택할 카드를 고른다. 상세에 보이는 카드 → 첫 카드 (목록이 비었으면 그대로)
-    /// </summary>
-    private void SelectInList()
+    #region 선택
+    private void RefreshAndSelect(GameObject target)
     {
-        if (EventSystem.current == null)
-        {
-            return;
-        }
+        Screen.Refresh();
+        Select(target);
+    }
 
-        GameObject target = Screen.ListPanel.FindCard(Screen.SelectedId);
+    // 고른 슬롯, 없으면 첫 슬롯
+    private GameObject GetSlotObject()
+    {
+        return _slots[Mathf.Max(0, _selectedSlot)].Button.gameObject;
+    }
 
-        if (target != null)
-        {
-            EventSystem.current.SetSelectedGameObject(target);
-        }
+    private static void Select(GameObject target)
+    {
+        CUISelection.Select(target);
+    }
+
+    // 커서가 목록 카드에 있는지. 선택이 비어 있으면 마지막 상태를 유지한다.
+    private bool IsCursorInList()
+    {
+        GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        return selected != null ? Screen.ListPanel.IsCard(selected) : _isCursorInList;
     }
     #endregion
 }

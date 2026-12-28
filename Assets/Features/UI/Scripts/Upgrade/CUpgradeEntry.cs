@@ -7,9 +7,8 @@ public enum EUpgradeSort
 {
     Level,      // 레벨
     Grade,      // 등급
-    Kind,       // 동료는 속성(힐러·딜러 등), 총기는 총기 종류
-    Acquired,   // 획득순 (보유 목록에 들어온 순서. 내림차순이면 최근 것이 앞)
-    Default     // 기본 (동료: 편성 > 등급 > 레벨, 팀원 CompanionSortType.Default)
+    Kind,       // 동료는 속성(힐러, 딜러 등), 총기는 총기 종류. 같은 종류 안에서는 등급순
+    Acquired    // 획득순 (최근에 얻은 것이 앞)
 }
 
 /// <summary>
@@ -38,14 +37,16 @@ public class CUpgradeEntry
     public CompanionType companionType; // 동료 카드의 역할 아이콘
     public GunType? gunType;    // 총기만 지정. 동료와 권총(0)을 구분한다.
     public bool isTutorialGun;
-    public string kindName;     // 동료 속성(딜러 등) 또는 총기 종류(돌격소총 등)
     public Grade grade;
     public Sprite portrait;     // 왼쪽 큰 그림 (없으면 빈칸)
-    public Sprite icon;         // 카드 그림
+    public Sprite icon;         // 동료는 카드 그림, 총기는 이름 옆의 하얀색 아이콘
     public GameObject previewModel;   // 왼쪽에 3D로 띄울 모델 (있으면 그림 대신 모델, 없으면 portrait)
-    public string badge;        // 카드 오른쪽 위 작은 표시 (편성 1, 장착 등). 없으면 빈 문자열
-    public bool isMarked;       // 카드에 "편성 중·장착 중" 테두리를 켤지 (편성 파트가 정함, 기본 false)
-    public bool isBlocked;      // 동료에게 넣을 수 없는 카드 (알파가 든 총기). 표시와 테두리를 금색으로
+    public GameObject combatPrefab;   // 총기의 등급별 재질을 가져올 전투 총 프리팹. 동료는 null
+    public int partyNumber;     // 편성 번호 (1부터). 총기는 든 동료의 번호. 편성되지 않았으면 0
+    public Sprite ownerFace;    // 총기를 든 동료의 얼굴. 없으면 null
+    public bool isAlphaGun;     // 알파가 든 총기인지
+    public bool isDimmed;       // 쓸 수 있지만 어둡게 보일 카드 (파트가 정함)
+    public bool isBlocked;      // 눌러도 아무 일이 없는 카드 (파트가 정함)
     #endregion
 
     #region 필드 - 강화 상태
@@ -63,5 +64,7 @@ public class CUpgradeEntry
     public int ownedPieces = UnknownCount;      // 보유 조각 (이 대상 등급의 조각)
     // 팀원 강화 표 (여러 레벨을 한 번에 올릴 때 레벨마다 비용을 읽음. 없으면 null)
     public CUpgradeTableData upgradeTable;
+    // 알파 능력치의 강화 데이터. 있으면 레벨마다의 비용을 여기서 읽는다
+    public CStatUpgradeData statUpgrade;
     #endregion
 }

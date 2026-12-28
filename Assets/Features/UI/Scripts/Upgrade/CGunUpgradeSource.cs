@@ -4,15 +4,13 @@ using UnityEngine;
 #region 상세 설명
 /*
 [팀원 코드에서 읽는 곳]
-- 보유 목록·정렬: CEquipmentManager.GetGunList (레벨·등급·총기 종류 정렬 모두 팀원 정렬을 그대로 씀)
-- 총기 종류: 오른쪽 필터(전체 / 권총 / 돌격소총 / 샷건 / 저격총)로 그 종류 총기만 보인다. (팀원 GetGunList의 gunType 필터)
+- 보유 목록과 정렬: CEquipmentManager.GetGunList (레벨, 등급 정렬은 팀원 정렬을 그대로 씀)
   획득순: 팀원 보유 목록(Inventory.owned)은 새로 얻을 때마다 맨 뒤에 붙으므로, 들어온 순서의 반대로 정렬한다.
-- 표시 값: GunListItem(레벨·성급·장착 여부) + CEquipmentUpgradeService.GetLevelCap / GetLevelUpCost / GetStarUpCost / GetPieces / GetGold
-- 판정·실행: CEquipmentUpgradeService.CheckLevelUp / TryLevelUp / CheckStarUp / TryStarUp
-  여러 레벨: CEquipmentUpgradeService.TryLevelUp(id, count) (재화 차감·알림 한 번)
-- 강화 미리보기: CEquipmentUpgradeService.TryPreviewLevelUp / TryPreviewStarUp로 받은 레벨·성급을 CStatCalculator.GetStat에 넣어 "강화 후" 칸을 채움
+  총기 종류: 종류마다 등급순 목록을 받아 이어 붙인다.
+- 표시 값: GunListItem(레벨, 성급, 장착한 동료) + CEquipmentUpgradeService.GetLevelCap / GetLevelUpCost / GetStarUpCost / GetPieces / GetGold
+- 능력치: CStatCalculator.GetEquipmentStat
+- 판정과 실행: CEquipmentUpgradeService.CheckLevelUp / TryLevelUp / CheckStarUp / TryStarUp
 - 바뀜 알림: CEquipmentUpgradeService.OnUpgraded, Inventory.OnChanged
-- 정비창은 총기 모델을 우선 표시하고 모델이 없으면 아이콘을 사용한다.
 */
 #endregion
 /// <summary>
@@ -23,36 +21,29 @@ using UnityEngine;
 public class CGunUpgradeSource : CUpgradeSource
 {
     #region 상수
-    private const string PlayerBadge = "장착";
-    private const string EmptyListText = "보유한 총기가 없습니다.";
-
     // 총기 종류 이름
     private const string PistolName = "권총";
     private const string ARName = "돌격소총";
-    private const string ShotgunName = "샷건";
+    private const string ShotgunName = "산탄총";
     private const string SniperName = "저격총";
     #endregion
 
     #region 내부 변수
-    private CEquipmentManager _subscribedManager;   // 구독해 둔 매니저 (해제할 때 같은 대상에서 빼기 위해)
-    #endregion
-
-    #region 프로퍼티 - 화면 문구
-    public override string ListTitle => "보유 총기";
-    public override string KindSortLabel => "총기 종류";
-    public override string PieceName => "총기 조각";
-    public override string EmptyText => EmptyListText;
-    #endregion
-
-    #region 프로퍼티 - 총기 종류 필터
-    // 필터 칸 순서 (0 = 전체, 1~ = 팀원 GunType)
-    private string[] _kindFilterTexts = { "전체", PistolName, ARName, ShotgunName, SniperName };
-    private GunType[] _kindFilterTypes =
+    private EStatKind[] _statKinds =
+    {
+        EStatKind.Attack, EStatKind.Penetration, EStatKind.AttackSpeed, EStatKind.CritChance, EStatKind.CritDamage
+    };
+    // 총기 종류로 정렬할 때 놓는 순서
+    private GunType[] _typeOrder =
     {
         GunType.Pistol, GunType.AR, GunType.Shotgun, GunType.Sniper
     };
+    private CEquipmentManager _subscribedManager;   // 구독해 둔 매니저 (해제할 때 같은 대상에서 빼기 위해)
+    #endregion
 
-    public override IList<string> KindFilterNames => _kindFilterTexts;
+    #region 프로퍼티
+    public override string KindSortLabel => "총기 종류";
+    public override EStatKind[] StatKinds => _statKinds;
     #endregion
 
     /// <summary>
@@ -100,35 +91,43 @@ public class CGunUpgradeSource : CUpgradeSource
             return result;
         }
 
-        List<GunListItem> guns = manager.GetGunList(ToTeamSort(sort), GetFilterType(sort));
-
-        // 획득순: 팀원 보유 목록(Inventory.owned)에 들어온 순서의 반대 (최근에 얻은 총기가 앞)
-        if (sort == EUpgradeSort.Acquired)
+        switch (sort)
         {
-            List<OwnedEquipment> owned = manager.Inventory.owned;
-            guns.Sort((a, b) => IndexOf(owned, b.Id).CompareTo(IndexOf(owned, a.Id)));
-        }
+            case EUpgradeSort.Acquired:
+                // 보유 목록에 들어온 순서의 반대 (최근에 얻은 총기가 앞)
+                List<OwnedEquipment> owned = manager.Inventory.owned;
+                List<GunListItem> guns = manager.GetGunList(EquipmentSortType.Level);
+                guns.Sort((a, b) => IndexOf(owned, b.Id).CompareTo(IndexOf(owned, a.Id)));
+                AddEntries(result, guns);
+                break;
 
-        for (int i = 0; i < guns.Count; i++)
-        {
-            result.Add(Build(guns[i]));
+            case EUpgradeSort.Kind:
+                for (int i = 0; i < _typeOrder.Length; i++)
+                {
+                    AddEntries(result, manager.GetGunList(EquipmentSortType.Grade, _typeOrder[i]));
+                }
+
+                break;
+
+            case EUpgradeSort.Grade:
+                AddEntries(result, manager.GetGunList(EquipmentSortType.Grade));
+                break;
+
+            default:
+                AddEntries(result, manager.GetGunList(EquipmentSortType.Level));
+                break;
         }
 
         ApplyOrder(result, isAscending);
         return result;
     }
 
-    // 총기 종류 정렬일 때 고른 필터 (전체면 null = 모두)
-    private GunType? GetFilterType(EUpgradeSort sort)
+    private void AddEntries(List<CUpgradeEntry> result, List<GunListItem> guns)
     {
-        int index = KindFilter - 1;
-
-        if (sort != EUpgradeSort.Kind || index < 0 || index >= _kindFilterTypes.Length)
+        for (int i = 0; i < guns.Count; i++)
         {
-            return null;
+            result.Add(Build(guns[i]));
         }
-
-        return _kindFilterTypes[index];
     }
 
     // 보유 목록에서 몇 번째로 들어왔는지 (없으면 -1)
@@ -158,65 +157,47 @@ public class CGunUpgradeSource : CUpgradeSource
         return item.Owned != null && item.Data != null ? Build(item) : null;
     }
 
-    public override string GetBlockReason(string id, EUpgradeMode mode)
+    public override bool CanUpgrade(string id, EUpgradeMode mode)
     {
         EquipmentUpgradeResult result = mode == EUpgradeMode.LevelUp
             ? CEquipmentUpgradeService.CheckLevelUp(id)
             : CEquipmentUpgradeService.CheckStarUp(id);
 
-        return ToText(result);
+        return result == EquipmentUpgradeResult.Success;
     }
 
-    public override string TryUpgrade(string id, EUpgradeMode mode)
+    public override void TryLevelUp(string id, int count)
     {
-        EquipmentUpgradeResult result = mode == EUpgradeMode.LevelUp
-            ? CEquipmentUpgradeService.TryLevelUp(id)
-            : CEquipmentUpgradeService.TryStarUp(id);
-
-        return ToText(result);
+        CEquipmentUpgradeService.TryLevelUp(id, count);
     }
 
-    public override string TryLevelUp(string id, int count)
+    public override void TryStarUp(string id)
     {
-        return ToText(CEquipmentUpgradeService.TryLevelUp(id, count));
+        CEquipmentUpgradeService.TryStarUp(id);
     }
 
-    public override void GetPreviewRows(string id, EUpgradeMode mode, List<CStatRow> rows)
+    public override CStatValues GetStats(string id, int level, int star)
     {
-        rows.Clear();
-        CEquipmentManager manager = CEquipmentManager.Instance;
+        CEquipmentData data = CGameDatabase.Instance != null && !string.IsNullOrEmpty(id) ? CGameDatabase.Instance.GetEquipment(id) : null;
+        return data != null ? new CStatValues(CStatCalculator.GetEquipmentStat(data, level, star), 0f) : null;
+    }
 
-        if (manager == null || string.IsNullOrEmpty(id))
+    protected override void FillMaxStats(CStatValues max)
+    {
+        if (CGameDatabase.Instance == null)
         {
             return;
         }
 
-        GunListItem item = manager.GetGun(id);
-
-        if (item.Owned == null || item.Data == null)
+        foreach (CEquipmentData data in CGameDatabase.Instance.AllEquipments)
         {
-            return;
+            if (data.category == EquipCategory.Gun && data.upgradeTable != null)
+            {
+                int star = CUpgradeTableData.MaxStar;
+                StatBlock stat = CStatCalculator.GetEquipmentStat(data, data.upgradeTable.GetLevelCap(star), star);
+                max.TakeHigher(new CStatValues(stat, 0f));
+            }
         }
-
-        CUpgradeTableData table = item.Data.upgradeTable;
-        bool hasAfter = mode == EUpgradeMode.LevelUp
-            ? CEquipmentUpgradeService.TryPreviewLevelUp(id, out int nextLevel, out int nextStar)
-            : CEquipmentUpgradeService.TryPreviewStarUp(id, out nextLevel, out nextStar);
-
-        if (!hasAfter || table == null)
-        {
-            AddCurrentRows(rows, item.Data.baseStat, table, item.Level, item.Star, true);
-            return;
-        }
-
-        int cap = table.GetLevelCap(item.Star);
-        int nextCap = table.GetLevelCap(nextStar);
-        rows.Add(new CStatRow(LevelRowLabel, item.Level + " / " + cap, nextLevel + " / " + nextCap));
-        rows.Add(new CStatRow(StarRowLabel, item.Star + StarSuffix, nextStar + StarSuffix));
-
-        StatBlock now = CStatCalculator.GetStat(item.Data.baseStat, table, item.Level, item.Star);
-        StatBlock after = CStatCalculator.GetStat(item.Data.baseStat, table, nextLevel, nextStar);
-        AddStatRows(rows, now, after, true, true);
     }
 
     /// <summary>
@@ -230,14 +211,15 @@ public class CGunUpgradeSource : CUpgradeSource
         CUpgradeEntry entry = new CUpgradeEntry();
         entry.id = id;
         entry.displayName = data.displayName;
-        entry.kindName = GunTypeName(data.gunType);
         entry.gunType = data.gunType;
         entry.isTutorialGun = data.isTutorial;
         entry.grade = data.grade;
-        entry.portrait = data.icon;
         entry.icon = data.icon;
         entry.previewModel = data.previewModel;
-        entry.badge = item.IsEquipped ? PlayerBadge : (item.IsEquippedByCompanion ? CFormationReader.OtherCompanionBadge : string.Empty);
+        entry.combatPrefab = data.combatPrefab;
+        entry.partyNumber = CFormationReader.FindPartySlot(item.EquippedCompanionId) + 1;
+        entry.ownerFace = CFormationReader.GetCompanionFace(item.EquippedCompanionId);
+        entry.isAlphaGun = item.IsEquipped;
         entry.level = item.Level;
         entry.levelCap = CEquipmentUpgradeService.GetLevelCap(id);
         entry.star = item.Star;
@@ -249,21 +231,6 @@ public class CGunUpgradeSource : CUpgradeSource
         entry.ownedPieces = CEquipmentUpgradeService.GetPieces(id);
         entry.upgradeTable = data.upgradeTable;
         return entry;
-    }
-
-    private static EquipmentSortType ToTeamSort(EUpgradeSort sort)
-    {
-        switch (sort)
-        {
-            case EUpgradeSort.Grade:
-                return EquipmentSortType.Grade;
-
-            case EUpgradeSort.Kind:
-                return EquipmentSortType.GunType;
-
-            default:
-                return EquipmentSortType.Level;
-        }
     }
 
     /// <summary>
@@ -293,35 +260,5 @@ public class CGunUpgradeSource : CUpgradeSource
     private void HandleUpgraded(string equipmentId)
     {
         NotifyChanged();
-    }
-
-    private static string ToText(EquipmentUpgradeResult result)
-    {
-        switch (result)
-        {
-            case EquipmentUpgradeResult.Success:
-                return string.Empty;
-
-            case EquipmentUpgradeResult.NotOwned:
-                return NotOwnedText;
-
-            case EquipmentUpgradeResult.NoTable:
-                return NoTableText;
-
-            case EquipmentUpgradeResult.AtLevelCap:
-                return AtLevelCapText;
-
-            case EquipmentUpgradeResult.MaxStar:
-                return MaxStarText;
-
-            case EquipmentUpgradeResult.NotEnoughGold:
-                return NotEnoughMaterialText;
-
-            case EquipmentUpgradeResult.NotEnoughPieces:
-                return NotEnoughPiecesText;
-
-            default:
-                return NotReadyText;
-        }
     }
 }

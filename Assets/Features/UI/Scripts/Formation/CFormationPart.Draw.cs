@@ -2,218 +2,267 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using TMPro;
 
 /// <summary>
-/// CFormationPart의 편성 파트 그리기 (상세, 슬롯, 목록)
+/// CFormationPart의 그리기 (목록, 슬롯, 아래 버튼)와 방향 이동
 /// 사용 방법
 ///  - 직접 붙이지 않는다. CFormationPart.cs와 한 클래스(partial)로 합쳐진다.
 /// </summary>
 public partial class CFormationPart
 {
+    #region 내부 변수
+    private bool _isCursorInList;
+    #endregion
+
     #region 그리기
-    // 그림 칸·이름(공통 화면)과 동료일 때 스킬·장착 총기 줄
-    private void DrawDetail()
+    // 편성된 동료와 그 동료들의 총기는 슬롯에 보이므로 목록에서 뺀다
+    private void DrawList()
     {
-        CUpgradeEntry entry = Source.Get(Screen.SelectedId);
-        Screen.DrawEntry(entry);
-        // 스킬 변경 화면은 이름 뒤에 보유 성급 ("에스퍼 ★4")
-        string nameSuffix = _isSkillMode && entry != null ? string.Format(SlotStarFormat, entry.star) : null;
-        Style?.DrawIdentity(entry, nameSuffix);
+        Screen.ListPanel.gameObject.SetActive(!IsSkillMode);
 
-        // 스킬 변경 화면이 열려 있으면 그 자리에 스킬 설명 상자가 있음
-        bool showRows = entry != null && !IsGunMode && !(_isSkillMode && _skillView != null && _skillView.IsOpen);
-        _skillRow.gameObject.SetActive(showRows);
-        _gunRow.gameObject.SetActive(showRows);
-        DrawGunDetail(entry);
-
-        if (!showRows)
+        if (IsSkillMode)
         {
             return;
         }
 
-        _skillValue.text = CFormationReader.GetSkillName(entry.id);
-        _gunValue.text = GetGunRowText(CFormationReader.GetCompanionGun(entry.id));
-    }
+        List<CUpgradeEntry> list = Screen.ListPanel.GetList();
+        list.RemoveAll(entry => entry.partyNumber > 0);
 
-    // 총기 편성: 그림 위 "알파 장착 중", 이름 아래 장착 대상(고른 슬롯 동료) / 현재 장착(그 동료의 총기)
-    private void DrawGunDetail(CUpgradeEntry entry)
-    {
-        bool isGunDetail = IsGunMode && !_isSkillMode && entry != null;
-
-        if (_stateTag != null)
+        for (int i = 0; i < list.Count; i++)
         {
-            // 알파 총기 = "알파 장착 중"(금색), 고른 슬롯 동료가 든 총기 = "장착 중", 그 밖 = "교체 후보"
-            CEquipmentManager equipment = CEquipmentManager.Instance;
-            bool isPlayerGun = isGunDetail && equipment != null && equipment.EquippedGunId == entry.id;
-            string slotCompanion = CFormationReader.GetSlotCompanion(_selectedSlot);
-            bool isSlotGun = isGunDetail && !string.IsNullOrEmpty(slotCompanion) && CFormationReader.GetCompanionGun(slotCompanion) == entry.id;
-            _stateTag.SetActive(isGunDetail);
-            _stateTagLabel.text = isPlayerGun ? PlayerStateText : (isSlotGun ? EquippedBadge : CandidateStateText);
-            _stateTagLabel.color = isPlayerGun ? _stateTagGoldColor : _stateTagNormalColor;
+            // 알파의 총기는 가져올 수 없고, 다른 동료의 총기는 어둡게만 보인다
+            list[i].isBlocked = list[i].isAlphaGun;
+            list[i].isDimmed = list[i].ownerFace != null;
         }
 
-        if (_gunDetails == null)
+        if (CCampManageScreen.FindIndex(list, _focusedId) < 0)
         {
-            return;
+            _focusedId = list.Count > 0 ? list[0].id : null;
         }
 
-        _gunDetails.SetActive(isGunDetail);
-
-        if (!isGunDetail)
-        {
-            return;
-        }
-
-        string companionId = CFormationReader.GetSlotCompanion(_selectedSlot);
-
-        if (string.IsNullOrEmpty(companionId))
-        {
-            _gunTargetValue.text = GunTargetEmptyText;
-            _gunCurrentValue.text = NoValueText;
-            return;
-        }
-
-        _gunTargetValue.text = string.Format(GunTargetFormat, _selectedSlot + 1, GetShortName(companionId));
-        string gunName = CFormationReader.GetGunName(CFormationReader.GetCompanionGun(companionId));
-        int space = string.IsNullOrEmpty(gunName) ? -1 : gunName.LastIndexOf(' ');
-        // "저격총 SSR" → "저격총　·　SSR"
-        _gunCurrentValue.text = space > 0 ? gunName.Substring(0, space) + "　·　" + gunName.Substring(space + 1) : (string.IsNullOrEmpty(gunName) ? NoValueText : gunName);
+        Screen.ListPanel.LeftTarget = _slots[GetListLeftSlot()].Button;
+        Screen.ListPanel.Draw(list, _heldId, HandleCardClicked, HandleCardFocused);
     }
 
     private void DrawSlots()
     {
+        CGameDatabase database = CGameDatabase.Instance;
+
         for (int i = 0; i < _slots.Length; i++)
         {
             string companionId = CFormationReader.GetSlotCompanion(i);
-            bool hasMember = !string.IsNullOrEmpty(companionId);
+            CCompanionData companion = database != null && !string.IsNullOrEmpty(companionId) ? database.GetCompanion(companionId) : null;
+            string gunId = CFormationReader.GetCompanionGun(companionId);
 
-            // 아래 줄: 총기 편성 = 장착 총기, 스킬 편성 = 액티브 스킬 (동료 편성은 비움)
-            string gunId = null;
-            string subText = string.Empty;
-
-            if (hasMember && _isSkillMode)
+            if (IsGunMode)
             {
-                subText = GetUsingSkillText(companionId);
-            }
-            else if (hasMember && IsGunMode)
-            {
-                gunId = CFormationReader.GetCompanionGun(companionId);
-                subText = CFormationReader.GetGunName(gunId);
-            }
+                CUpgradeEntry gun = Screen.Source.Get(gunId);
 
-            string memberName = hasMember ? CFormationReader.GetCompanionName(companionId) : null;
-            _slots[i].Draw(memberName, CFormationReader.GetCompanionFace(companionId), subText, i == _selectedSlot, i == _pickedSlot);
-
-            // 스킬 변경 화면: 큰 효과 이름 + 아래 띠(동료 · ★성급)
-            bool isSkillLook = hasMember && _isSkillMode && _skillView != null;
-            string effectName = string.Empty;
-            string starText = string.Empty;
-
-            if (isSkillLook)
-            {
-                GetSlotSkill(companionId, out effectName, out starText);
-            }
-
-            CCompanionData skillCompanion = isSkillLook && CGameDatabase.Instance != null ? CGameDatabase.Instance.GetCompanion(companionId) : null;
-            Sprite skillArt = skillCompanion != null ? (skillCompanion.illust != null ? skillCompanion.illust : skillCompanion.icon) : null;
-            _slots[i].SetSkillLook(isSkillLook, effectName, isSkillLook ? GetShortName(companionId) : string.Empty, starText, skillArt);
-
-            // 동료가 있는 슬롯만 마우스로 끌 수 있음
-            _slots[i].CanDrag = hasMember;
-            if (Style != null)
-            {
-                // 총기 편성에서 총기를 들지 않은 동료는 기본 총기(리볼버) 그림
-                bool isGunLook = hasMember && IsGunMode && !_isSkillMode;
-                Sprite gunSprite = Style.GetSlotGun(gunId);
-                if (gunSprite == null && isGunLook)
+                // 동료 얼굴은 총기 아래에 따로 보인다
+                if (gun != null)
                 {
-                    gunSprite = Style.GetDefaultGun();
+                    gun.ownerFace = null;
                 }
-                _slots[i].DrawGun(gunSprite);
 
-                // 총기 편성: 큰 총기 그림 + 띠(얼굴 · 직군 · 총기 종류) + 총기 등급선
-                CEquipmentData gun = isGunLook && !string.IsNullOrEmpty(gunId) && CGameDatabase.Instance != null ? CGameDatabase.Instance.GetEquipment(gunId) : null;
-                string gunKind = gun != null ? GetGunKindName(gun) : CFormationReader.DefaultGunText;
-                Color gradeColor = gun != null ? Style.GetGradeColor(gun.grade) : Color.clear;
-                _slots[i].SetGunLook(isGunLook, gunSprite, CFormationReader.GetCompanionFace(companionId), isGunLook ? GetShortName(companionId) : string.Empty, gunKind, gradeColor);
-
-                // 동료 편성: 원화 + 이름·등급 + 띠(Lv)
-                bool isCompanionLook = hasMember && !IsGunMode && !_isSkillMode;
-                CCompanionData companion = isCompanionLook && CGameDatabase.Instance != null ? CGameDatabase.Instance.GetCompanion(companionId) : null;
-                string gradeText = companion != null ? companion.grade.ToString() : string.Empty;
-                Color companionGrade = companion != null ? Style.GetGradeColor(companion.grade) : Color.clear;
-                Sprite art = companion != null ? (companion.illust != null ? companion.illust : companion.icon) : null;
-                string levelText = isCompanionLook ? string.Format(SlotLevelFormat, GetCompanionLevel(companionId)) : string.Empty;
-                _slots[i].SetCompanionLook(isCompanionLook, art, isCompanionLook ? GetShortName(companionId) : string.Empty, gradeText, companionGrade, levelText);
+                _slots[i].DrawGun(gun, companion);
             }
+            else
+            {
+                CEquipmentData gun = database != null && !string.IsNullOrEmpty(gunId) ? database.GetEquipment(gunId) : null;
+                bool isSkillUsing = IsSkillMode && i == _selectedSlot;
+                _slots[i].DrawCompanion(Screen.Source.Get(companionId), gun, GetUsingSkillIcon(companionId), isSkillUsing);
+            }
+
+            _slots[i].Button.interactable = !IsTargetMode && (IsSkillMode ? companion != null : IsUsableSlot(i));
+            _slots[i].CanDrag = HasContent(i) && !IsSkillMode && !IsTargetMode;
         }
+    }
 
-        _slotCountLabel.text = string.Format(SlotCountFormat, CFormationBulkEdit.CountPartyMembers(), CPartyData.SlotCount);
+    private void DrawButtons()
+    {
+        bool isCompanionMode = !IsGunMode && !IsSkillMode;
+        bool hasMember = CFormationBulkEdit.CountPartyMembers() > 0;
+        bool canBulkEdit = !IsSkillMode && !IsTargetMode;
 
-        // 스킬 편성에는 자동 편성·비우기·대상 설정이 없음 (확인 = 동료 편성으로 돌아가기)
-        _autoButton.gameObject.SetActive(!_isSkillMode);
-        _clearButton.gameObject.SetActive(!_isSkillMode);
-        _targetButton.gameObject.SetActive(!_isSkillMode);
-        _targetButton.interactable = CFormationBulkEdit.CountPartyMembers() > 0;
+        _skillButton.gameObject.SetActive(isCompanionMode);
+        _skillButton.interactable = hasMember;
+        _targetButton.gameObject.SetActive(isCompanionMode);
+        _targetButton.interactable = hasMember;
+        _targetCell.SetSelected(IsTargetMode);
 
-        // 슬롯 옆 버튼: 할 것이 있을 때만 누를 수 있음 (자리는 그대로)
-        _clearButton.interactable = CFormationBulkEdit.HasAnythingToClear(IsGunMode);
-        _clearLabel.text = IsGunMode ? ClearGunText : ClearCompanionText;
-        _clearLabel.color = _clearButton.interactable ? _removeMessageColor : _disabledLabelColor;
+        _compareButton.gameObject.SetActive(IsGunMode);
+        _compareButton.interactable = _selectedSlot != NoSlot && !string.IsNullOrEmpty(_focusedId);
+
+        _skillExitButton.gameObject.SetActive(IsSkillMode);
+        _skillInfoButton.gameObject.SetActive(IsSkillMode);
+
+        _autoButton.gameObject.SetActive(canBulkEdit);
         _autoButton.interactable = CFormationBulkEdit.CanAutoFill(IsGunMode);
         _autoLabel.text = IsGunMode ? AutoGunText : AutoCompanionText;
+        _clearButton.gameObject.SetActive(canBulkEdit);
+        _clearButton.interactable = CFormationBulkEdit.HasAnythingToClear(IsGunMode);
+        _clearLabel.text = IsGunMode ? ClearGunText : ClearCompanionText;
     }
 
-    private static int GetCompanionLevel(string companionId)
+    // 고름, 어두움, 슬롯 위 버튼
+    private void DrawSlotStates()
     {
-        foreach (OwnedCompanion owned in CFormationReader.GetOwnedCompanionsByLevel())
+        for (int i = 0; i < _slots.Length; i++)
         {
-            if (owned.companionId == companionId)
+            bool isDragTarget = i == _dragOverSlot;
+            bool isDragSource = i == _dragSlot;
+            _slots[i].SetSelected(isDragTarget || (isDragSource && _isDraggedOut) || (!IsDragging && IsMarkedSlot(i)));
+            _slots[i].SetDimmed(IsDimmedSlot(i));
+
+            if (isDragTarget && HasContent(i))
             {
-                return owned.Level;
+                _slots[i].ShowActions(true, false, true);
+            }
+            else if (isDragSource && _isDraggedOut)
+            {
+                _slots[i].ShowActions(false, true, true);
+            }
+            else if (i == _actionSlot)
+            {
+                _slots[i].ShowActions(true, !IsHoldingCard, false);
+            }
+            else
+            {
+                _slots[i].HideActions();
+            }
+        }
+    }
+
+    private bool IsMarkedSlot(int slot)
+    {
+        return _heldSlot != NoSlot ? slot == _heldSlot : slot == _selectedSlot;
+    }
+
+    private bool IsDimmedSlot(int slot)
+    {
+        if (IsDragging)
+        {
+            return slot == _dragSlot && !_isDraggedOut;
+        }
+
+        if (IsSkillMode)
+        {
+            return slot != _selectedSlot;
+        }
+
+        if (_actionSlot != NoSlot)
+        {
+            return slot != _actionSlot;
+        }
+
+        // 상대를 고르는 중에는 모든 슬롯이 밝다
+        return _isCursorInList && !IsTargetMode && _heldSlot == NoSlot && _selectedSlot != NoSlot && slot != _selectedSlot;
+    }
+    #endregion
+
+    #region 방향 이동
+    private void LinkNavigation()
+    {
+        if (IsTargetMode)
+        {
+            LinkTargetPickers();
+            return;
+        }
+
+        Selectable list = GetSelectable(IsSkillMode ? _skillView.GetFirstSelected() : Screen.ListPanel.FindCard(_focusedId));
+        Selectable leftButton = GetLeftButton();
+
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            int left = FindUsableSlot(i, -1);
+            int right = FindUsableSlot(i, 1);
+            Selectable down = i < 2 || IsSkillMode || !_autoButton.interactable ? leftButton : _autoButton;
+            _slots[i].Button.navigation = CUINavigation.Make(null, down, left != NoSlot ? _slots[left].Button : null,
+                right != NoSlot ? _slots[right].Button : list);
+            _slots[i].SwapButton.navigation = CUINavigation.Make(null, _slots[i].RemoveButton, null, null);
+            _slots[i].RemoveButton.navigation = CUINavigation.Make(_slots[i].SwapButton, null, null, null);
+        }
+
+        LinkBottomButtons(list);
+    }
+
+    // 아래 버튼: 켜져 있고 누를 수 있는 것끼리 왼쪽부터 잇는다
+    private void LinkBottomButtons(Selectable list)
+    {
+        Button[] buttons = { _skillButton, _targetButton, _compareButton, _skillExitButton, _skillInfoButton, _autoButton, _clearButton };
+        List<Button> shown = new List<Button>();
+
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            if (buttons[i].gameObject.activeSelf && buttons[i].interactable)
+            {
+                shown.Add(buttons[i]);
             }
         }
 
-        return 1;
+        for (int i = 0; i < shown.Count; i++)
+        {
+            bool isRightSide = shown[i] == _autoButton || shown[i] == _clearButton;
+            int slot = FindUsableSlot(isRightSide ? _slots.Length : NoSlot, isRightSide ? -1 : 1);
+            Selectable up = slot != NoSlot ? _slots[slot].Button : null;
+            Selectable left = i > 0 ? shown[i - 1] : null;
+            Selectable right = i < shown.Count - 1 ? shown[i + 1] : list;
+            shown[i].navigation = CUINavigation.Make(up, null, left, right);
+        }
     }
 
-    // "산탄총 SSR" → "산탄총 · SSR" (왼쪽 장착 총기 줄)
-    private static string GetGunRowText(string gunId)
+    // 지금 모드에서 가장 왼쪽의 누를 수 있는 아래 버튼
+    private Selectable GetLeftButton()
     {
-        CEquipmentData gun = !string.IsNullOrEmpty(gunId) && CGameDatabase.Instance != null ? CGameDatabase.Instance.GetEquipment(gunId) : null;
-        return gun != null ? string.Format(GunRowFormat, GetGunKindName(gun), gun.grade) : CFormationReader.GetGunName(gunId);
+        if (IsSkillMode)
+        {
+            return _skillInfoButton;
+        }
+
+        if (!IsGunMode)
+        {
+            return _skillButton;
+        }
+
+        return _compareButton.interactable ? _compareButton : _autoButton;
     }
 
-    // "돌격소총 SSR" → "돌격소총" (슬롯 띠에는 종류만, 등급은 아래 선 색으로)
-    private static string GetGunKindName(CEquipmentData gun)
+    // from에서 step 방향으로 다음에 있는 누를 수 있는 슬롯. 없으면 NoSlot
+    private int FindUsableSlot(int from, int step)
     {
-        return CNameText.RemoveGrade(gun.displayName, gun.grade);
+        for (int i = from + step; i >= 0 && i < _slots.Length; i += step)
+        {
+            if (_slots[i].Button.interactable)
+            {
+                return i;
+            }
+        }
+
+        return NoSlot;
     }
 
-    // 총기 카드 오른쪽 위 표시 (팀원 데이터 기준, 이 파트에 맞는 문구)
-    private string GetGunBadge(string gunId)
+    private GameObject GetFirstUsableSlot()
     {
-        CEquipmentManager equipment = CEquipmentManager.Instance;
+        int slot = FindUsableSlot(NoSlot, 1);
+        return slot != NoSlot ? _slots[slot].Button.gameObject : null;
+    }
 
-        if (equipment == null)
-        {
-            return string.Empty;
-        }
+    // 목록에서 왼쪽으로 나갈 때 갈 슬롯: 고른 슬롯, 없으면 마지막 슬롯
+    private int GetListLeftSlot()
+    {
+        return _selectedSlot != NoSlot ? _selectedSlot : _slots.Length - 1;
+    }
 
-        if (equipment.EquippedGunId == gunId)
-        {
-            return PlayerBadge;
-        }
+    // 커서가 아직 켜져 있는 오브젝트에 있는지
+    private static bool IsCursorAlive()
+    {
+        GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        return selected != null && selected.activeInHierarchy;
+    }
 
-        string owner = equipment.GetCompanionUsingGun(gunId);
-
-        if (!string.IsNullOrEmpty(owner) && owner == CFormationReader.GetSlotCompanion(_selectedSlot))
-        {
-            return EquippedBadge;
-        }
-
-        return CFormationReader.GetGunOwnerBadge(owner);
+    private static Selectable GetSelectable(GameObject target)
+    {
+        return target != null ? target.GetComponent<Selectable>() : null;
     }
     #endregion
 }

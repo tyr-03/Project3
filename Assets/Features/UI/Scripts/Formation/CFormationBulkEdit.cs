@@ -6,7 +6,7 @@ using UnityEngine;
 [여러 칸을 한 번에 바꾸기]
 슬롯 옆 "자동 편성"과 "전체 비우기"가 하는 실제 작업. 확인 창을 띄우는 일은 편성 파트가 하고, 여기서는 팀원 함수만 부른다.
 - 자동 편성(동료): 레벨이 높은 순(같으면 등급 순, 팀원 레벨 정렬 그대로)으로 슬롯 1번부터 채운다.
-- 자동 장착(총기): 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩 준다. 알파가 든 총기는 건너뛴다.
+- 자동 장착(총기): 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩 준다. 알파나 편성하지 않은 동료가 든 총기는 건너뛴다.
 - 전체 비우기(동료): 모든 슬롯을 비운다.
 - 총기 빼기(총기): 편성하지 않은 동료까지 보유 동료 전원의 총기를 뺀다.
 - 칸마다 팀원 함수를 부르고, 실패한 칸이 있으면 마지막 실패 문구를 돌려준다. (모두 성공하면 빈 문자열)
@@ -122,7 +122,7 @@ public static class CFormationBulkEdit
         return message;
     }
 
-    // 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩. 알파가 든 총기는 건너뜀
+    // 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩. 알파나 편성하지 않은 동료가 든 총기는 건너뜀
     private static string AutoFillGuns()
     {
         CEquipmentManager equipment = CEquipmentManager.Instance;
@@ -146,7 +146,7 @@ public static class CFormationBulkEdit
             }
 
             // 줄 수 있는 다음 총기 찾기
-            while (gunIndex < guns.Count && guns[gunIndex].Id == equipment.EquippedGunId)
+            while (gunIndex < guns.Count && !CanAutoEquip(guns[gunIndex]))
             {
                 gunIndex++;
             }
@@ -166,6 +166,17 @@ public static class CFormationBulkEdit
         }
 
         return message;
+    }
+
+    // 자동 장착에 써도 되는 총기인지 (아무도 들지 않았거나 편성된 동료가 든 총기)
+    private static bool CanAutoEquip(GunListItem gun)
+    {
+        if (gun.IsEquipped)
+        {
+            return false;
+        }
+
+        return !gun.IsEquippedByCompanion || CFormationReader.FindPartySlot(gun.EquippedCompanionId) >= 0;
     }
 
     private static string ClearCompanions()
