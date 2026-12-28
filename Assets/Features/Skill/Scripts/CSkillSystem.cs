@@ -662,6 +662,17 @@ public class CSkillSystem : MonoBehaviour
     }
 
     /// <summary>
+    /// 이미 재생 중인 이펙트를 position 아래 바닥으로 옮김 (대상이 바뀐 화살 / 화염구용). 이미 제거된 이펙트면 무시
+    /// </summary>
+    public void MoveVfx(GameObject vfx, Vector3 position)
+    {
+        if (vfx != null)
+        {
+            vfx.transform.position = SnapToGround(position);
+        }
+    }
+
+    /// <summary>
     /// 주인공 발밑 바닥에 이펙트를 생성하고 주인공을 따라다니게 함 (주인공이 없으면 CSkillSystem 위치)
     /// </summary>
     public GameObject SpawnVfxOnPlayer(GameObject prefab, float scale = 1f, float lifetime = 0f)
