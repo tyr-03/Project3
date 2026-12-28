@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf6f68ff97013ac4e9076a79e0bf2cea, type: 3}
+  m_Name: SoundUI_ver1
+  m_EditorClassIdentifier: 
+  _audioSource:
+  - {fileID: 8300000, guid: c058aa5b52f714ec9b6ee508c90a9050, type: 3}
+  - {fileID: 8300000, guid: 1bbadbe2cf94f4445bc0af58ecbf6502, type: 3}
+  - {fileID: 8300000, guid: e86d3033a675e432ca4b51fd47dcca7d, type: 3}
+  - {fileID: 8300000, guid: 4151b90ab727e84498821d24313e7d1c, type: 3}
+  - {fileID: 8300000, guid: 23c3b80fa0e164668a7a511d4cee181d, type: 3}
+  - {fileID: 8300000, guid: 9061e248ad74d30418c90c74b0c71f8e, type: 3}
+  - {fileID: 8300000, guid: e2033923efa0d4971a3741b54ef6f8a3, type: 3}
+  - {fileID: 8300000, guid: 46494592519594d8aa131c5254b9d671, type: 3}
+  - {fileID: 8300000, guid: ac51cde7bf7236f4c96d9d78d3d11cdf, type: 3}
+  _name:
+  - Hover
+  - Click
+  - Fail
+  - WeaponChange
+  - CompanionChange
+  - Elevator
+  - Reset
+  - NewGameConfirm
+  - Horde
