@@ -18,6 +18,7 @@ MonoBehaviour:
   _enemyStatMultiplier: 2.2
   _baseSpawnInterval: 1.05
   _hordeTriggerProgress: 0.65
+  _hordeTriggerProgresses: []
   _hordeSpawnInterval: 0.5
   _hordeDuration: 10
   _hordeSpecialWeightMultiplier: 2.5
@@ -30,6 +31,21 @@ MonoBehaviour:
     Weight: 15
   - EnemyData: {fileID: 11400000, guid: 208ec5ad055f5b04b98f6c7c21c09de3, type: 2}
     Weight: 50
+  _scriptedWaves:
+  - WaveName: GiantTank
+    TriggerProgress: 0.6
+    Units:
+    - EnemyData: {fileID: 11400000, guid: 208ec5ad055f5b04b98f6c7c21c09de3, type: 2}
+      Count: 1
+      Layout: 0
+      DepthOffset: 0
+      ScaleMultiplier: 1.55
+      HpMultiplier: 3.5
+      AttackMultiplier: 1.3
+      MoveSpeedMultiplier: 0
+      GoldMultiplier: 3
+      UseTintColor: 1
+      TintColor: {r: 0.60603935, g: 0.0047169924, b: 1, a: 1}
   _clearCoreReward: 70
   _clearTicketReward: 0
   _unlockFeatureId: 

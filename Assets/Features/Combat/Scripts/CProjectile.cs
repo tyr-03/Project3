@@ -25,6 +25,7 @@ public class CProjectile : MonoBehaviour, IPoolable
 	private int _remainingPenetration;
 	private float _elapsedTime;
 	private float _lifeTime;
+	private float _currentSpeed;	// 이번 발사의 속도 (기본 _speed, SetSpeed로 무기별 변경)
 	private bool _isActive;
 
 	private readonly HashSet<IDamageable> _hitTargets = new HashSet<IDamageable>();
@@ -46,10 +47,27 @@ public class CProjectile : MonoBehaviour, IPoolable
 		_returnToPool = returnToPool;
 		_elapsedTime = 0.0f;
 		_lifeTime = _maxLifeTime;
+		_currentSpeed = _speed;
 		_hitTargets.Clear();
 		_isActive = true;
 
 		transform.forward = _direction;
+	}
+
+	/// <summary>
+	/// [무기별 발사 속도] Launch 직후 호출하면 이번 발사에 한해 총알 속도를 바꾼다. 0 이하면 프리팹 기본 속도(_speed)를 유지한다.
+	/// 빨라져도 최대 비행 거리는 기본값(_speed x _maxLifeTime)을 넘지 않게 수명을 줄인다. 다음 Launch 때 기본값으로 돌아간다.
+	/// SetMaxDistance와 같이 쓸 때는 이 함수를 먼저 호출한다.
+	/// </summary>
+	public void SetSpeed(float speed)
+	{
+		if (speed <= 0.0f)
+		{
+			return;
+		}
+
+		_currentSpeed = speed;
+		_lifeTime = Mathf.Min(_maxLifeTime, _speed * _maxLifeTime / speed);
 	}
 
 	/// <summary>
@@ -58,12 +76,12 @@ public class CProjectile : MonoBehaviour, IPoolable
 	/// </summary>
 	public void SetMaxDistance(float distance)
 	{
-		if (distance <= 0.0f || _speed <= 0.0f)
+		if (distance <= 0.0f || _currentSpeed <= 0.0f)
 		{
 			return;
 		}
 
-		_lifeTime = Mathf.Min(_maxLifeTime, distance / _speed);
+		_lifeTime = Mathf.Min(_lifeTime, distance / _currentSpeed);
 	}
 
 	public void OnSpawnedFromPool()
@@ -86,7 +104,7 @@ public class CProjectile : MonoBehaviour, IPoolable
 			return;
 		}
 
-		float stepDistance = _speed * Time.deltaTime;
+		float stepDistance = _currentSpeed * Time.deltaTime;
 		Vector3 currentPos = transform.position;
 
 		if (ProcessSweepHits(currentPos, stepDistance))

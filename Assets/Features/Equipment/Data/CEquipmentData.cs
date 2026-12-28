@@ -21,6 +21,9 @@ public class CEquipmentData : CUpgradableData
     [Tooltip("전투에서 주인공이 손에 드는 총 프리팹 (Features/Player/Gun의 PF_ 프리팹). 비어 있으면 전투 씬에 배치된 총을 그대로 쓴다.")]
     public GameObject combatPrefab;
 
+    [Tooltip("발사 속도 = 총알이 날아가는 속도 (m/s). 연사 속도(baseStat.attackSpeed)와 다르며 강화로 오르지 않는 무기 고유 값. 0이면 총알 프리팹의 기본 속도를 쓴다.")]
+    [Min(0f)] public float projectileSpeed;
+
     [Header("수치")]
     public StatBlock baseStat;
     #endregion

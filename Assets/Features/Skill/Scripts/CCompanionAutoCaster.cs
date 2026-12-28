@@ -10,6 +10,8 @@ using UnityEngine;
 ///  - 자동 시전 토글 UI: SetAutoCast(bool), IsAutoCasting, OnAutoCastChanged(bool) 구독으로 표시 갱신
 ///  - 적 감지: 사거리(CSkillData.range)가 있는 스킬은 그 사거리 안에 적이 있을 때만 시전 (헛방으로 쿨다운 낭비 방지)
 ///    사거리가 0인 스킬(힐 등)은 Enemy Detect Radius 안에 적이 있으면 시전
+///  - 회복: 선택한 효과가 Heal이면 주인공 체력이 100% 미만일 때만 시전. 가득 차 있으면 쿨다운을 쓰지 않고 준비 상태로 대기
+///    (초과 회복 → 쉴드 전환은 체력이 가득 찼을 때도 쉴드를 주는 효과이므로 그대로 시전)
 /// </summary>
 public class CCompanionAutoCaster : MonoBehaviour
 {
@@ -69,6 +71,12 @@ public class CCompanionAutoCaster : MonoBehaviour
 
             // 사거리 안에 적이 없는 스킬은 건너뛰고 다음 슬롯 확인 (쿨다운 유지)
             if (!HasTargetInRange(skillSystem, slot))
+            {
+                continue;
+            }
+
+            // 체력이 가득 차 있으면 회복 스킬은 대기
+            if (IsHealUnneeded(skillSystem, slot))
             {
                 continue;
             }
@@ -173,6 +181,33 @@ public class CCompanionAutoCaster : MonoBehaviour
         skillSystem.FindEnemies(center, radius, _enemyBuffer);
 
         return _enemyBuffer.Count > 0;
+    }
+
+    /// <summary>
+    /// 슬롯에서 시전할 효과가 회복인데 주인공 체력이 이미 가득 차 있는지
+    /// </summary>
+    private static bool IsHealUnneeded(CSkillSystem skillSystem, int slot)
+    {
+        IHealable player = skillSystem.PlayerHealable;
+
+        if (player == null || player.CurrentHp < player.MaxHp)
+        {
+            return false;
+        }
+
+        CSkillData skill = GetSlotSkill(slot);
+
+        if (skill == null)
+        {
+            return false;
+        }
+
+        CPartyManager party = CPartyManager.Instance;
+        OwnedCompanion owned = party.Inventory.Get(party.Party.GetSlot(slot));
+
+        return owned != null
+            && skill.TryGetSelectedUnlock(owned.Star, owned.selectedSkillStar, out StarUnlock selected)
+            && selected.effect == SkillEffectType.Heal;
     }
 
     private static CSkillData GetSlotSkill(int slot)

@@ -1,14 +1,15 @@
 using Cysharp.Threading.Tasks;
 using System;
-using System.Collections.Generic;
-using System.Threading; 
+using System.Collections.Generic; 
 using UnityEngine;
 
 /// <summary>
 /// 여기는 이펙트 프리팹 스폰만한다 
 /// </summary>
-public class CSpawnSoundEffect : MonoBehaviour
-{ 
+public class CSpawnSoundEffect<T> : MonoBehaviour where T : CSpawnSoundEffect<T>
+{
+    public static T Instance { get; private set;}
+
     #region 인스펙터 
     [SerializeField] protected CSoundControllerEffect _prefab;
 
@@ -36,6 +37,14 @@ public class CSpawnSoundEffect : MonoBehaviour
     #region 이벤트 함수 
     protected void Awake()
     {
+        if(Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = (T)this;
+
         _pool = new(_prefab, _soundCount, transform);
 
         foreach(var clips in _prefab.SoundClip.Clips)
@@ -44,17 +53,25 @@ public class CSpawnSoundEffect : MonoBehaviour
         }
        
     }
+
+    private void OnDestroy()
+    {
+        if (Instance != null && Instance == this)
+        {
+            Instance = null;
+        }
+    }
     protected void Start()
     {
         TryBindSubscribe();
     }
-    protected void OnEnable()
+    protected virtual void OnEnable()
     {
         TryBindSubscribe();
 
         EffectAction += Play; 
     }
-    protected void OnDisable()
+    protected virtual void OnDisable()
     { 
         TryUnBindSubscribe();
 
@@ -69,7 +86,7 @@ public class CSpawnSoundEffect : MonoBehaviour
     /// </summary> 
     /// /// <param name="transform">실행될 위치</param>
     /// <param name="name">실행될 클립 이름</param> 
-    protected void Play(Transform transform, string name)
+    public void Play(Transform transform, string name)
     {
         PlayEffect(transform, name).Forget();
     }
@@ -171,7 +188,7 @@ public class CSpawnSoundEffect : MonoBehaviour
     }
     private void TryUnBindSubscribe()
     { 
-        if (CSoundManager.Instance == null || CSoundManager.Instance == _soundManager )
+        if (CSoundManager.Instance == null)
         { 
             return;
         }

@@ -3,7 +3,8 @@ using UnityEngine;
 public class CCurrencyControllerStage : MonoBehaviour
 { 
     [SerializeField] CCombatManager _combat;
-    [SerializeField] CSaveLoadControllerCurrencyStage _save; 
+    [SerializeField] CSaveLoadControllerCurrencyStage _save;
+     
 
     private void Awake()
     {
@@ -44,6 +45,12 @@ public class CCurrencyControllerStage : MonoBehaviour
             return;
         }
 
+        //GetMultiplier는 기본 1배, 버프가 있으면 1.x배
+        if (CSkillSystem.Instance != null)
+        {
+            earnedGold = Mathf.FloorToInt(earnedGold * CSkillSystem.Instance.Buffs.GetMultiplier(SkillEffectType.GoldGainUp));
+        }
+         
         CCurrencyManager.Instance.AddMaterial(earnedGold);
 
         if (stage != null)
@@ -75,6 +82,12 @@ public class CCurrencyControllerStage : MonoBehaviour
             return;
         }
 
+        //GetMultiplier는 기본 1배, 버프가 있으면 1.x배
+        if (CSkillSystem.Instance != null)
+        {
+            earnedGold = Mathf.FloorToInt(earnedGold * CSkillSystem.Instance.Buffs.GetMultiplier(SkillEffectType.GoldGainUp));
+        }
+             
         CCurrencyManager.Instance.AddMaterial(earnedGold);
 
         if (_save != null)

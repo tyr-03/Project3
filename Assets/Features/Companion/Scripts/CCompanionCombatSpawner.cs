@@ -66,6 +66,13 @@ public class CCompanionCombatSpawner : MonoBehaviour
     public bool IsInBattle { get; private set; }
     #endregion
 
+    #region 이벤트
+    /// <summary>
+    /// (동료 id, 발사 지점) 동료가 총을 쏠 때마다 호출 (발사음 등 연출용)
+    /// </summary>
+    public event System.Action<string, Transform> OnCompanionFired;
+    #endregion
+
     #region 이벤트 함수
     private void Awake()
     {
@@ -268,6 +275,10 @@ public class CCompanionCombatSpawner : MonoBehaviour
             Shooter = shooter
         };
 
+        // 슈터는 이 오브젝트와 함께 제거되므로 따로 구독을 해제하지 않음
+        string companionId = data.Id;
+        shooter.OnFired += () => OnCompanionFired?.Invoke(companionId, instance.transform);
+
         return _spawned[slot];
     }
 
@@ -322,7 +333,7 @@ public class CCompanionCombatSpawner : MonoBehaviour
         }
 
         float multiplier = manager.GetCompanionGunStat(spawned.CompanionId).attackSpeed;
-        spawned.Shooter.SetWeapon(gun.firePattern, multiplier > 0f ? multiplier : 1f);
+        spawned.Shooter.SetWeapon(gun.firePattern, multiplier > 0f ? multiplier : 1f, gun.projectileSpeed);
     }
 
     /// <summary>
