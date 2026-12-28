@@ -15,6 +15,7 @@ public class CSoundController : MonoBehaviour
     private CSoundManager _soundInstnace; 
     private CSceneManager _sceneInstance;
     private CancellationTokenSource _token;
+    private float _bassVol;
     #endregion
 
     public CSoundClipSO SoundClip => _soundClip;
@@ -28,7 +29,9 @@ public class CSoundController : MonoBehaviour
             return;
         }
 
-        _soundClip.InitDi();  
+        _soundClip.InitDi();
+
+        _bassVol = _source.volume;
     }
     protected virtual void Start()
     {
@@ -105,7 +108,7 @@ public class CSoundController : MonoBehaviour
         _token = new CancellationTokenSource();
 
         CancellationToken token = _token.Token;
-
+ 
         float minVol = 0f; 
 
         float time = CSceneManager.Instance.FadeInterval;
@@ -117,13 +120,13 @@ public class CSoundController : MonoBehaviour
 
             if(!_source.IsDestroyed())
             {
-                _source.volume = (time / interval);
+                _source.volume = (time / interval)* _bassVol;
             }
             
             await UniTask.Yield(token);
         }
 
-        _source.volume = minVol;
+        _source.volume = minVol; 
     }
      
     protected void FadeIn()
@@ -138,9 +141,7 @@ public class CSoundController : MonoBehaviour
         _token = new CancellationTokenSource();
 
         CancellationToken token = _token.Token;
-
-        float maxVol = 1f;
-
+ 
         float interval = CSceneManager.Instance.FadeInterval;
 
         float time = 0;
@@ -151,13 +152,13 @@ public class CSoundController : MonoBehaviour
 
             if (!_source.IsDestroyed())
             {
-                _source.volume = (time / interval);
+                _source.volume = (time / interval) * _bassVol;
             }
            
             await UniTask.Yield(token);
         }
          
-        _source.volume = maxVol;
+        _source.volume = _bassVol;
          
     }
 
