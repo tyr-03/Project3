@@ -45,8 +45,12 @@ public class CCurrencyControllerStage : MonoBehaviour
             return;
         }
 
-        earnedGold = Mathf.FloorToInt(earnedGold * CSkillSystem.Instance.Buffs.GetMultiplier(SkillEffectType.GoldGainUp));
-
+        //GetMultiplier는 기본 1배, 버프가 있으면 1.x배
+        if (CSkillSystem.Instance != null)
+        {
+            earnedGold = Mathf.FloorToInt(earnedGold * CSkillSystem.Instance.Buffs.GetMultiplier(SkillEffectType.GoldGainUp));
+        }
+         
         CCurrencyManager.Instance.AddMaterial(earnedGold);
 
         if (stage != null)
@@ -77,9 +81,13 @@ public class CCurrencyControllerStage : MonoBehaviour
         {
             return;
         }
-         
-        earnedGold = Mathf.FloorToInt(earnedGold * CSkillSystem.Instance.Buffs.GetMultiplier(SkillEffectType.GoldGainUp));
-         
+
+        //GetMultiplier는 기본 1배, 버프가 있으면 1.x배
+        if (CSkillSystem.Instance != null)
+        {
+            earnedGold = Mathf.FloorToInt(earnedGold * CSkillSystem.Instance.Buffs.GetMultiplier(SkillEffectType.GoldGainUp));
+        }
+             
         CCurrencyManager.Instance.AddMaterial(earnedGold);
 
         if (_save != null)
