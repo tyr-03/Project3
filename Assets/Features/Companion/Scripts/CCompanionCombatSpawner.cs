@@ -159,6 +159,7 @@ public class CCompanionCombatSpawner : MonoBehaviour
         if (CSkillSystem.Instance != null)
         {
             CSkillSystem.Instance.SetPipeline(_combatManager.DamagePipeline);
+            CSkillSystem.Instance.SetCombatManager(_combatManager);  // 클릭으로 지정한 적을 스킬도 먼저 노림
         }
 
         if (_autoCaster != null)
