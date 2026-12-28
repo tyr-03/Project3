@@ -77,6 +77,15 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private int _runtimeGoldReward;
     private bool _isGiant;
     private bool _hasTintApplied;
+
+    private float _maxArmor;
+    private float _currentArmor;
+    private float _armorDamageReduction = 0.3f;
+    private float _breakDuration = 2.0f;
+    private float _breakDamageMultiplier = 1.5f;
+    private bool _isArmorBroken;
+    private float _armorBreakEndTime;
+    private bool _isTargeted;
     #endregion
 
     #region Properties
@@ -91,12 +100,21 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     public float SeparationRadius => _runtimeSeparationRadius > 0.0f ? _runtimeSeparationRadius : _separationRadius;
     public int RuntimeGoldReward => _runtimeGoldReward;
     public bool IsGiant => _isGiant;
-
+    public float CurrentArmor => _currentArmor;
+    public float MaxArmor => _maxArmor;
+    public bool HasArmor => _currentArmor > 0.0f;
+    public bool IsArmorBroken => _isArmorBroken;
+    public float ArmorDamageReduction => _armorDamageReduction;
+    public float BreakDamageMultiplier => _breakDamageMultiplier;
+    public bool IsTargeted => _isTargeted;
     #endregion
 
     public event Action<CEnemyController> OnEnemyDied;
     public event Action<CEnemyController> OnReadyToReturnPool;
     public event Action<float, float> OnHpChanged;
+    public event Action<float, float> OnArmorChanged;
+    public event Action<float> OnArmorBroken;
+    public event Action<bool> OnTargetedChanged;
 
     private void Awake()
     {
@@ -205,6 +223,14 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _isWaitingPoolReturn = false;
         _stunEndTime = 0.0f;
         _slowEndTime = 0.0f;
+        _maxArmor = modifier.ArmorRatio > 0.0f ? _runtimeStat.MaxHp * modifier.ArmorRatio : 0.0f;
+        _currentArmor = _maxArmor;
+        _armorDamageReduction = Mathf.Clamp(modifier.ArmorDamageReduction, 0.0f, 0.9f);
+        _breakDuration = modifier.BreakDuration > 0.0f ? modifier.BreakDuration : 2.0f;
+        _breakDamageMultiplier = modifier.BreakDamageMultiplier > 1.0f ? modifier.BreakDamageMultiplier : 1.5f;
+        _isArmorBroken = false;
+        _armorBreakEndTime = 0.0f;
+        _isTargeted = false;
 
         if (_hitCollider != null)
         {
@@ -215,6 +241,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         SetState(EEnemyState.Move);
         ApplyAnimationVariation();
         OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
+        OnArmorChanged?.Invoke(_currentArmor, _maxArmor);
+        OnTargetedChanged?.Invoke(false);
     }
 
     public void OnSpawnedFromPool()
@@ -237,6 +265,11 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _stunEndTime = 0.0f;
         _slowEndTime = 0.0f;
         _isGiant = false;
+        _maxArmor = 0.0f;
+        _currentArmor = 0.0f;
+        _isArmorBroken = false;
+        _armorBreakEndTime = 0.0f;
+        _isTargeted = false;
 
         if (_isDefaultsCached)
         {
@@ -387,9 +420,15 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             SetState(EEnemyState.Move);
         }
 
+        if (_isArmorBroken && Time.time >= _armorBreakEndTime)
+        {
+            _isArmorBroken = false;
+        }
+
         if (_moveSpeedMultiplier < 1.0f && Time.time >= _slowEndTime)
         {
             _moveSpeedMultiplier = 1.0f;
+            UpdateAnimatorSpeed();
         }
     }
 
@@ -560,6 +599,17 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             return;
         }
 
+        if (_currentArmor > 0.0f)
+        {
+            _currentArmor = Mathf.Max(0.0f, _currentArmor - context.FinalDamage);
+            OnArmorChanged?.Invoke(_currentArmor, _maxArmor);
+
+            if (_currentArmor <= 0.0f)
+            {
+                TriggerArmorBreak();
+            }
+        }
+
         _currentHp = Mathf.Max(0.0f, _currentHp - context.FinalDamage);
         OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
 
@@ -569,9 +619,19 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         }
     }
 
+    private void TriggerArmorBreak()
+    {
+        _isArmorBroken = true;
+        _armorBreakEndTime = Time.time + _breakDuration;
+
+        ApplyStun(_breakDuration);
+        OnArmorBroken?.Invoke(_breakDuration);
+        Debug.Log($"아머 파괴! {_breakDuration:F1}초 그로기 + 받는 피해 x{_breakDamageMultiplier:F1}");
+    }
+
     public void ApplyKnockback(Vector3 direction, float distance)
     {
-        if (!IsAlive)
+        if (!IsAlive || HasArmor)
         {
             return;
         }
@@ -586,6 +646,17 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         {
             SetState(EEnemyState.Move);
         }
+    }
+
+    public void SetTargeted(bool isTargeted)
+    {
+        if (_isTargeted == isTargeted)
+        {
+            return;
+        }
+
+        _isTargeted = isTargeted;
+        OnTargetedChanged?.Invoke(_isTargeted);
     }
 
     // [SK-04] 에스퍼 스턴: duration 동안 이동/공격 정지. 겹치면 더 긴 쪽으로 연장
@@ -707,6 +778,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _state = EEnemyState.Dead;
         _isWaitingPoolReturn = true;
         _deathTimer = 0.0f;
+        _isArmorBroken = false;
+        SetTargeted(false);
 
         if (_hitCollider != null)
         {

@@ -49,6 +49,7 @@ public class CCombatManager : MonoBehaviour
     // 마을/엘리베이터 에서 전투 씬 넘오올 때 요청한 층 번호 임시로 보관하는 곳
     private static int? _pendingFloorIndex;
 
+    private CEnemyController _priorityTarget;
     private CDamagePipeline _damagePipeline;
     private CObjectPool<CProjectile> _projectilePool;
 
@@ -93,6 +94,8 @@ public class CCombatManager : MonoBehaviour
     public IReadOnlyList<CEnemyController> ActiveEnemies => _activeEnemies;
     public float Progress => _currentStage == null || _currentStage.TargetKillCount <= 0 ? 0.0f
         : Mathf.Clamp01((float)_killedCount / _currentStage.TargetKillCount);
+    public CEnemyController PriorityTarget => _priorityTarget;
+    public bool HasPriorityTarget => _priorityTarget != null && _priorityTarget.IsAlive;
     #endregion
 
     #region Events
@@ -111,6 +114,7 @@ public class CCombatManager : MonoBehaviour
     public event Action<int> OnVictoryConfirmRequested;
     public event Action<int, int, int, int> OnDefeatConfirmRequested;
     public event Action<bool> OnRepeatModeChanged;
+    public event Action<CEnemyController> OnPriorityTargetChanged;
     #endregion
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -148,6 +152,7 @@ public class CCombatManager : MonoBehaviour
 
         _damagePipeline = new CDamagePipeline();
         _damagePipeline.AddModifier(new CCriticalModifier());
+        _damagePipeline.AddModifier(new CEnemyArmorDamageModifier());
 
         GetOrCreateEnemyPool(_enemyPrefab, _enemyPoolCapacity);
         _projectilePool = new CObjectPool<CProjectile>(_projectilePrefab, _projectilePoolCapacity, _poolRoot);
@@ -435,18 +440,91 @@ public class CCombatManager : MonoBehaviour
         }
     }
 
+    public void SetPriorityTarget(CEnemyController target)
+    {
+        if (!IsCombatActive)
+        {
+            return;
+        }
+
+        if (target != null && !target.IsAlive)
+        {
+            target = null;
+        }
+
+        if (_priorityTarget == target)
+        {
+            return;
+        }
+
+        if (_priorityTarget != null)
+        {
+            _priorityTarget.SetTargeted(false);
+        }
+
+        _priorityTarget = target;
+
+        if (_priorityTarget != null)
+        {
+            _priorityTarget.SetTargeted(true);
+        }
+
+        OnPriorityTargetChanged?.Invoke(_priorityTarget);
+    }
+
+    public void ClearPriorityTarget()
+    {
+        if (_priorityTarget == null)
+        {
+            return;
+        }
+
+        _priorityTarget.SetTargeted(false);
+        _priorityTarget = null;
+        OnPriorityTargetChanged?.Invoke(null);
+    }
+
     public IDamageable GetCachedNearestEnemy(float maxRange)
     {
+        float maxSqrRange = maxRange * maxRange;
+
+        if (_priorityTarget != null)
+        {
+            if (!_priorityTarget.IsAlive)
+            {
+                ClearPriorityTarget();
+            }
+            else
+            {
+                float sqrDist = (_priorityTarget.Transform.position - _player.Transform.position).sqrMagnitude;
+                if (sqrDist <= maxSqrRange)
+                {
+                    return _priorityTarget;
+                }
+            }
+        }
+
         if (_cachedNearestEnemy == null || !_cachedNearestEnemy.IsAlive)
         {
             return null;
         }
 
-        return _cachedNearestSqrDistance <= (maxRange * maxRange) ? _cachedNearestEnemy : null;
+        return _cachedNearestSqrDistance <= maxSqrRange ? _cachedNearestEnemy : null;
     }
 
     public IDamageable GetNearestEnemy(Vector3 origin, float maxRange)
     {
+        float maxSqrRange = maxRange * maxRange;
+
+        if (_priorityTarget != null && _priorityTarget.IsAlive)
+        {
+            float prioritySqrDist = (_priorityTarget.Transform.position - origin).sqrMagnitude;
+            if (prioritySqrDist <= maxSqrRange)
+            {
+                return _priorityTarget;
+            }
+        }
+
         IDamageable nearest = null;
         float minSqrDistance = maxRange * maxRange;
 
@@ -467,6 +545,23 @@ public class CCombatManager : MonoBehaviour
         }
 
         return nearest;
+    }
+
+    /// <summary>
+    /// 클릭 지정된 우선 타겟이 살아 있고 사거리 안에 있을시 우선 반환, 없을시 최근접 적 반환
+    /// </summary>
+    public IDamageable GetCombatTarget(float maxRange)
+    {
+        return GetCachedNearestEnemy(maxRange);
+    }
+
+    /// <summary>
+    /// 특정 위치 기준 타겟 조회
+    /// 클릭 지정된 우선 타겟이 살아 있고 사거리 안에 있으면 우선 반환, 없을시 origin 기준 최근접 적 반환
+    /// </summary>
+    public IDamageable GetCombatTarget(Vector3 origin, float maxRange)
+    {
+        return GetNearestEnemy(origin, maxRange);
     }
     #endregion
     private void Update()
@@ -1005,6 +1100,11 @@ public class CCombatManager : MonoBehaviour
         enemy.OnEnemyDied -= HandleEnemyDied;
         _activeEnemies.Remove(enemy);
 
+        if (_priorityTarget == enemy)
+        {
+            ClearPriorityTarget();
+        }
+
         if (!IsCombatActive)
         {
             return;
@@ -1112,6 +1212,7 @@ public class CCombatManager : MonoBehaviour
         _activeEnemies.Clear();
         _activeEnemyPoolMap.Clear();
         _cachedNearestEnemy = null;
+        ClearPriorityTarget();
     }
 
     private void SubscribeFlowEvents()
