@@ -30,6 +30,11 @@ public struct EnemySpawnModifier
     public bool OverrideLaneOffsetZ;
     public float LaneOffsetZ;
 
+    public float ArmorRatio;            // hp 대비 아머 비율
+    public float ArmorDamageReduction;  // 아머 유지 시 받는 피해 감소율
+    public float BreakDuration;         // 아머 파괴 시 그로기
+    public float BreakDamageMultiplier; // 그로기 중 받는 피해
+
     public bool IsGiant => ScaleMultiplier > 1.01f;
 
     public static EnemySpawnModifier Default => new EnemySpawnModifier
@@ -42,7 +47,11 @@ public struct EnemySpawnModifier
         UseTintColor = true,
         TintColor = Color.white,
         OverrideLaneOffsetZ = false,
-        LaneOffsetZ = 0.0f
+        LaneOffsetZ = 0.0f,
+        ArmorRatio = 0.0f,
+        ArmorDamageReduction = 0.3f,
+        BreakDuration = 2.0f,
+        BreakDamageMultiplier = 1.5f
     };
 }
 
@@ -64,6 +73,13 @@ public class FormationSpawnUnit
     public bool UseTintColor = false;
     public Color TintColor = new Color(1.0f, 0.35f, 0.35f, 1.0f);
 
+    [Header("Armor / Break Options")]
+    [Tooltip("0보다 클시 MaxHp * 비율만큼 파란 아머 게이지 생성")]
+    [Range(0.0f, 2.0f)] public float ArmorRatio = 0.0f;
+    [Range(0.0f, 0.9f)] public float ArmorDamageReduction = 0.3f;
+    [Min(0.0f)] public float BreakDuration = 2.0f;
+    [Min(1.0f)] public float BreakDamageMultiplier = 1.5f;
+
     public EnemySpawnModifier ToModifier(float laneOffsetZ)
     {
         return new EnemySpawnModifier
@@ -76,7 +92,11 @@ public class FormationSpawnUnit
             UseTintColor = UseTintColor,
             TintColor = TintColor,
             OverrideLaneOffsetZ = true,
-            LaneOffsetZ = laneOffsetZ
+            LaneOffsetZ = laneOffsetZ,
+            ArmorRatio = Mathf.Max(0.0f, ArmorRatio),
+            ArmorDamageReduction = ArmorDamageReduction > 0.0f ? Mathf.Clamp(ArmorDamageReduction, 0.0f, 0.9f) : 0.3f,
+            BreakDuration = BreakDuration > 0.0f ? BreakDuration : 2.0f,
+            BreakDamageMultiplier = BreakDamageMultiplier > 1.0f ? BreakDamageMultiplier : 1.5f
         };
     }
 }

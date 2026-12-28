@@ -29556,7 +29556,7 @@ MonoBehaviour:
     HpRegen: 1
     Attack: 13
     AttackSpeed: 0.6
-    Penetration: 1
+    Penetration: 0
     CritChance: 0.3
     CritDamageMultiplier: 1.5
     Defense: 0
@@ -30244,6 +30244,10 @@ PrefabInstance:
     - target: {fileID: 353789224555958912, guid: 603c513a04d223b4698890a70505a543, type: 3}
       propertyPath: m_Name
       value: SkillBuffScreenEdge
+      objectReference: {fileID: 0}
+    - target: {fileID: 353789224555958912, guid: 603c513a04d223b4698890a70505a543, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4100850187614830041, guid: 603c513a04d223b4698890a70505a543, type: 3}
       propertyPath: m_Pivot.x
@@ -31331,6 +31335,7 @@ GameObject:
   - component: {fileID: 1504787708}
   - component: {fileID: 1504787707}
   - component: {fileID: 1504787709}
+  - component: {fileID: 1504787710}
   m_Layer: 0
   m_Name: CombatManager
   m_TagString: Untagged
@@ -31399,6 +31404,26 @@ MonoBehaviour:
   _playerStat: {fileID: 1117210001}
   _playerShooter: {fileID: 1117209999}
   _lockEquipmentDuringCombat: 0
+--- !u!114 &1504787710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1504787706}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 279e3b2a14bd73e4199fb255cb25ff04, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _combatManager: {fileID: 1504787707}
+  _targetCamera: {fileID: 1941971115}
+  _enemyLayerMask:
+    serializedVersion: 2
+    m_Bits: 64
+  _maxRayDistance: 60
+  _assistSphereRadius: 0.35
+  _toggleOffOnSameTarget: 0
 --- !u!1001 &1505120628
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -33398,6 +33423,11 @@ Transform:
 Transform:
   m_CorrespondingSourceObject: {fileID: 1030994864, guid: abc00000000009737610904651566923, type: 3}
   m_PrefabInstance: {fileID: 318239359}
+  m_PrefabAsset: {fileID: 0}
+--- !u!20 &1941971115 stripped
+Camera:
+  m_CorrespondingSourceObject: {fileID: 7755814314957397844, guid: 0f7600d694bceb24cbbb08f73887e553, type: 3}
+  m_PrefabInstance: {fileID: 1811938472}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &1946768962 stripped
 Transform:
