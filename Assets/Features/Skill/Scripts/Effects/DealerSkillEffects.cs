@@ -3,10 +3,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // [SK] 딜러 스킬 효과. 모든 피해는 CSkillSystem.DealDamage → CDamagePipeline으로 처리
+// 화살 / 화염구 / 바람 장판 / 번개의 첫 대상은 CSkillSystem.FindSkillTarget으로 고름 (클릭으로 지정한 적이 사거리 안에 있으면 그 적, 없으면 가장 가까운 적)
 
 /// <summary>
 /// 범위 안의 가장 가까운 적 위치에 화살 이펙트를 생성하고, ArrowImpactDelay 뒤 그 적에게 Amount 단일 피해
-/// 그 사이 대상이 죽으면 화살이 떨어진 곳에서 가장 가까운 다른 적이 대신 맞음 (스킬 사거리 안에 남은 적이 없으면 피해 없음)
+/// 그 사이 대상이 죽으면 화살이 떨어진 곳에서 가장 가까운 다른 적이 대신 맞고, 이펙트도 그 적 위치로 옮김 (스킬 사거리 안에 남은 적이 없으면 피해 없음)
 /// </summary>
 public class CArrowEffect : ISkillEffect
 {
@@ -15,7 +16,7 @@ public class CArrowEffect : ISkillEffect
     public void Execute(SkillCastContext context)
     {
         CSkillSystem system = context.System;
-        IDamageable target = system.FindNearestEnemy(context.Origin, context.Range);
+        IDamageable target = system.FindSkillTarget(context.Origin, context.Range);
 
         if (target == null)
         {
@@ -23,28 +24,40 @@ public class CArrowEffect : ISkillEffect
         }
 
         Vector3 point = target.Transform.position;
-        system.SpawnVfx(context.Unlock, point);
-        system.StartCoroutine(Hit(system, target, point, context.Range, context.Amount));
+        GameObject vfx = system.SpawnVfx(context.Unlock, point);
+        system.StartCoroutine(Hit(system, target, vfx, point, context.Range, context.Amount));
     }
 
-    private static IEnumerator Hit(CSkillSystem system, IDamageable target, Vector3 point, float range, float damage)
+    private static IEnumerator Hit(CSkillSystem system, IDamageable target, GameObject vfx, Vector3 point, float range, float damage)
     {
         int battleId = system.BattleId;
+        float impactTime = Time.time + system.ArrowImpactDelay;
 
-        if (system.ArrowImpactDelay > 0f)
+        // 떨어지는 동안 대상이 죽으면 바로 다음 대상을 정하고, 이펙트도 그 적에게 옮김
+        while (true)
         {
-            yield return new WaitForSeconds(system.ArrowImpactDelay);
-        }
+            // 그 사이 다음 전투가 시작됐으면 새 적을 맞히지 않음
+            if (system.BattleId != battleId)
+            {
+                yield break;
+            }
 
-        // 그 사이 다음 전투가 시작됐으면 새 적을 맞히지 않음
-        if (system.BattleId != battleId)
-        {
-            yield break;
-        }
+            if (!CSkillSystem.IsValid(target))
+            {
+                target = system.FindSkillTarget(point, range);
 
-        if (!CSkillSystem.IsValid(target))
-        {
-            target = system.FindNearestEnemy(point, range);
+                if (target != null)
+                {
+                    system.MoveVfx(vfx, target.Transform.position);
+                }
+            }
+
+            if (Time.time >= impactTime)
+            {
+                break;
+            }
+
+            yield return null;
         }
 
         system.DealDamage(target, damage, EDamageSourceType.ActiveSkill);
@@ -53,7 +66,7 @@ public class CArrowEffect : ISkillEffect
 
 /// <summary>
 /// 범위 안의 가장 가까운 적 위치에 화염구(운석) 이펙트를 생성하고, FireballImpactDelay 뒤 그 지점 주변에 Amount 폭발 피해
-/// 그 사이 대상이 죽어 폭발 범위에 적이 없으면, 가장 가까운 다른 적을 중심으로 폭발 (스킬 사거리 안에 남은 적이 없으면 피해 없음)
+/// 그 사이 대상이 죽어 폭발 범위에 적이 없으면, 가장 가까운 다른 적을 중심으로 폭발하고, 이펙트도 그 위치로 옮김 (스킬 사거리 안에 남은 적이 없으면 피해 없음)
 /// </summary>
 public class CFireballEffect : ISkillEffect
 {
@@ -62,7 +75,7 @@ public class CFireballEffect : ISkillEffect
     public void Execute(SkillCastContext context)
     {
         CSkillSystem system = context.System;
-        IDamageable target = system.FindNearestEnemy(context.Origin, context.Range);
+        IDamageable target = system.FindSkillTarget(context.Origin, context.Range);
 
         if (target == null)
         {
@@ -70,38 +83,52 @@ public class CFireballEffect : ISkillEffect
         }
 
         Vector3 point = target.Transform.position;
-        system.SpawnVfx(context.Unlock, point);
-        system.StartCoroutine(Explode(system, point, context.Range, context.Amount));
+        GameObject vfx = system.SpawnVfx(context.Unlock, point);
+        system.StartCoroutine(Explode(system, target, vfx, point, context.Range, context.Amount));
     }
 
-    private static IEnumerator Explode(CSkillSystem system, Vector3 point, float range, float damage)
+    private static IEnumerator Explode(CSkillSystem system, IDamageable target, GameObject vfx, Vector3 point, float range, float damage)
     {
         int battleId = system.BattleId;
-
-        if (system.FireballImpactDelay > 0f)
-        {
-            yield return new WaitForSeconds(system.FireballImpactDelay);
-        }
-
-        // 그 사이 다음 전투가 시작됐으면 새 적을 맞히지 않음
-        if (system.BattleId != battleId)
-        {
-            yield break;
-        }
-
+        float impactTime = Time.time + system.FireballImpactDelay;
+        Vector3 center = point;
         List<IDamageable> hits = new List<IDamageable>();
-        system.FindEnemies(point, system.FireballExplosionRadius, hits);
 
-        if (hits.Count == 0)
+        // 떨어지는 동안 대상이 죽고 폭발 범위에 적이 없으면, 바로 가장 가까운 다른 적을 중심으로 바꾸고 이펙트도 옮김
+        while (true)
         {
-            IDamageable next = system.FindNearestEnemy(point, range);
-
-            if (next == null)
+            // 그 사이 다음 전투가 시작됐으면 새 적을 맞히지 않음
+            if (system.BattleId != battleId)
             {
                 yield break;
             }
 
-            system.FindEnemies(next.Transform.position, system.FireballExplosionRadius, hits);
+            bool isImpact = Time.time >= impactTime;
+
+            if (isImpact || !CSkillSystem.IsValid(target))
+            {
+                system.FindEnemies(center, system.FireballExplosionRadius, hits);
+
+                if (hits.Count == 0)
+                {
+                    IDamageable next = system.FindSkillTarget(point, range);
+
+                    if (next != null)
+                    {
+                        target = next;
+                        center = next.Transform.position;
+                        system.MoveVfx(vfx, center);
+                        system.FindEnemies(center, system.FireballExplosionRadius, hits);
+                    }
+                }
+            }
+
+            if (isImpact)
+            {
+                break;
+            }
+
+            yield return null;
         }
 
         foreach (IDamageable h in hits)
@@ -112,7 +139,8 @@ public class CFireballEffect : ISkillEffect
 }
 
 /// <summary>
-/// 시전 위치(주인공)에 Duration 동안 바람 장판을 깔고, 틱마다 Amount 지속 피해(AreaDot)
+/// 사거리 안의 적 위치에 Duration 동안 바람 장판을 깔고, 틱마다 WindFieldRadius 안의 모든 적에게 Amount 지속 피해(AreaDot)
+/// 장판은 깔린 자리에 고정되며, 사거리 안에 적이 없으면 깔지 않음
 /// </summary>
 public class CWindFieldEffect : ISkillEffect
 {
@@ -120,9 +148,17 @@ public class CWindFieldEffect : ISkillEffect
 
     public void Execute(SkillCastContext context)
     {
-        var system = context.System;
-        system.SpawnVfx(context.Unlock, context.Origin, Mathf.Max(context.Duration, system.VfxLifetime));
-        system.StartCoroutine(Field(system, context.Origin, context.Range, context.Duration, context.Amount));
+        CSkillSystem system = context.System;
+        IDamageable target = system.FindSkillTarget(context.Origin, context.Range);
+
+        if (target == null)
+        {
+            return;
+        }
+
+        Vector3 center = target.Transform.position;
+        system.SpawnVfx(context.Unlock, center, Mathf.Max(context.Duration, system.VfxLifetime));
+        system.StartCoroutine(Field(system, center, system.WindFieldRadius, context.Duration, context.Amount));
     }
 
     private static IEnumerator Field(CSkillSystem system, Vector3 center, float radius, float duration, float tickDamage)
@@ -163,7 +199,7 @@ public class CLightningEffect : ISkillEffect
 
         _hit.Clear();
 
-        var current = system.FindNearestEnemy(context.Origin, context.Range);
+        IDamageable current = system.FindSkillTarget(context.Origin, context.Range);
 
         while (current != null && _hit.Count < chains)
         {
