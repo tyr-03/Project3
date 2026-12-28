@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // [SK] 딜러 스킬 효과. 모든 피해는 CSkillSystem.DealDamage → CDamagePipeline으로 처리
+// 화살 / 화염구 / 바람 장판 / 번개의 첫 대상은 CSkillSystem.FindSkillTarget으로 고름 (클릭으로 지정한 적이 사거리 안에 있으면 그 적, 없으면 가장 가까운 적)
 
 /// <summary>
 /// 범위 안의 가장 가까운 적 위치에 화살 이펙트를 생성하고, ArrowImpactDelay 뒤 그 적에게 Amount 단일 피해
@@ -15,7 +16,7 @@ public class CArrowEffect : ISkillEffect
     public void Execute(SkillCastContext context)
     {
         CSkillSystem system = context.System;
-        IDamageable target = system.FindNearestEnemy(context.Origin, context.Range);
+        IDamageable target = system.FindSkillTarget(context.Origin, context.Range);
 
         if (target == null)
         {
@@ -43,7 +44,7 @@ public class CArrowEffect : ISkillEffect
 
             if (!CSkillSystem.IsValid(target))
             {
-                target = system.FindNearestEnemy(point, range);
+                target = system.FindSkillTarget(point, range);
 
                 if (target != null)
                 {
@@ -74,7 +75,7 @@ public class CFireballEffect : ISkillEffect
     public void Execute(SkillCastContext context)
     {
         CSkillSystem system = context.System;
-        IDamageable target = system.FindNearestEnemy(context.Origin, context.Range);
+        IDamageable target = system.FindSkillTarget(context.Origin, context.Range);
 
         if (target == null)
         {
@@ -110,7 +111,7 @@ public class CFireballEffect : ISkillEffect
 
                 if (hits.Count == 0)
                 {
-                    IDamageable next = system.FindNearestEnemy(point, range);
+                    IDamageable next = system.FindSkillTarget(point, range);
 
                     if (next != null)
                     {
@@ -138,7 +139,8 @@ public class CFireballEffect : ISkillEffect
 }
 
 /// <summary>
-/// 시전 위치(주인공)에 Duration 동안 바람 장판을 깔고, 틱마다 Amount 지속 피해(AreaDot)
+/// 사거리 안의 적 위치에 Duration 동안 바람 장판을 깔고, 틱마다 WindFieldRadius 안의 모든 적에게 Amount 지속 피해(AreaDot)
+/// 장판은 깔린 자리에 고정되며, 사거리 안에 적이 없으면 깔지 않음
 /// </summary>
 public class CWindFieldEffect : ISkillEffect
 {
@@ -146,9 +148,17 @@ public class CWindFieldEffect : ISkillEffect
 
     public void Execute(SkillCastContext context)
     {
-        var system = context.System;
-        system.SpawnVfx(context.Unlock, context.Origin, Mathf.Max(context.Duration, system.VfxLifetime));
-        system.StartCoroutine(Field(system, context.Origin, context.Range, context.Duration, context.Amount));
+        CSkillSystem system = context.System;
+        IDamageable target = system.FindSkillTarget(context.Origin, context.Range);
+
+        if (target == null)
+        {
+            return;
+        }
+
+        Vector3 center = target.Transform.position;
+        system.SpawnVfx(context.Unlock, center, Mathf.Max(context.Duration, system.VfxLifetime));
+        system.StartCoroutine(Field(system, center, system.WindFieldRadius, context.Duration, context.Amount));
     }
 
     private static IEnumerator Field(CSkillSystem system, Vector3 center, float radius, float duration, float tickDamage)
@@ -189,7 +199,7 @@ public class CLightningEffect : ISkillEffect
 
         _hit.Clear();
 
-        var current = system.FindNearestEnemy(context.Origin, context.Range);
+        IDamageable current = system.FindSkillTarget(context.Origin, context.Range);
 
         while (current != null && _hit.Count < chains)
         {
