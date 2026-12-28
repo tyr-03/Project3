@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf6f68ff97013ac4e9076a79e0bf2cea, type: 3}
+  m_Name: Sound_BGM_ver4
+  m_EditorClassIdentifier: 
+  _audioSource:
+  - {fileID: 8300000, guid: cbbf2cb6e9084a545a5b2352907da401, type: 3}
+  - {fileID: 8300000, guid: da6b603d113c6b64eaeccbd9e807119c, type: 3}
+  - {fileID: 8300000, guid: 56c8a16b1d7d67f4cbb7d1dbe303422f, type: 3}
+  _name:
+  - Stage
+  - Camp
+  - Title

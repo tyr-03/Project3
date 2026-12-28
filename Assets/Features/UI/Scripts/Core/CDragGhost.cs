@@ -11,6 +11,7 @@ using UnityEngine.EventSystems;
 - 사본에서는 원본 스크립트만 지운다. (끌기·클릭 처리가 사본에서 또 일어나지 않게)
 카드(CUpgradeCard)와 편성 슬롯(CFormationSlot)이 같이 쓴다.
 캔버스 방식(Overlay / Camera / World Space)과 상관없이 마우스를 따라오도록 화면 좌표를 캔버스 좌표로 바꿔 옮긴다.
+사본이 있는 동안은 마우스 커서도 끌기 모습으로 바뀐다. (CCursorView)
 */
 #endregion
 /// <summary>
@@ -58,6 +59,7 @@ public static class CDragGhost
         group.blocksRaycasts = false;
         group.interactable = false;
         ghostRect.SetAsLastSibling();
+        CCursorView.SetDragging(true);
 
         return ghost;
     }
@@ -93,6 +95,7 @@ public static class CDragGhost
         {
             Object.Destroy(ghost);
             ghost = null;
+            CCursorView.SetDragging(false);
         }
     }
 }

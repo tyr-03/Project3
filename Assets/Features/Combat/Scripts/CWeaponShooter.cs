@@ -31,6 +31,7 @@ public class CWeaponShooter : MonoBehaviour
 	private CombatStatData _shooterStat;
 	private float _fireTimer;
 	private bool _canFire;
+	private float _projectileSpeed;	// 장착 총기의 발사 속도 (0이면 총알 프리팹 기본 속도)
 
 	// [동료 대상 우선순위] 바깥에서 넘긴 대상 고르기 (발사 지점, 사거리 → 대상). 없으면 기존처럼 가장 가까운 적
 	private Func<Vector3, float, IDamageable> _targetSelector;
@@ -39,6 +40,7 @@ public class CWeaponShooter : MonoBehaviour
 	#region Properties
 	public FirePattern CurrentFirePattern => _firePattern;
 	public float FireRateMultiplier => _fireRateMultiplier;
+	public float ProjectileSpeed => _projectileSpeed;
 	#endregion
 
 	public event Action OnFired;
@@ -104,12 +106,14 @@ public class CWeaponShooter : MonoBehaviour
 	}
 
 	/// <summary>
-	/// 장착 총기의 발사 방식 / 연사 배율 적용 (총기 교체 시 호출)
+	/// 장착 총기의 발사 방식 / 연사 배율 / 발사 속도(총알이 날아가는 속도) 적용 (총기 교체 시 호출)
+	/// projectileSpeed가 0이면 총알 프리팹의 기본 속도를 쓴다.
 	/// </summary>
-	public void SetWeapon(FirePattern firePattern, float fireRateMultiplier)
+	public void SetWeapon(FirePattern firePattern, float fireRateMultiplier, float projectileSpeed = 0.0f)
 	{
 		_firePattern = firePattern;
 		_fireRateMultiplier = Mathf.Max(0.05f, fireRateMultiplier);
+		_projectileSpeed = Mathf.Max(0.0f, projectileSpeed);
 	}
 
 	public void SetWeaponVisual(Animator weaponAnimator, Transform muzzlePoint = null)
@@ -238,5 +242,6 @@ public class CWeaponShooter : MonoBehaviour
 			_shooterStat.Penetration,
 			_projectilePool.Return
 		);
+		projectile.SetSpeed(_projectileSpeed);
 	}
 }

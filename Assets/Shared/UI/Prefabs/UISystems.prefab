@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 1548283289508347747}
   - component: {fileID: 4726742995660146305}
   - component: {fileID: 6671157895442277991}
+  - component: {fileID: 628127272705168538}
+  - component: {fileID: 2644215902803105076}
   m_Layer: 0
   m_Name: UISystems
   m_TagString: Untagged
@@ -76,6 +78,37 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _navigateAction: {fileID: -8784545083839296357, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
   _submitAction: {fileID: 392368643174621059, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+--- !u!114 &628127272705168538
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1078423671041115306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1c19f57e7eefa845b0e0c18b48eef9f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _pointAction: {fileID: -1654692200621890270, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+  _clickAction: {fileID: 3001919216989983466, guid: 50cabe1aea6ff7e48b5d5cee38fba7ae, type: 3}
+--- !u!114 &2644215902803105076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1078423671041115306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d565e16bca9cd4d48b284f21427596e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _defaultCursor: {fileID: 2800000, guid: 01911df1dae598545b4fb4fd78e4f87f, type: 3}
+  _hoverCursor: {fileID: 2800000, guid: a84b88cdc1b220d439085273eb7c7998, type: 3}
+  _pressedCursor: {fileID: 2800000, guid: 240e32428e4af35458540eb117025574, type: 3}
+  _dragCursor: {fileID: 2800000, guid: 07049b7012dae9949bf9c48424020308, type: 3}
+  _hotspot: {x: 1, y: 1}
 --- !u!1 &8072259131587173430
 GameObject:
   m_ObjectHideFlags: 0

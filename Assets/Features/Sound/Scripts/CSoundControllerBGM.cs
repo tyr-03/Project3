@@ -5,7 +5,35 @@ using UnityEngine.SceneManagement;
 
 public class CSoundControllerBGM : CSoundController
 {
-   
+    private AudioClip preClip;
+
+    public static CSoundControllerBGM Instance { get; private set; }
+    protected override void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+
+        base.Awake();
+
+        FadeIn();
+    }
+
+
+
+    protected override void OnDestroy()
+    {
+        if (Instance != null && Instance == this)
+        {
+            Instance = null;
+        }
+
+        base.OnDestroy();
+    }
     protected override void OnEnable()
     {
         base.OnEnable();
@@ -41,5 +69,23 @@ public class CSoundControllerBGM : CSoundController
         _source.Play();
     }
 
+    public void PlayTemBackGround(string name)
+    {
+        preClip = _source.clip;
+
+        PlayOtherBackGround(name); 
+    }
+
+    public void PlayPreBackGround()
+    {
+        if(preClip == null)
+        {
+            return;
+        }
+
+        _source.clip = preClip;
+
+        _source.Play();
+    }
 
 }
