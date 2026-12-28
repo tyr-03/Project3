@@ -64,6 +64,9 @@ public struct StarUnlock
     public float value;
     [TextArea] public string description;
 
+    [Tooltip("UI에 표시할 스킬 아이콘 (비워 둘 수 있음. 비어 있으면 null)")]
+    public Sprite icon;
+
     [Tooltip("이 효과를 시전할 때 생성할 이펙트 프리팹 (비우면 연출 없음). 피해/디버프는 적 또는 시전 위치, 회복/버프는 주인공을 따라다니며 재생")]
     public GameObject vfx;
 
