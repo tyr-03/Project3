@@ -1,6 +1,9 @@
  
 using UnityEngine;
 
+/// <summary>
+/// 프리팹을 Camp씬에 넣고 CGachaResultPanel에서 참조하여 사용한다
+/// </summary>
 public class CSoundcontrollerGacha : CSoundController
 {
     public static CSoundcontrollerGacha Instance { get; private set; }
@@ -41,6 +44,7 @@ public class CSoundcontrollerGacha : CSoundController
 
     public void PlayGachaSound(Grade grade)
     {
+        //C등급은 소리 안나오게
         if(grade == Grade.C)
         {
             return;
