@@ -1,8 +1,5 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-
-public class CSpawnSoundEffectSkill : CSpawnSoundEffect
+ 
+public class CSpawnSoundEffectSkill : CSpawnSoundEffect<CSpawnSoundEffectSkill>
 {
 
    
