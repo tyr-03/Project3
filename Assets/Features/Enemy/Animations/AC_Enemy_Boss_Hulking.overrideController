@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AC_Enemy_Boss_Hulking
+  m_Controller: {fileID: 9100000, guid: feea8cf6e4ba72144a5c43bd9e10f21e, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: cf51bb539d6f0d2448e6af615cf9b018, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: fa36fbb65c11dce41a832a67774279d3, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 07ea602f8f4c5b24bb6ae596cc6b6343, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 0f2f423601715934db241178c191ab3b, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 3d36769f603948546b6368a627c1e4c1, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 7def12f7880348141994d3e4990c7327, type: 2}
