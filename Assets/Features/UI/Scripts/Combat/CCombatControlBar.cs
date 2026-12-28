@@ -1,8 +1,9 @@
 using System;
-using System.Collections;
+using System.Threading;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Cysharp.Threading.Tasks;
 
 #region 상세 설명
 /*
@@ -10,6 +11,10 @@ using TMPro;
 - 실제 게임 속도는 CCombatTimeScale이 바꾼다. 이 바는 버튼 표시와 저장(CCombatSettings.BattleSpeed)을 맡는다.
 - 씬 전환은 로딩 동안 Time.timeScale을 0으로 두었다가 1로 되돌리므로, Start에서 로딩이 끝나기(시간이 다시 흐르기)를 기다린 뒤 저장된 배속을 적용한다.
 - 바가 없어질 때(전투를 떠날 때) 보통 속도로 되돌린다.
+
+[AUTO]
+- 스킬 쪽은 스테이지가 시작될 때마다 자동 시전을 켠다. (CCompanionAutoCaster.BeginBattle)
+  그래서 사용자가 끈 것을 여기서 기억해 두고, 다시 켜졌다는 알림을 받으면 바로 끈다. 전투 씬을 떠나면 기억도 사라진다.
 */
 #endregion
 /// <summary>
@@ -32,18 +37,19 @@ public class CCombatControlBar : MonoBehaviour
     #region 인스펙터
     [Header("AUTO")]
     [SerializeField] private Button _autoButton;
-    [SerializeField] private GameObject _autoOnVisual;   // 켜졌을 때 보이는 채워진 배경
+    [SerializeField] private CUIRowStateView _autoView;  // 켜지면 강조 색 (글자, 밑줄, 키)
 
     [Header("배속")]
     [SerializeField] private Button _speedButton;
     [SerializeField] private TMP_Text _speedLabel;       // "x1" / "x2"
-    [SerializeField] private GameObject _speedOnVisual;  // x2일 때 보이는 채워진 배경 (AUTO와 같은 모양)
+    [SerializeField] private CUIRowStateView _speedView; // x2면 강조 색
     #endregion
 
     #region 내부 변수
     private CCompanionAutoCaster _autoCaster;   // Binder가 넘겨 줌 (씬 참조는 Binder 한 곳에서 연결)
     private bool _isFast;      // 지금 x2 배속인지
     private bool _shownAuto;    // 화면에 AUTO 켜짐으로 그리고 있는지
+    private bool _isAutoOffByUser;  // 사용자가 AUTO를 꺼 두었는지
     #endregion
 
     #region 프로퍼티
@@ -60,8 +66,8 @@ public class CCombatControlBar : MonoBehaviour
     private void Awake()
     {
         #region NullCheck
-        if (_autoButton == null || _autoOnVisual == null
-            || _speedButton == null || _speedLabel == null || _speedOnVisual == null)
+        if (_autoButton == null || _autoView == null
+            || _speedButton == null || _speedLabel == null || _speedView == null)
         {
             Debug.LogError("[CombatControlBar] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -79,7 +85,7 @@ public class CCombatControlBar : MonoBehaviour
         // 저장된 배속을 표시하고, 로딩이 끝나면 적용
         _isFast = CCombatSettings.BattleSpeed > CCombatTimeScale.NormalSpeed;
         DrawSpeed();
-        StartCoroutine(ApplySpeedAfterLoading());
+        ApplySpeedAfterLoadingAsync(this.GetCancellationTokenOnDestroy()).Forget();
     }
 
     private void OnEnable()
@@ -139,6 +145,8 @@ public class CCombatControlBar : MonoBehaviour
         }
 
         bool isOn = !_autoCaster.IsAutoCasting;
+        // 아래 SetAutoCast가 바로 알림을 보내므로 먼저 기억
+        _isAutoOffByUser = !isOn;
         _autoCaster.SetAutoCast(isOn);
         DrawAuto(isOn);
         Debug.Log("[CombatControlBar] AUTO " + (isOn ? "켜짐" : "꺼짐"));
@@ -181,11 +189,11 @@ public class CCombatControlBar : MonoBehaviour
     }
 
     // 씬 로딩 중에는 Time.timeScale이 0이다. 시간이 다시 흐르면 저장된 배속을 적용
-    private IEnumerator ApplySpeedAfterLoading()
+    private async UniTask ApplySpeedAfterLoadingAsync(CancellationToken token)
     {
         while (Time.timeScale <= 0.0f && !CCombatTimeScale.IsPaused)
         {
-            yield return null;
+            await UniTask.Yield(PlayerLoopTiming.Update, token);
         }
 
         CCombatTimeScale.SetSpeed(GetSpeed());
@@ -195,19 +203,26 @@ public class CCombatControlBar : MonoBehaviour
     // OnAutoCastChanged 이벤트를 받았을 때
     private void HandleAutoCastChanged(bool isOn)
     {
+        // 사용자가 꺼 두었는데 스테이지가 시작되며 켜진 경우. 끄면 꺼짐 알림이 다시 와서 화면도 맞춰진다
+        if (isOn && _isAutoOffByUser)
+        {
+            _autoCaster.SetAutoCast(false);
+            return;
+        }
+
         DrawAuto(isOn);
     }
 
     private void DrawAuto(bool isOn)
     {
         _shownAuto = isOn;
-        _autoOnVisual.SetActive(isOn);
+        _autoView.SetHighlighted(isOn);
     }
 
     private void DrawSpeed()
     {
         _speedLabel.text = _isFast ? FastSpeedText : NormalSpeedText;
-        _speedOnVisual.SetActive(_isFast);
+        _speedView.SetHighlighted(_isFast);
     }
 
     private void SubscribeInput()

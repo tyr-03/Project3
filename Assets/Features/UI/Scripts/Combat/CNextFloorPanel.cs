@@ -4,13 +4,14 @@ using UnityEngine;
 #region 상세 설명
 /*
 - 반복 모드는 전투 쪽 CCombatManager가 갖는다. OnRepeatModeChanged를 받아 패널을 보이거나 숨긴다.
+- 다음 층이 없으면(마지막 층) 반복 중이어도 숨긴다. 반복 모드가 켜진 뒤에 층이 바뀔 수 있어 스테이지 시작 때도 다시 확인한다.
 - 버튼은 길게 누르는 버튼 부품(UIHoldButton: CHoldButton + CHoldGauge)이다. 마우스·터치로 끝까지 누르면 OnHoldCompleted가 온다.
 - NextFloor 입력(길게 누르기)은 버튼이 선택되지 않아도 동작해야 하므로 입력 액션의 Hold(1.2초)가 처리한다. (CCombatInputHandler.OnNextFloor)
-  키를 누르는 정도는 게이지의 ExternalProgress로 넘겨 같은 테두리 게이지에 보여 준다.
+  키를 누르는 정도는 게이지의 ExternalProgress로 넘겨 같은 게이지에 보여 준다. (이름 칸이 왼쪽부터 주황으로 차오름)
 */
 #endregion
 /// <summary>
-/// 반복 모드일 때만 보이는 "반복 중" 표시와 "다음 층 도전" 패널
+/// 반복 모드이고 다음 층이 있을 때만 보이는 "다음 층 도전" 버튼
 /// 사용 방법
 ///  - CombatHUD 프리팹에 있고 버튼 부품을 연결한다. 전투 매니저는 CCombatUIBinder가 Bind(전투 매니저)로 넘겨 준다.
 ///  - 다음 층으로 가야 할 때 OnNextFloorRequested를 보낸다. CCombatUIBinder가 받아 CCombatManager.ChallengeNextFloor()를 부른다.
@@ -18,9 +19,9 @@ using UnityEngine;
 public class CNextFloorPanel : MonoBehaviour
 {
     #region 인스펙터
-    [SerializeField] private GameObject _panelRoot;     // "반복 중" + 버튼 묶음 (이 오브젝트의 자식)
+    [SerializeField] private GameObject _panelRoot;     // 버튼 묶음 (이 오브젝트의 자식)
     [SerializeField] private CHoldButton _holdButton;   // "다음 층 도전" 버튼 (확정 모드, 1.2초 — 입력 액션의 Hold 시간과 맞춘다)
-    [SerializeField] private CHoldGauge _holdGauge;     // 버튼 테두리 게이지
+    [SerializeField] private CHoldGauge _holdGauge;     // 이름 칸을 채우는 게이지
 
     [Header("도전 확정 표시 (없어도 됨)")]
     [SerializeField] private TMPro.TMP_Text _buttonLabel;
@@ -28,8 +29,8 @@ public class CNextFloorPanel : MonoBehaviour
     #endregion
 
     #region 상수
-    private const string NextFloorText = "다음 층 도전 ›";
-    private const string ConfirmedText = "도전 확정 ›";
+    private const string NextFloorText = "다음 층 도전";
+    private const string ConfirmedText = "도전 확정";
     #endregion
 
     #region 내부 변수
@@ -64,7 +65,9 @@ public class CNextFloorPanel : MonoBehaviour
         {
             _combatManager.OnRepeatModeChanged -= HandleRepeatChanged;
             _combatManager.OnRepeatModeChanged += HandleRepeatChanged;
-            HandleRepeatChanged(_combatManager.IsRepeating);
+            _combatManager.OnStageStarted -= HandleStageStarted;
+            _combatManager.OnStageStarted += HandleStageStarted;
+            RefreshPanel();
         }
 
         // 입력 처리기는 실행 순서가 앞서 있어 OnEnable에서 바로 구독할 수 있다
@@ -76,6 +79,7 @@ public class CNextFloorPanel : MonoBehaviour
         if (_combatManager != null)
         {
             _combatManager.OnRepeatModeChanged -= HandleRepeatChanged;
+            _combatManager.OnStageStarted -= HandleStageStarted;
         }
 
         UnsubscribeInput();
@@ -112,17 +116,35 @@ public class CNextFloorPanel : MonoBehaviour
         _combatManager = combatManager;
     }
 
-    /// <summary>
-    /// 반복 모드가 바뀌면 패널을 보이거나 숨긴다. (CCombatManager.OnRepeatModeChanged)
-    /// </summary>
+    // OnRepeatModeChanged 이벤트를 받았을 때
     private void HandleRepeatChanged(bool isRepeating)
     {
-        _panelRoot.SetActive(isRepeating);
+        RefreshPanel();
+    }
+
+    // OnStageStarted 이벤트를 받았을 때
+    private void HandleStageStarted(CStageDataSO stage)
+    {
+        RefreshPanel();
+    }
+
+    /// <summary>
+    /// 다음 층에 도전할 수 있을 때만 패널을 보여 준다.
+    /// </summary>
+    private void RefreshPanel()
+    {
+        _panelRoot.SetActive(CanChallenge());
         SetConfirmed(false);
     }
 
+    // 반복 중이고 다음 층이 있으면 true
+    private bool CanChallenge()
+    {
+        return _combatManager != null && _combatManager.IsRepeating && _combatManager.HasNextStage;
+    }
+
     // 길게 눌러 도전을 확정하면 "도전 확정"으로 바꾸고 테두리를 밝힌다
-    // 도전이 시작되면 반복이 꺼지면서 HandleRepeatChanged가 원래 문구로 되돌린다
+    // 도전이 시작되면 반복이 꺼지면서 RefreshPanel이 원래 문구로 되돌린다
     private void SetConfirmed(bool confirmed)
     {
         if (_buttonLabel != null)
@@ -141,8 +163,8 @@ public class CNextFloorPanel : MonoBehaviour
     /// </summary>
     private void HandleNextFloor()
     {
-        // 반복 중이 아니면 무시
-        if (_combatManager == null || !_combatManager.IsRepeating)
+        // 반복 중이 아니거나 다음 층이 없으면 무시
+        if (!CanChallenge())
         {
             return;
         }
@@ -151,7 +173,7 @@ public class CNextFloorPanel : MonoBehaviour
         SetConfirmed(true);
         OnNextFloorRequested?.Invoke();
 
-        // 아직 반복 중이면 도전이 시작되지 않은 것 (다음 층이 없음)
+        // 아직 반복 중이면 도전이 시작되지 않은 것
         if (_combatManager.IsRepeating)
         {
             SetConfirmed(false);
