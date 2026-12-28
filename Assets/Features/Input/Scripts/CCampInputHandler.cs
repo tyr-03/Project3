@@ -11,9 +11,9 @@ using UnityEngine.InputSystem;
   전투 → 캠프에서의 뜻
   Slot1~4   : 스킬 시전 → 편성 슬롯 고르기, 강화 탭 고르기, 레벨업 창의 최소·최대
   Auto      : AUTO 켜고 끄기 → 연구실 ⇄ 무기고, 동료 ⇄ 총기 소환 전환
-  Target    : 대상 설정 창 → 정렬 목록 펼치기, 대상 설정 팝업의 다음 값
-  Speed     : 배속 → 다음 탭(편성·강화 등), 소환 확률 정보
-  NextFloor : 다음 층 → 스킬 편성, 스탯 비교, 강화 미리보기, 엘리베이터 출발
+  Target    : 대상 설정 창 → 정렬 목록 펼치기
+  Speed     : 배속 → 다음 탭(편성·강화 등)
+  NextFloor : 다음 층 → 스킬 정보, 스탯 비교, 소환 확률 정보, 엘리베이터 출발
 - NextFloor는 전투용으로 "길게 누르기(Hold)"가 걸려 있다. 캠프에서는 누르기 시작한 순간(started)을 읽어 짧게 눌러도 바로 반응한다.
   (액션 설정은 그대로 두어 전투의 길게 누르기는 바뀌지 않는다)
 - 이 오브젝트가 켜져 있는 동안 액션을 켜고, 꺼지면 끈다. 캠프 씬에 두므로 씬을 나가면 함께 꺼진다.
@@ -21,10 +21,10 @@ using UnityEngine.InputSystem;
 
 구독하는 곳
 - OnAuto      : CCampManageScreen (강화·편성 공통 화면), CGachaScreen
-- OnSpeed     : CCampManageScreen, CGachaScreen, CGachaRatePopup (같은 입력으로 닫기)
-- OnSlot      : CFormationPart, CUpgradePart (지금 켜진 쪽만), CLevelUpPopup, CTargetPriorityPopup
-- OnTarget    : CUpgradeListPanel (정렬 목록), CTargetPriorityPopup
-- OnNextFloor : CFormationPart, CUpgradePart, CElevatorScreen
+- OnSpeed     : CCampManageScreen
+- OnSlot      : CFormationPart, CUpgradePart (지금 켜진 쪽만), CLevelUpPopup
+- OnTarget    : CUpgradeListPanel (정렬 목록)
+- OnNextFloor : CFormationPart, CUpgradePart, CAlphaGearPart, CElevatorScreen, CGachaScreen, CGachaRatePopup (같은 입력으로 닫기)
 */
 #endregion
 /// <summary>

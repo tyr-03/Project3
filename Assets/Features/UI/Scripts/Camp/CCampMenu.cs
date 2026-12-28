@@ -24,13 +24,6 @@ using UnityEngine.UI;
 /// </summary>
 public class CCampMenu : CUIWindow
 {
-    #region 상수
-    private const string QuitTitle = "게임 종료";
-    private const string QuitMessage = "게임을 종료하시겠습니까?";
-    private const string QuitConfirmText = "종료";
-    private const string QuitCancelText = "취소";
-    #endregion
-
     #region 인스펙터
     [Header("창")]
     [SerializeField] private GameObject _overlay;          // 창 뒤를 어둡게 덮는 배경 (설정 화면·확인 창의 부모)
@@ -43,13 +36,15 @@ public class CCampMenu : CUIWindow
 
     [Header("열린 동안 막을 캠프 화면 UI (없어도 된다)")]
     [SerializeField] private CUIBlocker _blockWhileOpen;
+    [Tooltip("설정을 보는 동안 감출 캠프 화면 UI. 없어도 된다")]
+    [SerializeField] private CanvasGroup _hubGroup;
     #endregion
 
     #region 이벤트 함수
     private void Awake()
     {
         #region NullCheck
-        // _blockWhileOpen은 없어도 되어 제외
+        // _blockWhileOpen, _hubGroup은 없어도 되어 제외
         if (_overlay == null || _settingsMenu == null || _confirmDialog == null
             || _settingsButton == null || _quitButton == null)
         {
@@ -65,7 +60,6 @@ public class CCampMenu : CUIWindow
         _quitButton.onClick.AddListener(OnClickQuit);
 
         _settingsMenu.OnBackRequested += HandleBackRequested;
-        _settingsMenu.OnCloseRequested += HandleCloseRequested;
         #endregion
     }
 
@@ -85,6 +79,7 @@ public class CCampMenu : CUIWindow
     {
         if (Open())
         {
+            SetHubVisible(false);
             _settingsMenu.Open();
         }
     }
@@ -94,7 +89,8 @@ public class CCampMenu : CUIWindow
     {
         if (Open())
         {
-            _confirmDialog.SetStyle(QuitTitle, EConfirmTone.Danger).Open(QuitMessage, QuitConfirmText, QuitCancelText, CGameQuit.Quit, Close);
+            _confirmDialog.SetStyle(CGameQuit.Title, EConfirmTone.Danger)
+                .Open(string.Empty, CGameQuit.ConfirmText, CGameQuit.CancelText, CGameQuit.Quit, Close);
         }
     }
 
@@ -117,12 +113,6 @@ public class CCampMenu : CUIWindow
 
     // OnBackRequested 이벤트를 받았을 때
     private void HandleBackRequested()
-    {
-        Close();
-    }
-
-    // OnCloseRequested 이벤트를 받았을 때
-    private void HandleCloseRequested()
     {
         Close();
     }
@@ -152,6 +142,7 @@ public class CCampMenu : CUIWindow
         _overlay.SetActive(false);
 
         SetBlocked(false);
+        SetHubVisible(true);
 
         // 패드로 계속 조작할 수 있게, 열기 전에 선택돼 있던 줄로 되돌림
         CloseWindow(true);
@@ -163,6 +154,15 @@ public class CCampMenu : CUIWindow
     public override bool HandleBack()
     {
         return CloseOnBack(Close);
+    }
+
+    // 설정 화면 뒤로 캠프 화면 UI가 겹쳐 보이지 않게 감춤
+    private void SetHubVisible(bool isVisible)
+    {
+        if (_hubGroup != null)
+        {
+            _hubGroup.alpha = isVisible ? 1.0f : 0.0f;
+        }
     }
 
     /// <summary>

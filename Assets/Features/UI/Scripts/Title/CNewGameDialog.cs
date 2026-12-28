@@ -1,14 +1,14 @@
 using System;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
 #region 상세 설명
 /*
 진행 기록이 있을 때 새 게임을 시작하면 기록이 지워지고 되돌릴 수 없다.
-실수로 누르지 않도록, 정해진 확인 문구를 입력해야 [확인] 버튼이 켜진다.
+실수로 누르지 않도록, 정해진 확인 문구를 입력해야 [새 게임 시작] 버튼이 켜진다.
 
+- 입력칸이 비어 있으면 입력할 문구가 흐리게 보인다.
 - 문구는 입력칸에 직접 치거나, 글자 버튼(_letterButtons)과 지우기 버튼으로 입력한다.
   글자 버튼은 버튼 안 글자를 그대로 입력한다.
 - 대소문자와 앞뒤 공백은 구분하지 않는다.
@@ -18,7 +18,7 @@ using TMPro;
 */
 #endregion
 /// <summary>
-/// 새 게임 확인 창. 확인 문구를 입력해야 [확인]이 켜지고, 고른 결과만 이벤트로 알린다.
+/// 새 게임 확인 창. 확인 문구를 입력해야 [새 게임 시작]이 켜지고, 고른 결과만 이벤트로 알린다.
 /// 사용 방법
 ///  - Open()으로 연다. 열 때마다 입력이 비워지고 [취소]가 먼저 선택된다.
 ///  - OnConfirmed / OnCancelled를 구독해 결과를 받는다. 뒤로가기는 취소로 처리한다.
@@ -27,26 +27,20 @@ public class CNewGameDialog : CUIWindow
 {
     #region 상수
     private const string Phrase = "RESET";
-    private const string GuideFormat = "계속하려면 <color=#{0}>{1}</color>을 입력하세요.";
     #endregion
 
     #region 인스펙터
-    [SerializeField] private TMP_Text _guideLabel;
     [SerializeField] private TMP_InputField _inputField;
+    [Tooltip("입력칸이 비었을 때 흐리게 보이는 문구")]
+    [SerializeField] private TMP_Text _phraseLabel;
     [SerializeField] private Button _confirmButton;
     [SerializeField] private Button _cancelButton;
     [SerializeField] private Button[] _letterButtons;
     [SerializeField] private Button _eraseButton;
-    [SerializeField] private Color32 _phraseColor = new Color32(130, 223, 255, 255);
-    [Tooltip("고른 버튼에 붙는 모서리 테두리 (없어도 됨)")]
-    [SerializeField] private RectTransform _focusFrame;
-    [SerializeField] private float _focusPadding = 12.0f;
 
-    [Header("확인 버튼 꺼짐/켜짐 모양 (없어도 됨)")]
-    [SerializeField] private TMP_Text _confirmLabel;
-    [SerializeField] private GameObject _confirmStripe;     // 켜졌을 때만 보이는 빗금
-    [SerializeField] private Color _confirmOnText = new Color(0.051f, 0.114f, 0.169f, 1f);    // #0D1D2B
-    [SerializeField] private Color _confirmOffText = new Color(0.498f, 0.576f, 0.639f, 1f);   // #7F93A3
+    [Header("새 게임 시작 버튼이 꺼져 있을 때")]
+    [SerializeField] private CanvasGroup _confirmGroup;
+    [SerializeField] private float _confirmOffAlpha = 0.4f;
     #endregion
 
     #region 이벤트
@@ -58,7 +52,7 @@ public class CNewGameDialog : CUIWindow
     private void Awake()
     {
         #region NullCheck
-        if (_guideLabel == null || _inputField == null || _confirmButton == null || _cancelButton == null
+        if (_inputField == null || _phraseLabel == null || _confirmButton == null || _cancelButton == null || _confirmGroup == null
             || _eraseButton == null || _letterButtons == null || Array.IndexOf(_letterButtons, null) >= 0)
         {
             Debug.LogError("[NewGameDialog] 연결되지 않은 참조가 있습니다.", this);
@@ -67,7 +61,7 @@ public class CNewGameDialog : CUIWindow
         }
         #endregion
 
-        _guideLabel.text = string.Format(GuideFormat, ColorUtility.ToHtmlStringRGB(_phraseColor), Phrase);
+        _phraseLabel.text = Phrase;
 
         #region BindEvents
         _inputField.onValueChanged.AddListener(OnInputChanged);
@@ -95,37 +89,7 @@ public class CNewGameDialog : CUIWindow
     {
         CloseWindow(false);
     }
-
-    private void LateUpdate()
-    {
-        UpdateFocusFrame();
-    }
     #endregion
-
-    // 고른 것이 이 창의 버튼이면 모서리 테두리를 그 버튼으로 옮긴다. (입력칸·다른 곳이면 숨김)
-    private void UpdateFocusFrame()
-    {
-        if (_focusFrame == null)
-        {
-            return;
-        }
-
-        GameObject current = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-        bool isMine = current != null && current.GetComponent<Button>() != null && current.transform.IsChildOf(transform);
-
-        if (!isMine)
-        {
-            CFocusFrame.SetVisible(_focusFrame, false);
-            return;
-        }
-
-        if (_focusFrame.parent != current.transform)
-        {
-            CFocusFrame.Attach(_focusFrame, current.transform, _focusPadding);
-        }
-
-        CFocusFrame.SetVisible(_focusFrame, true);
-    }
 
     /// <summary>
     /// 이전 입력을 비우고 취소 버튼부터 선택한다.
@@ -167,20 +131,11 @@ public class CNewGameDialog : CUIWindow
         SetConfirmReady(IsPhraseMatched(text));
     }
 
-    // 문구가 맞으면 확인 버튼을 켜고 글자색·빗금도 켜진 모양으로
+    // 문구가 맞을 때만 버튼을 켜고, 꺼져 있으면 흐리게 한다
     private void SetConfirmReady(bool ready)
     {
         _confirmButton.interactable = ready;
-
-        if (_confirmLabel != null)
-        {
-            _confirmLabel.color = ready ? _confirmOnText : _confirmOffText;
-        }
-
-        if (_confirmStripe != null)
-        {
-            _confirmStripe.SetActive(ready);
-        }
+        _confirmGroup.alpha = ready ? 1.0f : _confirmOffAlpha;
     }
 
     #region 버튼

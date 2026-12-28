@@ -29,6 +29,8 @@ public abstract class CCampScreen : CUIWindow
     [SerializeField] private GameObject _screenRoot;   // 실제로 보이는 화면 (처음엔 꺼 둠)
     [Header("열린 동안 막을 캠프 화면 UI (없어도 된다)")]
     [SerializeField] private CUIBlocker _blockWhileOpen;
+    [Tooltip("열린 동안 감출 캠프 화면 UI. 없어도 된다")]
+    [SerializeField] private CanvasGroup _hideWhileOpen;
     #endregion
 
     #region 내부 변수
@@ -82,6 +84,7 @@ public abstract class CCampScreen : CUIWindow
         // 먼저 열림으로 등록 (OnOpened 안에서 IsOpen을 보는 화면이 있음). 첫 선택은 화면을 켠 뒤에 한다.
         OpenWindow(null);
         SetBlocked(true);
+        SetCampVisible(false);
 
         // 내용을 먼저 채우고 켜야 CSelectOnEnable이 채워진 버튼을 고름
         OnOpened();
@@ -106,6 +109,7 @@ public abstract class CCampScreen : CUIWindow
         OnClosed();
         _screenRoot.SetActive(false);
         SetBlocked(false);
+        SetCampVisible(true);
 
         // 패드로 계속 조작할 수 있게, 열기 전에 선택돼 있던 UI로 되돌림 (돌아갈 구역은 받는 쪽이 다시 고름)
         CloseWindow(true);
@@ -156,6 +160,15 @@ public abstract class CCampScreen : CUIWindow
     /// </summary>
     protected virtual void OnClosed()
     {
+    }
+
+    // 화면 뒤로 캠프 화면 UI가 겹쳐 보이지 않게 감춘다
+    private void SetCampVisible(bool isVisible)
+    {
+        if (_hideWhileOpen != null)
+        {
+            _hideWhileOpen.alpha = isVisible ? 1.0f : 0.0f;
+        }
     }
 
     private void SetBlocked(bool isBlocked)

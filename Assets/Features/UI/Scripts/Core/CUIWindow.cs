@@ -16,7 +16,7 @@ using UnityEngine.EventSystems;
 - 선택 되돌리기를 하지 않는 경우
   · 꺼지는 중(OnDisable)일 때: 꺼지는 화면의 UI를 고를 수 없으므로 false로 부른다.
   · 닫은 뒤 다른 곳을 고르는 창(정렬 목록은 펼치기 버튼으로)은 false로 부르고 직접 고른다.
-- 기억해 둔 UI가 그사이 꺼졌으면 선택을 비운다. (꺼진 UI가 선택된 채 남으면 패드 입력이 사라짐)
+- 기억해 둔 UI가 그사이 꺼졌거나 누를 수 없게 됐으면 선택을 비운다. (그런 UI가 선택된 채 남으면 패드 입력이 사라짐)
 - 뒤로가기(HandleBack)는 창마다 다르다(한 단계씩 돌아가기, 멈춘 상태면 넘기기 등). 그래서 상속한 창이 꼭 만든다(abstract).
 */
 #endregion
@@ -85,8 +85,7 @@ public abstract class CUIWindow : MonoBehaviour, IBackHandler
 
         if (restoreSelection && EventSystem.current != null)
         {
-            bool canRestore = _previousSelected != null && _previousSelected.activeInHierarchy;
-            EventSystem.current.SetSelectedGameObject(canRestore ? _previousSelected : null);
+            EventSystem.current.SetSelectedGameObject(CUISelection.CanSelect(_previousSelected) ? _previousSelected : null);
         }
 
         _previousSelected = null;
@@ -114,9 +113,9 @@ public abstract class CUIWindow : MonoBehaviour, IBackHandler
     /// </summary>
     protected static void SelectNow(GameObject target)
     {
-        if (target != null && target.activeInHierarchy && EventSystem.current != null)
+        if (target != null && target.activeInHierarchy)
         {
-            EventSystem.current.SetSelectedGameObject(target);
+            CUISelection.Select(target);
         }
     }
 }

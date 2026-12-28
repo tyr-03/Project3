@@ -38,7 +38,9 @@ public class CCreditsPanel : CUIWindow
     [SerializeField] private CUserScrollNotifier _userScroll;   // 휠·끌기 알림 (ScrollRect와 같은 오브젝트)
     [SerializeField] private RectTransform _content;
     [SerializeField] private TMP_Text _sectionTemplate;     // 부문 제목 (꺼 둔 원본)
-    [SerializeField] private GameObject _rowTemplate;       // 역할·이름 줄 (꺼 둔 원본, 자식 Role·Name)
+    [SerializeField] private GameObject _rowTemplate;       // 역할·이름 줄 (꺼 둔 원본)
+    [SerializeField] private TMP_Text _rowRoleLabel;        // 원본 줄의 역할 글자
+    [SerializeField] private TMP_Text _rowNameLabel;        // 원본 줄의 이름 글자
 
     [Header("자동 롤링")]
     [SerializeField] private CInputPromptLabel _guide;
@@ -63,7 +65,8 @@ public class CCreditsPanel : CUIWindow
     {
         #region NullCheck
         if (_returnButton == null || _data == null || _scroll == null || _content == null
-            || _sectionTemplate == null || _rowTemplate == null || _guide == null || _userScroll == null)
+            || _sectionTemplate == null || _rowTemplate == null || _rowRoleLabel == null || _rowNameLabel == null
+            || _guide == null || _userScroll == null)
         {
             Debug.LogError("[CreditsPanel] 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -240,10 +243,10 @@ public class CCreditsPanel : CUIWindow
 
             for (int j = 0; j < section.rows.Count; j++)
             {
-                GameObject row = Instantiate(_rowTemplate, _content);
-                row.transform.Find("Role").GetComponent<TMP_Text>().text = section.rows[j].role;
-                row.transform.Find("Name").GetComponent<TMP_Text>().text = section.rows[j].name;
-                row.SetActive(true);
+                // 원본의 글자를 바꾼 뒤 복제하면 복제본이 같은 글자를 갖는다
+                _rowRoleLabel.text = section.rows[j].role;
+                _rowNameLabel.text = section.rows[j].name;
+                Instantiate(_rowTemplate, _content).SetActive(true);
             }
         }
 

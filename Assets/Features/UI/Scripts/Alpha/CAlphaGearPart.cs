@@ -1,24 +1,28 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 #region 상세 설명
 /*
 [무기고 알파 탭: 알파가 들 총기 고르기]
-- 왼쪽 위 그림 칸은 알파가 지금 든 총기, 그 아래는 "지금 총기 / 오른쪽 목록에서 고른 총기" 스탯 비교
-- 오른쪽 보유 총기 카드를 누르면 바로 장착한다. (편성처럼 누를 때마다 팀원 함수가 저장)
-- 동료가 든 총기를 누르면 확인 창으로 묻는다. 옮기면 그 동료는 총 없이(기본 총기로) 싸운다.
-- 알파는 언제나 총을 든다. 그래서 빼기 버튼이 없다.
-- 그림 칸을 줄이고 아래에 "총기 비교" 표(▲▼), "현재 장착 → 교체 후보" 카드, 자동 장착 / 닫기 버튼을 둔다.
-- 장착 규칙(동료 총기 가져오기 등)은 팀원 CEquipmentManager.Equip이 정한다. UI는 부른 뒤 다시 그린다.
+- 왼쪽은 알파가 지금 든 총기다. 그래프의 면이 지금 총기, 흰 선이 커서가 마지막에 있던 총기의 능력치다.
+- 목록에는 알파의 총기를 넣지 않는다. 동료가 든 총기는 어둡게 보인다.
+- 알파는 언제나 총을 든다. 그래서 빼기가 없다.
 
-[카드 표시]
-알파가 든 총기 = "알파" + 테두리, 편성된 동료가 든 총기 = "편성 n", 편성하지 않은 동료가 든 총기 = "동료 장착"
+[총기 바꾸기]
+- 카드를 누르면 큰 총 위에 교체하기가 나온다. 한 번 더 누르면 바뀐다.
+- 카드를 큰 총 위로 끌어다 놓으면 바로 바뀐다.
+- 동료가 든 총기는 교체하기 대신 확인 창으로 한 번만 묻는다.
+- 뒤로가기는 교체하기를 먼저 닫는다.
+- 바꾼 뒤에도 카드 순서를 유지하고, 내려놓은 총기는 새로 든 총기의 자리에 놓는다.
+- 장착 규칙은 팀원 CEquipmentManager.Equip이 정한다. UI는 부른 뒤 다시 그린다.
+
+[능력치 비교 창] 교체하기가 나와 있으면 그 총기와, 아니면 커서가 마지막에 있던 총기와 비교한다.
+[자동 장착] 레벨이 높은 순, 같으면 등급이 높은 순이다. 동료가 든 총기는 가져오지 않는다. 이미 가장 좋은 총기면 누를 수 없다.
 */
 #endregion
 /// <summary>
-/// 무기고 공통 화면의 알파 탭. 알파가 들 총기를 보유 목록에서 골라 장착한다.
+/// 무기고 공통 화면의 알파 탭. 알파가 들 총기를 보유 목록에서 골라 바꾼다.
 /// 사용 방법
 ///  - UICampManage 프리팹 안 AlphaGearPart 오브젝트에 있다. 무기고 구역의 parts 첫 칸에 연결한다.
 ///  - 무기고 구역의 목록 제공자(총기)를 Screen에서 빌려 쓴다.
@@ -27,68 +31,43 @@ public class CAlphaGearPart : CCampManagePart
 {
     #region 상수
     private const string PartTitle = "알파";
-    private const string TitleText = "알파 장비";
-    private const string EquippedCaptionText = "<style=Accent>✓</style> 현재 장착";
-    private const string CompareTitleText = "총기 비교";
-    private const string CurrentHeaderText = "현재 장착";
-    private const string CandidateHeaderText = "교체 후보";
-    private const string CloseText = "닫기";
-    private const string AutoText = "자동 장착";
-    private const string AutoSameText = "가장 좋은 총기를 장착합니다.";
-    private const string AlphaBadge = "✓ 알파 장착";
-    private const string AlreadyEquippedText = "이미 알파가 들고 있는 총기입니다.";
-    private const string EquippedFormat = "{0}을(를) 장착했습니다.";
-    private const string TakeTitle = "총기 장착 변경";
-    private const string TakeQuestionFormat = "{0}의 <hl>{1}</hl>을(를) 알파에게 옮길까요?";
-    private const string TakeDetailFormat = "{0} 장착 총기";
-    private const string BasicGunText = "기본 총기";
-    private const string TakeConfirmText = "옮기기";
+    private const string LevelTitle = "Lv.";
+    private const string AutoTitle = "총기 자동 장착";
+    private const string AutoQuestion = "알파에게 레벨이 높은 총기를 장착할까요?";
+    private const string ApplyText = "적용";
     private const string CancelText = "취소";
+    private const int ColumnCount = 4;      // 목록 한 줄의 카드 수
     #endregion
 
     #region 인스펙터
-    [SerializeField] private TMP_Text _captionLabel;
-    [SerializeField] private TMP_Text _compareTitle;
-    [Tooltip("비교 줄 5개 (공격력, 연사 배율, 관통력, 치명타 확률, 치명타 배율 순)")]
-    [SerializeField] private CStatRowView[] _compareRows;
-    [SerializeField] private TMP_Text _messageLabel;
-    [SerializeField] private Button _confirmButton;
-
-    [Header("총기 비교·교체 카드 (없어도 됨)")]
-    [Tooltip("비교 표 머리의 \"현재 장착\" / \"교체 후보\"")]
-    [SerializeField] private TMP_Text _currentHeader;
-    [SerializeField] private TMP_Text _candidateHeader;
-    [Tooltip("이름 줄 아래 등급색 줄")]
-    [SerializeField] private Image _nameLine;
-    [Tooltip("아래 \"현재 장착 → 교체 후보\" 작은 카드")]
-    [SerializeField] private CAlphaSwapCard _currentCard;
-    [SerializeField] private CAlphaSwapCard _candidateCard;
-    [SerializeField] private GameObject _swapArrow;
+    [SerializeField] private CValueChangeView _levelView;
+    [SerializeField] private Button _compareButton;
     [SerializeField] private Button _autoButton;
-    [Tooltip("비교 표가 있을 때 그림 칸 높이")]
-    [SerializeField] private float _compactPortraitHeight = 342f;
 
-    [Header("비교 오른쪽 값 색 (다름 / 같음)")]
-    [SerializeField] private Color _changedColor = new Color(0.31f, 0.70f, 0.91f, 1.0f);
-    [SerializeField] private Color _normalColor = new Color(0.91f, 0.93f, 0.95f, 1.0f);
+    [Header("큰 총 위")]
+    [SerializeField] private Button _swapButton;
+    [SerializeField] private CUICellView _swapCell;
+    [Tooltip("3D 모델이 보이는 그림에 붙은 놓는 자리")]
+    [SerializeField] private CCardDropArea _dropArea;
     #endregion
 
     #region 내부 변수
     private CEquipmentManager _subscribedEquipment;     // 장착 알림을 받고 있는 매니저 (끌 때 같은 대상에서 끄기 위해)
-    private string _pendingGunId;                       // 확인 창에서 옮기기를 기다리는 총기
-    private readonly List<CStatRow> _rows = new List<CStatRow>();
+    private string _heldId;         // 교체하기를 기다리는 총기
+    private string _focusedId;      // 커서가 마지막에 있던 총기
     #endregion
 
     #region 프로퍼티
     public override string PartName => PartTitle;
-    private CListSource Source => Screen.Source;
+    private CUpgradeSource Source => Screen.Source;
+    private bool IsHolding => !string.IsNullOrEmpty(_heldId);
     #endregion
 
     protected override void OnSetup()
     {
         #region NullCheck
-        if (_captionLabel == null || _compareTitle == null || _compareRows == null || _compareRows.Length < 5
-            || _messageLabel == null || _confirmButton == null)
+        if (_levelView == null || _compareButton == null || _autoButton == null || _swapButton == null
+            || _swapCell == null || _dropArea == null)
         {
             Debug.LogError("[AlphaGearPart] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -97,279 +76,285 @@ public class CAlphaGearPart : CCampManagePart
         #endregion
 
         #region BindEvents
-        _confirmButton.onClick.AddListener(OnClickConfirm);
-        if (_autoButton != null)
-        {
-            _autoButton.onClick.AddListener(OnClickAuto);
-        }
+        _compareButton.onClick.AddListener(OnClickCompare);
+        _autoButton.onClick.AddListener(OnClickAuto);
+        _swapButton.onClick.AddListener(OnClickSwap);
         #endregion
-
-        _captionLabel.text = EquippedCaptionText;
-        SetButtonText(_confirmButton, CloseText);
-        SetButtonText(_autoButton, AutoText);
-        bool isTable = _currentHeader != null && _candidateHeader != null;
-        if (isTable)
-        {
-            _currentHeader.text = CurrentHeaderText;
-            _candidateHeader.text = CandidateHeaderText;
-        }
-
-        if (Style != null)
-        {
-            _changedColor = Style.Accent;
-        }
-    }
-
-    private static void SetButtonText(Button button, string text)
-    {
-        TMP_Text label = button != null ? button.GetComponentInChildren<TMP_Text>(true) : null;
-        if (label != null)
-        {
-            label.text = text;
-        }
     }
 
     protected override void OnEnter()
     {
-        Style?.SetCompactPortrait(_compactPortraitHeight);
-        _messageLabel.text = string.Empty;
+        _heldId = null;
+        _focusedId = null;
+        Screen.ListPanel.ShowStar = true;
+        Screen.ListPanel.AllowDrag = true;
+        Screen.ListPanel.SetColumns(ColumnCount);
         Subscribe();
     }
 
     protected override void OnExit()
     {
-        Style?.SetCompactPortrait(0f);
-        _pendingGunId = null;
+        _heldId = null;
+        ShowSwap(false, false);
         Unsubscribe();
     }
 
-    public override string GetTitle(bool isGunMode)
-    {
-        return TitleText;
-    }
-
-    // 고른 카드부터 조작 (목록이 비었으면 확인 버튼)
+    // 고른 카드부터 조작 (목록이 비었으면 고를 것이 없어 선택하지 않음)
     public override GameObject GetFirstSelected()
     {
-        GameObject card = Screen.ListPanel.FindCard(Screen.SelectedId);
-        return card != null ? card : _confirmButton.gameObject;
-    }
-
-    public override void OnZoneChanged()
-    {
-        _messageLabel.text = string.Empty;
+        return Screen.ListPanel.FindCard(_focusedId);
     }
 
     /// <summary>
-    /// 목록(표시 덮어쓰기), 왼쪽 위 장착 총기, 비교를 다시 그린다.
+    /// 뒤로가기: 교체하기가 나와 있으면 그것부터 닫는다.
+    /// </summary>
+    public override bool HandleBack()
+    {
+        if (!IsHolding)
+        {
+            return false;
+        }
+
+        GameObject card = Screen.ListPanel.FindCard(_heldId);
+        ReleaseHeld();
+        Select(card);
+        return true;
+    }
+
+    /// <summary>
+    /// 목록, 지금 든 총기와 그래프를 다시 그린다.
     /// </summary>
     public override void Refresh()
     {
         List<CUpgradeEntry> list = Screen.ListPanel.GetList();
-        string equippedId = GetEquippedId();
+        list.RemoveAll(entry => entry.isAlphaGun);
 
         for (int i = 0; i < list.Count; i++)
         {
-            list[i].badge = GetBadge(list[i].id, equippedId);
-            list[i].isMarked = list[i].id == equippedId;
+            list[i].isDimmed = !string.IsNullOrEmpty(GetOwner(list[i].id));
         }
 
-        // 고른 카드가 목록에 없으면 알파가 든 총기부터
-        if (CCampManageScreen.FindIndex(list, Screen.SelectedId) < 0)
+        // 커서가 있던 총기가 목록에 없으면(처음, 바꾼 직후) 첫 카드와 비교
+        if (CCampManageScreen.FindIndex(list, _focusedId) < 0)
         {
-            Screen.SelectedId = CCampManageScreen.FindIndex(list, equippedId) >= 0 ? equippedId : (list.Count > 0 ? list[0].id : null);
+            _focusedId = list.Count > 0 ? list[0].id : null;
         }
 
-        Screen.ListPanel.Draw(list, Screen.SelectedId, ShowCompare, OnCardClicked);
-        CUpgradeEntry equipped = string.IsNullOrEmpty(equippedId) ? null : Source.Get(equippedId);
-        Screen.DrawEntry(equipped);
-        Style?.DrawIdentity(equipped);
+        string bestId = FindBestGun();
+        _compareButton.interactable = list.Count > 0;
+        _autoButton.interactable = !string.IsNullOrEmpty(bestId) && bestId != GetEquippedId();
 
-        if (_nameLine != null)
-        {
-            _nameLine.gameObject.SetActive(equipped != null && Style != null);
-            if (equipped != null && Style != null)
-            {
-                _nameLine.color = Style.GetGradeColor(equipped.grade);
-            }
-        }
-
-        DrawCompare();
+        Screen.ListPanel.LeftTarget = GetListLeft();
+        Screen.ListPanel.Draw(list, _heldId, HandleCardClicked, HandleCardFocused);
+        ShowSwap(IsHolding, false);
+        DrawDetail();
+        LinkButtons();
     }
 
-    // 아래 "현재 장착 → 교체 후보" 카드. 고른 총기가 지금 총기면 후보 카드와 화살표를 끈다
-    private void DrawSwap()
+    private void DrawDetail()
     {
-        if (_currentCard == null || _candidateCard == null)
+        CUpgradeEntry equipped = Source.Get(GetEquippedId());
+        Screen.Detail.Draw(equipped, equipped != null ? equipped.star : 0);
+
+        if (equipped == null)
         {
             return;
         }
 
-        string equippedId = GetEquippedId();
-        CUpgradeEntry current = string.IsNullOrEmpty(equippedId) ? null : Source.Get(equippedId);
-        bool isOther = !string.IsNullOrEmpty(Screen.SelectedId) && Screen.SelectedId != equippedId;
-        CUpgradeEntry candidate = isOther ? Source.Get(Screen.SelectedId) : null;
-
-        _currentCard.Draw(current, Style);
-        _candidateCard.Draw(candidate, Style);
-
-        if (_swapArrow != null)
-        {
-            _swapArrow.SetActive(current != null && candidate != null);
-        }
+        _levelView.Draw(LevelTitle, equipped.level, equipped.level);
+        CStatValues now = Source.GetStats(equipped.id, equipped.level, equipped.star);
+        CUpgradeEntry target = Source.Get(GetCompareId());
+        CStatValues after = target != null ? Source.GetStats(target.id, target.level, target.star) : null;
+        Screen.Detail.Graph.Draw(now, after, null, Source.GetMaxStats());
+        Screen.Detail.Graph.LightAll();
     }
 
-    #region 비교
-    // 카드를 옮겨 다니면(고르기) 비교만 바뀜
-    private void ShowCompare(string gunId)
+    // 비교할 총기. 교체하기를 기다리는 총기가 먼저다
+    private string GetCompareId()
     {
-        Screen.SelectedId = gunId;
-        Screen.ListPanel.SetSelected(gunId);
-        DrawCompare();
+        return IsHolding ? _heldId : _focusedId;
     }
 
-    // 왼쪽 = 알파가 든 총기, 오른쪽 = 고른 총기. 값은 팀원 GunListItem.Stat(레벨·성급 반영)
-    private void DrawCompare()
+    #region 카드
+    // 카드에 커서가 왔을 때: 그래프의 흰 선만 바뀜
+    private void HandleCardFocused(string gunId)
     {
-        CEquipmentManager equipment = CEquipmentManager.Instance;
-        GunListItem current = new GunListItem();
-        GunListItem candidate = new GunListItem();
-
-        if (equipment != null)
-        {
-            if (equipment.HasEquippedGun)
-            {
-                current = equipment.GetGun(equipment.EquippedGunId);
-            }
-
-            if (!string.IsNullOrEmpty(Screen.SelectedId))
-            {
-                candidate = equipment.GetGun(Screen.SelectedId);
-            }
-        }
-
-        bool hasCandidate = candidate.Data != null;
-
-        bool isTable = _currentHeader != null;
-        _compareTitle.text = isTable || hasCandidate ? CompareTitleText : string.Empty;
-
-        FillGunCompareRows(_rows, current, candidate);
-
-        for (int i = 0; i < _compareRows.Length; i++)
-        {
-            bool hasRow = i < _rows.Count;
-            _compareRows[i].gameObject.SetActive(hasRow);
-
-            if (hasRow)
-            {
-                // 좋아짐 ▲초록 / 나빠짐 ▼빨강
-                _compareRows[i].Setup(_rows[i], _changedColor, _normalColor, isTable);
-            }
-        }
-
-        DrawSwap();
+        _focusedId = gunId;
+        DrawDetail();
     }
-    #endregion
 
-    #region 장착
-    // 카드를 누르면 바로 장착. 동료가 든 총기면 먼저 묻는다
-    private void OnCardClicked(string gunId)
+    // 카드를 눌렀을 때: 동료가 든 총기면 묻고, 아니면 교체하기를 띄운다
+    private void HandleCardClicked(string gunId)
     {
-        CEquipmentManager equipment = CEquipmentManager.Instance;
-        Screen.SelectedId = gunId;
-
-        if (equipment == null)
+        if (!string.IsNullOrEmpty(GetOwner(gunId)))
         {
-            _messageLabel.text = CFormationReader.NotReadyText;
+            ReleaseHeld();
+            AskTake(gunId);
             return;
         }
 
-        if (equipment.EquippedGunId == gunId)
-        {
-            _messageLabel.text = AlreadyEquippedText;
-            DrawCompare();
-            return;
-        }
+        _heldId = gunId;
+        Refresh();
+        Select(_swapButton.gameObject);
+    }
 
-        string owner = equipment.GetCompanionUsingGun(gunId);
+    private void HandleCardEntered(string gunId)
+    {
+        ReleaseHeld();
+        ShowSwap(true, true);
+    }
 
-        if (!string.IsNullOrEmpty(owner))
+    private void HandleCardLeft()
+    {
+        ShowSwap(false, false);
+    }
+
+    private void HandleCardDropped(string gunId)
+    {
+        ShowSwap(false, false);
+
+        if (!string.IsNullOrEmpty(GetOwner(gunId)))
         {
-            _pendingGunId = gunId;
-            string ownerName = CFormationReader.GetCompanionName(owner);
-            string gunName = CFormationReader.GetGunName(gunId);
-            string question = string.Format(TakeQuestionFormat, ownerName, gunName);
-            // 옮기면 원래 주인은 기본 총기로 싸운다 (상세 줄: 주인 장착 총기 현재 → 이후)
-            Screen.ConfirmDialog
-                .SetStyle(TakeTitle, EConfirmTone.Info)
-                .SetDetail(string.Format(TakeDetailFormat, ownerName), gunName, BasicGunText)
-                .Open(question, TakeConfirmText, CancelText, EquipPending, null);
+            AskTake(gunId);
             return;
         }
 
         Equip(gunId);
     }
+    #endregion
 
-    private void EquipPending()
+    #region 교체
+    private void ReleaseHeld()
     {
-        string gunId = _pendingGunId;
-        _pendingGunId = null;
-
-        if (!string.IsNullOrEmpty(gunId) && Screen.IsOpen)
+        if (!IsHolding)
         {
-            Equip(gunId);
+            return;
         }
+
+        _heldId = null;
+        Screen.ListPanel.SetSelected(null);
+        ShowSwap(false, false);
+        DrawDetail();
+    }
+
+    // 큰 총 위의 교체하기. 끌어온 카드가 위에 있으면 커서가 있는 것처럼 밝게 보인다
+    private void ShowSwap(bool isVisible, bool isDragOver)
+    {
+        _swapButton.gameObject.SetActive(isVisible);
+        _swapCell.SetSelected(isDragOver);
+        Screen.Detail.SetPictureDimmed(isVisible);
+    }
+
+    // 다른 동료가 든 총기를 가져올지 묻는다. 그 동료는 기본 총기로 싸운다
+    private void AskTake(string gunId)
+    {
+        CGunTakeDialog.Ask(Screen.ConfirmDialog, GetOwner(gunId), () => Equip(gunId));
     }
 
     private void Equip(string gunId)
     {
-        EquipmentEquipResult result = CEquipmentManager.Instance.Equip(gunId);
-        string reason = CFormationReader.EquipmentResultText(result);
+        CEquipmentManager equipment = CEquipmentManager.Instance;
+        string previousId = GetEquippedId();
 
-        _messageLabel.text = string.IsNullOrEmpty(reason) ? string.Format(EquippedFormat, CFormationReader.GetGunName(gunId)) : reason;
+        if (equipment == null || !Screen.IsOpen)
+        {
+            return;
+        }
+
+        // 내려놓은 총기가 새로 든 총기의 자리에 놓이도록 바꾸기 전에 순서를 붙잡는다
+        Screen.ListPanel.KeepOrder(gunId, previousId);
+        _heldId = null;
+        _focusedId = previousId;
+        equipment.Equip(gunId);
         Screen.Refresh();
+        Select(GetFirstSelected());
     }
     #endregion
 
-    #region 카드 표시
+    #region 버튼
+    private void OnClickSwap()
+    {
+        if (IsHolding)
+        {
+            Equip(_heldId);
+        }
+    }
+
+    private void OnClickCompare()
+    {
+        Screen.ComparePopup.Open(Source, GetEquippedId(), GetCompareId());
+    }
+
+    private void OnClickAuto()
+    {
+        ReleaseHeld();
+        Screen.ConfirmDialog.SetStyle(AutoTitle, EConfirmTone.Info)
+            .Open(AutoQuestion, ApplyText, CancelText, EquipBest, null);
+    }
+
+    private void EquipBest()
+    {
+        string bestId = FindBestGun();
+
+        if (!string.IsNullOrEmpty(bestId))
+        {
+            Equip(bestId);
+        }
+    }
+    #endregion
+
+    #region 방향 이동
+    // 맨 왼쪽 카드에서 왼쪽: 자동 장착, 막혀 있으면 능력치 비교
+    private Selectable GetListLeft()
+    {
+        return _autoButton.interactable ? _autoButton : _compareButton;
+    }
+
+    // 버튼의 오른쪽은 보던 카드
+    private void LinkButtons()
+    {
+        GameObject card = Screen.ListPanel.FindCard(_focusedId);
+        Selectable right = card != null ? card.GetComponent<Selectable>() : null;
+        Selectable auto = _autoButton.interactable ? _autoButton : null;
+        Selectable swap = IsHolding ? _swapButton : null;
+
+        _compareButton.navigation = CUINavigation.Make(swap, auto, null, right);
+        _autoButton.navigation = CUINavigation.Make(_compareButton, null, null, right);
+        _swapButton.navigation = CUINavigation.Make(null, _compareButton, null, right);
+    }
+
+    private static void Select(GameObject target)
+    {
+        CUISelection.Select(target);
+    }
+    #endregion
+
+    #region 팀원 데이터 읽기
     private static string GetEquippedId()
     {
         CEquipmentManager equipment = CEquipmentManager.Instance;
         return equipment != null && equipment.HasEquippedGun ? equipment.EquippedGunId : null;
     }
 
-    private static string GetBadge(string gunId, string equippedId)
-    {
-        if (gunId == equippedId)
-        {
-            return AlphaBadge;
-        }
-
-        CEquipmentManager equipment = CEquipmentManager.Instance;
-        string owner = equipment != null ? equipment.GetCompanionUsingGun(gunId) : null;
-        return CFormationReader.GetGunOwnerBadge(owner);
-    }
-    #endregion
-
-    #region 버튼
-    private void OnClickConfirm()
-    {
-        Screen.Close();
-    }
-
-    // 편성의 총기 자동 장착과 같은 기준: 레벨이 높은 순, 같으면 등급 순 (동료가 든 총기는 가져오지 않음)
-    private void OnClickAuto()
+    private static string GetOwner(string gunId)
     {
         CEquipmentManager equipment = CEquipmentManager.Instance;
+        return equipment != null ? equipment.GetCompanionUsingGun(gunId) : null;
+    }
+
+    // 자동 장착이 고를 총기. 지금 든 총기가 가장 좋은 총기와 레벨, 등급이 같으면 그대로 둔다
+    private static string FindBestGun()
+    {
+        CEquipmentManager equipment = CEquipmentManager.Instance;
+
         if (equipment == null)
         {
-            _messageLabel.text = CFormationReader.NotReadyText;
-            return;
+            return null;
         }
 
         string bestId = null;
         int bestLevel = 0;
-        Grade bestGrade = default(Grade);
+        Grade bestGrade = Grade.C;
 
         foreach (GunListItem item in equipment.GetGunList(EquipmentSortType.Level))
         {
@@ -378,7 +363,7 @@ public class CAlphaGearPart : CCampManagePart
                 continue;
             }
 
-            // 첫 칸이 가장 좋은 총기. 지금 든 총기가 레벨·등급이 같으면 그대로 둔다
+            // 레벨 순 목록이라 첫 총기가 가장 좋다
             if (bestId == null || (item.IsEquipped && item.Level == bestLevel && item.Data.grade == bestGrade))
             {
                 bestId = item.Id;
@@ -387,41 +372,62 @@ public class CAlphaGearPart : CCampManagePart
             }
         }
 
-        if (bestId == null || bestId == equipment.EquippedGunId)
-        {
-            _messageLabel.text = AutoSameText;
-            return;
-        }
-
-        Screen.SelectedId = bestId;
-        Equip(bestId);
+        return bestId;
     }
     #endregion
 
-    #region 장착 알림 (CEquipmentManager)
+    #region 구독
     private void Subscribe()
     {
-        _subscribedEquipment = CEquipmentManager.Instance;
+        // 그림 칸은 총기 강화와 같이 쓰므로 이 파트가 켜져 있는 동안만 받는다
+        _dropArea.OnCardEntered += HandleCardEntered;
+        _dropArea.OnCardLeft += HandleCardLeft;
+        _dropArea.OnCardDropped += HandleCardDropped;
 
-        if (_subscribedEquipment == null)
+        CCampInputHandler input = CCampInputHandler.Instance;
+
+        if (input != null)
         {
-            return;
+            input.OnNextFloor += HandleCompareKey;
         }
 
-        _subscribedEquipment.OnEquippedGunChanged += HandleEquippedGunChanged;
-        _subscribedEquipment.OnCompanionGunChanged += HandleCompanionGunChanged;
+        _subscribedEquipment = CEquipmentManager.Instance;
+
+        if (_subscribedEquipment != null)
+        {
+            _subscribedEquipment.OnEquippedGunChanged += HandleEquippedGunChanged;
+            _subscribedEquipment.OnCompanionGunChanged += HandleCompanionGunChanged;
+        }
     }
 
     private void Unsubscribe()
     {
-        if (_subscribedEquipment == null)
+        _dropArea.OnCardEntered -= HandleCardEntered;
+        _dropArea.OnCardLeft -= HandleCardLeft;
+        _dropArea.OnCardDropped -= HandleCardDropped;
+
+        CCampInputHandler input = CCampInputHandler.Instance;
+
+        if (input != null)
         {
-            return;
+            input.OnNextFloor -= HandleCompareKey;
         }
 
-        _subscribedEquipment.OnEquippedGunChanged -= HandleEquippedGunChanged;
-        _subscribedEquipment.OnCompanionGunChanged -= HandleCompanionGunChanged;
-        _subscribedEquipment = null;
+        if (_subscribedEquipment != null)
+        {
+            _subscribedEquipment.OnEquippedGunChanged -= HandleEquippedGunChanged;
+            _subscribedEquipment.OnCompanionGunChanged -= HandleCompanionGunChanged;
+            _subscribedEquipment = null;
+        }
+    }
+
+    // NextFloor 입력: 능력치 비교
+    private void HandleCompareKey()
+    {
+        if (Screen.IsTop && _compareButton.interactable)
+        {
+            OnClickCompare();
+        }
     }
 
     private void HandleEquippedGunChanged(CEquipmentData data)

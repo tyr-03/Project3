@@ -16,6 +16,8 @@ using UnityEngine;
 승리·패배 후 무엇을 할지(자동 진행, 반복 모드, 층 이동)는 전투 쪽 CCombatManager가 정한다. UI는 창만 보여 준다.
 - 확인 창이 필요할 때만 전투 쪽이 요청한다.
   OnVictoryConfirmRequested(대기 초) → 승리 창 ShowVictory, OnDefeatConfirmRequested(층, 물질, 코어, 대기 초) → 패배 창 ShowDefeat
+- 승리 창에 보여 줄 물질과 코어 수는, 요청보다 먼저 오는 전투 결과(CStageFlowEventChannelSO.OnStageResult)를 받아 두었다가 그대로 넘긴다.
+- 갈 층이 없으면(마지막 층 승리, 첫 층 패배) 창에 그 버튼을 보이지 않게 층이 있는지도 함께 넘긴다.
 - 창에서 고른 결과는 SelectNextStage / SelectRepeatStage / SelectRetryStage / SelectPreviousStage로 넘긴다.
 - "다음 층 도전"(반복 모드에서만 보임)은 ChallengeNextFloor로 넘긴다.
 - 전투 설정(자동 진행, 대기 시간)은 켜질 때 한 번, 바뀔 때마다(CCombatSettings.OnChanged) SetAutoAdvance·SetAutoAdvanceDelay로 넘긴다.
@@ -36,6 +38,10 @@ public class CCombatUIBinder : MonoBehaviour
     [SerializeField] private CPlayerController _player;
     [SerializeField] private CCompanionAutoCaster _autoCaster;
 
+    [Header("전투 흐름")]
+    [Tooltip("전투 결과(획득한 물질, 코어)를 받는 이벤트 채널 (EventChannel_StageFlow)")]
+    [SerializeField] private CStageFlowEventChannelSO _flowEvents;
+
     [Header("묶음 프리팹 안의 UI")]
     [SerializeField] private CStageClearPanel _stageClearPanel;
     [SerializeField] private CStageFailPanel _stageFailPanel;
@@ -49,11 +55,19 @@ public class CCombatUIBinder : MonoBehaviour
     [SerializeField] private CCombatControlBar _controlBar;
     #endregion
 
+    #region 상수
+    private const int FirstFloor = 1;
+    #endregion
+
+    #region 내부 변수
+    private StageResultData _lastResult;    // 가장 최근 전투 결과 (승리 창에 넘김)
+    #endregion
+
     #region 이벤트 함수
     private void Awake()
     {
         #region NullCheck
-        if (_combatManager == null || _player == null || _autoCaster == null
+        if (_combatManager == null || _player == null || _autoCaster == null || _flowEvents == null
             || _stageClearPanel == null || _stageFailPanel == null || _nextFloorPanel == null
             || _hpBar == null || _hitVignette == null || _stageProgressBar == null || _waveBanner == null || _controlBar == null)
         {
@@ -74,6 +88,7 @@ public class CCombatUIBinder : MonoBehaviour
 
     private void OnEnable()
     {
+        _flowEvents.OnStageResult += HandleStageResult;
         _combatManager.OnVictoryConfirmRequested += HandleVictoryConfirmRequested;
         _combatManager.OnDefeatConfirmRequested += HandleDefeatConfirmRequested;
         _stageClearPanel.OnNextRequested += HandleNextRequested;
@@ -89,6 +104,7 @@ public class CCombatUIBinder : MonoBehaviour
 
     private void OnDisable()
     {
+        _flowEvents.OnStageResult -= HandleStageResult;
         _combatManager.OnVictoryConfirmRequested -= HandleVictoryConfirmRequested;
         _combatManager.OnDefeatConfirmRequested -= HandleDefeatConfirmRequested;
         _stageClearPanel.OnNextRequested -= HandleNextRequested;
@@ -117,13 +133,19 @@ public class CCombatUIBinder : MonoBehaviour
         _combatManager.SetAutoAdvanceDelay(CCombatSettings.AutoAdvanceDelay);
     }
 
+    // OnStageResult 이벤트를 받았을 때 (승리 창에 보여 줄 결과를 받아 둠)
+    private void HandleStageResult(StageResultData result)
+    {
+        _lastResult = result;
+    }
+
     /// <summary>
     /// 전투 쪽이 승리 확인을 요청하면 승리 창을 연다.
     /// </summary>
     private void HandleVictoryConfirmRequested(int delaySeconds)
     {
         Debug.Log("[CombatUIBinder] 승리 확인 창 (대기 " + delaySeconds + "초)");
-        _stageClearPanel.ShowVictory(delaySeconds);
+        _stageClearPanel.ShowVictory(_lastResult, _combatManager.HasNextStage, delaySeconds);
     }
 
     /// <summary>
@@ -132,7 +154,14 @@ public class CCombatUIBinder : MonoBehaviour
     private void HandleDefeatConfirmRequested(int floorIndex, int earnedGold, int earnedCore, int delaySeconds)
     {
         Debug.Log("[CombatUIBinder] 패배 확인 창 (B" + floorIndex + "F, 복제 물질 " + earnedGold + ", 대기 " + delaySeconds + "초)");
-        _stageFailPanel.ShowDefeat(floorIndex, earnedGold, earnedCore, delaySeconds);
+        _stageFailPanel.ShowDefeat(earnedGold, earnedCore, HasPreviousStage(), delaySeconds);
+    }
+
+    // 전투 쪽이 이전 층으로 보내 주는 조건과 같게 확인 (첫 층이면 전투 쪽은 같은 층을 다시 시작한다)
+    private bool HasPreviousStage()
+    {
+        int floorIndex = _combatManager.CurrentFloorIndex;
+        return floorIndex > FirstFloor && _combatManager.GetStageByFloor(floorIndex - 1) != null;
     }
 
     // 창에서 고른 결과를 전투 매니저에 넘김 (층 이동·반복 모드는 전투 쪽이 처리)

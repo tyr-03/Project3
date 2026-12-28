@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ae38858566c7af43b1e5f135a008d3a, type: 3}
+  m_Name: InputIconData_Generic_Black
+  m_EditorClassIdentifier: 
+  _deviceType: 4
+  _entries:
+  - ControlPath: buttonSouth
+    Icon: {fileID: 21300000, guid: 450e5b884e6c4929903f6d573fcd35b5, type: 3}
+  - ControlPath: buttonEast
+    Icon: {fileID: 21300000, guid: 058fa163824843efbd07452c64abd5fd, type: 3}
+  - ControlPath: buttonWest
+    Icon: {fileID: 21300000, guid: 86a3fbb8c2084624b74ec85410ad2292, type: 3}
+  - ControlPath: buttonNorth
+    Icon: {fileID: 21300000, guid: 6d59f62a782b4682971c74ae93e4e29e, type: 3}
+  - ControlPath: leftShoulder
+    Icon: {fileID: 21300000, guid: ad149bc083234587871db5eec4640901, type: 3}
+  - ControlPath: rightShoulder
+    Icon: {fileID: 21300000, guid: 33b41cda625442e1bba4b56e0305c891, type: 3}
+  - ControlPath: leftTrigger
+    Icon: {fileID: 21300000, guid: 0a4c798798554b8e88b550fa2b5e4acf, type: 3}
+  - ControlPath: rightTrigger
+    Icon: {fileID: 21300000, guid: 4c26c95e1ca74ca2ae3d440463c5b456, type: 3}
+  - ControlPath: start
+    Icon: {fileID: 21300000, guid: 33f6bd5cc2764b99afa46dd3470eeb26, type: 3}
+  - ControlPath: select
+    Icon: {fileID: 21300000, guid: 33f6bd5cc2764b99afa46dd3470eeb26, type: 3}
+  - ControlPath: leftStickPress
+    Icon: {fileID: 21300000, guid: 19d33c987f514eb0adf02dd667bf8287, type: 3}
+  - ControlPath: rightStickPress
+    Icon: {fileID: 21300000, guid: 19d33c987f514eb0adf02dd667bf8287, type: 3}
+  - ControlPath: leftStick
+    Icon: {fileID: 21300000, guid: 16b5143bf934491294be8f5c5570c4b5, type: 3}
+  - ControlPath: leftStick/up
+    Icon: {fileID: 21300000, guid: 7de0635617ce4600ac2381d53431064a, type: 3}
+  - ControlPath: leftStick/down
+    Icon: {fileID: 21300000, guid: fbca058691e84098b9aa5f132c88c6b5, type: 3}
+  - ControlPath: leftStick/left
+    Icon: {fileID: 21300000, guid: 4bdf0bacc0b94a3dbf9869e71bee0771, type: 3}
+  - ControlPath: leftStick/right
+    Icon: {fileID: 21300000, guid: 72a15dcae45444a4968e7afda6ec7fc0, type: 3}
+  - ControlPath: leftStick/x
+    Icon: {fileID: 21300000, guid: 6ceb768467074e13a6e8b99497fc1e1d, type: 3}
+  - ControlPath: leftStick/y
+    Icon: {fileID: 21300000, guid: b2bbf65a7b834fd5baa37660e6312649, type: 3}
+  - ControlPath: rightStick
+    Icon: {fileID: 21300000, guid: 16b5143bf934491294be8f5c5570c4b5, type: 3}
+  - ControlPath: rightStick/up
+    Icon: {fileID: 21300000, guid: 7de0635617ce4600ac2381d53431064a, type: 3}
+  - ControlPath: rightStick/down
+    Icon: {fileID: 21300000, guid: fbca058691e84098b9aa5f132c88c6b5, type: 3}
+  - ControlPath: rightStick/left
+    Icon: {fileID: 21300000, guid: 4bdf0bacc0b94a3dbf9869e71bee0771, type: 3}
+  - ControlPath: rightStick/right
+    Icon: {fileID: 21300000, guid: 72a15dcae45444a4968e7afda6ec7fc0, type: 3}
+  - ControlPath: rightStick/x
+    Icon: {fileID: 21300000, guid: 6ceb768467074e13a6e8b99497fc1e1d, type: 3}
+  - ControlPath: rightStick/y
+    Icon: {fileID: 21300000, guid: b2bbf65a7b834fd5baa37660e6312649, type: 3}
+  - ControlPath: dpad
+    Icon: {fileID: 21300000, guid: 08defc22b76c4a928115a01a5a895266, type: 3}
+  - ControlPath: dpad/up
+    Icon: {fileID: 21300000, guid: bc8f498b45ad458a95260f51022d4de1, type: 3}
+  - ControlPath: dpad/down
+    Icon: {fileID: 21300000, guid: 036ed3e05a354e16990d4afeba1416f2, type: 3}
+  - ControlPath: dpad/left
+    Icon: {fileID: 21300000, guid: 2c5a166a2a2f42eba0082b05d6b02311, type: 3}
+  - ControlPath: dpad/right
+    Icon: {fileID: 21300000, guid: 4982074b0bcb4d418995c53757fa5a6d, type: 3}
+  - ControlPath: dpad/x
+    Icon: {fileID: 21300000, guid: b2155425b265461eae23f8acb29caf0e, type: 3}
+  - ControlPath: dpad/y
+    Icon: {fileID: 21300000, guid: 460ab172a065492ca4a79f75dd46dac6, type: 3}
+  - ControlPath: trigger
+    Icon: {fileID: 21300000, guid: 9f0b8e8b32284101ab25ba43e0cd551b, type: 3}
+  - ControlPath: stick
+    Icon: {fileID: 21300000, guid: 16b5143bf934491294be8f5c5570c4b5, type: 3}
+  - ControlPath: stick/up
+    Icon: {fileID: 21300000, guid: 7de0635617ce4600ac2381d53431064a, type: 3}
+  - ControlPath: stick/down
+    Icon: {fileID: 21300000, guid: fbca058691e84098b9aa5f132c88c6b5, type: 3}
+  - ControlPath: stick/left
+    Icon: {fileID: 21300000, guid: 4bdf0bacc0b94a3dbf9869e71bee0771, type: 3}
+  - ControlPath: stick/right
+    Icon: {fileID: 21300000, guid: 72a15dcae45444a4968e7afda6ec7fc0, type: 3}
+  - ControlPath: stick/x
+    Icon: {fileID: 21300000, guid: 6ceb768467074e13a6e8b99497fc1e1d, type: 3}
+  - ControlPath: stick/y
+    Icon: {fileID: 21300000, guid: b2bbf65a7b834fd5baa37660e6312649, type: 3}
