@@ -706,6 +706,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7426205180291219326}
+  - component: {fileID: 762005432}
   m_Layer: 5
   m_Name: Content
   m_TagString: Untagged
@@ -713,6 +714,18 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!225 &762005432
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2046699147018783456}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!224 &7426205180291219326
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1565,6 +1578,7 @@ MonoBehaviour:
   _screenRoot: {fileID: 7280561368775437940}
   _blockWhileOpen: {fileID: 0}
   _hideWhileOpen: {fileID: 0}
+  _transitionContent: {fileID: 762005432}
   _backButton: {fileID: 2484041150753052749}
   _rowPrefab: {fileID: 4133353129705501546, guid: 8d3bfae49a8d88d45bebdb0820350306, type: 3}
   _listRoot: {fileID: 6826728365838611745}
