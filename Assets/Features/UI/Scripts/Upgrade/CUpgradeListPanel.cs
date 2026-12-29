@@ -182,6 +182,26 @@ public class CUpgradeListPanel : MonoBehaviour
     }
 
     /// <summary>
+    /// 화면을 열기 전에 한 장씩 준비한다. 먼저 열리면 Draw가 남은 수량을 채운다.
+    /// </summary>
+    public void PrepareCard(int count)
+    {
+        if (_cards.Count < count && _cardPrefab != null && _cardGrid != null)
+        {
+            AddCard();
+        }
+    }
+
+    private CUpgradeCard AddCard()
+    {
+        CUpgradeCard card = Instantiate(_cardPrefab, _cardGrid.transform);
+        card.OnDragStarted += HandleCardDragStarted;
+        card.OnDragEnded += HandleCardDragEnded;
+        _cards.Add(card);
+        return card;
+    }
+
+    /// <summary>
     /// 카드를 그린다.
     /// </summary>
     /// <param name="list">그릴 목록 (GetList로 받아 화면이 고친 것)</param>
@@ -194,10 +214,7 @@ public class CUpgradeListPanel : MonoBehaviour
 
         while (_cards.Count < list.Count)
         {
-            CUpgradeCard card = Instantiate(_cardPrefab, _cardGrid.transform);
-            card.OnDragStarted += HandleCardDragStarted;
-            card.OnDragEnded += HandleCardDragEnded;
-            _cards.Add(card);
+            AddCard();
         }
 
         for (int i = 0; i < _cards.Count; i++)
