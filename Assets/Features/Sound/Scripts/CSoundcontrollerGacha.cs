@@ -60,9 +60,8 @@ public class CSoundcontrollerGacha : CSoundController
             case Grade.SR:
                 PlayGradeSound("SR", _srTimeOffset, _srDelayOffset);
                 break;
-            case Grade.SSR:
-                PlayOneShot("SSR1");
-                PlayGradeSound("SSR2", _ssrTimeOffset, _ssrDelayOffset);
+            case Grade.SSR: 
+                PlayGradeSound("SSR", _ssrTimeOffset, _ssrDelayOffset);
                 break;
             default:
                 break;

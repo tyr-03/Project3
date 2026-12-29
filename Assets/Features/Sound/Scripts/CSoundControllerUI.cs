@@ -1,5 +1,8 @@
 
+using Cysharp.Threading.Tasks;
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using UnityEngine;
 
 public enum EUISound
@@ -11,15 +14,16 @@ public enum EUISound
     CompanionChange,
     Elevator,
     Reset,
-    NewGameConfirm,
-    Horde 
+    NewGameConfirm
 }
 public class CSoundControllerUI : CSoundController
 {
     public static CSoundControllerUI Instance { get; private set; }
-      
-    private CPointerInputHandler _pointInstance;
 
+    #region 내부 변수
+    private CPointerInputHandler _pointInstance;
+    #endregion
+     
     #region 이벤트 함수 
     protected override void Awake()
     {
@@ -70,10 +74,7 @@ public class CSoundControllerUI : CSoundController
     #endregion
 
     #region 퍼블릭 함수
-    /// <summary>
-    /// 버튼에 String을 입력하여 연결
-    /// </summary>
-    /// <param name="name"></param>
+    
     public void PlayUISound(EUISound sound)
     {
         string name = sound.ToString();
@@ -86,7 +87,11 @@ public class CSoundControllerUI : CSoundController
 
         _source.PlayOneShot(_soundClip.Clips[name]);
     }
- 
+     
+    /// <summary>
+    /// 버튼에 String을 입력하여 연결
+    /// </summary>
+    /// <param name="name"></param>
     public void PlayUISound(string name)
     {
         if (!_soundClip.Clips.ContainsKey(name))
@@ -101,9 +106,9 @@ public class CSoundControllerUI : CSoundController
     public void StopSound()
     {
         _source.Stop();
-    }
+    } 
     #endregion
-
+     
     /// <summary>
     /// 포인터가 호버 대상 위로 들어갈때만 사운드 출력
     /// </summary> 
