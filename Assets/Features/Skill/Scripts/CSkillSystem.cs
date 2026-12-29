@@ -1,6 +1,8 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// [SK-01] 파티 슬롯 순서대로 동료 스킬을 시전하고, 성급까지 해금된 효과를 모두 실행
@@ -20,12 +22,18 @@ public class CSkillSystem : MonoBehaviour
     [Header("대상")]
     [SerializeField] private GameObject _player;
     [SerializeField] private LayerMask _enemyLayer;
+    [Tooltip("적 스폰 위치. 밀치기로 적이 이보다 뒤(벽 너머)로 밀려나지 않게 막음. 비워 두면 씬에서 EnemySpawnPoint 오브젝트를 찾아 사용하고, 없으면 제한하지 않음")]
+    [SerializeField] private Transform _enemySpawnPoint;
 
     [Header("데이터에 값이 0일 때 쓰는 기본값")]
     [SerializeField] private float _defaultDuration = 3f;
     [SerializeField] private float _defaultRange = 5f;
     [SerializeField] private float _defaultForce = 8f;
     [SerializeField, Range(0f, 0.9f)] private float _defaultSlowRatio = 0.4f;
+
+    [Header("에스퍼 밀치기")]
+    [Tooltip("밀려나는 데 걸리는 시간 (초). 처음에 빠르고 끝에서 느려짐. 0이면 한 번에 이동")]
+    [SerializeField, Min(0f)] private float _knockbackDuration = 0.5f;
 
     [Header("스킬 피해 치명타 (주인공 스탯 연동 전 임시값)")]
     [Range(0f, 1f)] public float critChance = 0f;
@@ -52,11 +60,14 @@ public class CSkillSystem : MonoBehaviour
     [SerializeField] private LayerMask _vfxGroundIgnoreLayers;
     [Tooltip("동시에 재생할 스킬 이펙트 최대 개수. 넘치면 가장 오래된 이펙트부터 방출을 멈춰 자연스럽게 사라지게 함 (동료 여러 명이 연달아 시전할 때 화면 정리)")]
     [SerializeField, Min(1)] private int _maxActiveVfx = 6;
-    [Tooltip("스턴 이펙트를 띄울 최대 적 수 (가장 가까운 적부터). 스턴 자체는 범위 안 모든 적에게 적용")]
-    [SerializeField, Min(0)] private int _maxStunVfxCount = 3;
+    [Tooltip("에스퍼 밀치기 / 중력 / 스턴 이펙트를 띄울 최대 적 수 (가장 가까운 적부터). 효과 자체는 범위 안 모든 적에게 적용")]
+    [FormerlySerializedAs("_maxStunVfxCount")]
+    [SerializeField, Min(0)] private int _maxEnemyVfxCount = 3;
     #endregion
 
     #region 내부 변수
+    private const string EnemySpawnPointName = "EnemySpawnPoint";
+
     private readonly Collider[] _overlapBuffer = new Collider[64];
     private readonly HashSet<IDamageable> _dedupe = new HashSet<IDamageable>();
     private readonly float[] _readyTimes = new float[CPartyData.SlotCount];
@@ -137,10 +148,11 @@ public class CSkillSystem : MonoBehaviour
     public float DefaultRange => _defaultRange;
     public float DefaultForce => _defaultForce;
     public float DefaultSlowRatio => _defaultSlowRatio;
+    public float KnockbackDuration => _knockbackDuration;
     public float ArrowImpactDelay => _arrowImpactDelay;
     public float FireballImpactDelay => _fireballImpactDelay;
     public float VfxLifetime => _vfxLifetime;
-    public int MaxStunVfxCount => _maxStunVfxCount;
+    public int MaxEnemyVfxCount => _maxEnemyVfxCount;
     public float FireballExplosionRadius => _fireballExplosionRadius;
     public float WindFieldRadius => _windFieldRadius;
     public float WindFieldTickInterval => _windFieldTickInterval;
@@ -182,6 +194,7 @@ public class CSkillSystem : MonoBehaviour
         }
 
         RefreshPassives();
+        FindEnemySpawnPoint();
     }
 
     private void Update()
@@ -963,7 +976,7 @@ public class CSkillSystem : MonoBehaviour
     }
 
     /// <summary>
-    /// 넉백 / 끌어당김. IStatusEffectTarget이 없으면 Rigidbody에 힘을 가한다.
+    /// 넉백 / 끌어당김. _knockbackDuration 동안 미끄러지듯 이동하고, 적 스폰 위치보다 뒤로는 밀려나지 않는다. IStatusEffectTarget이 없으면 Rigidbody에 힘을 가한다.
     /// </summary>
     public void Push(IDamageable target, Vector3 direction, float force)
     {
@@ -985,10 +998,7 @@ public class CSkillSystem : MonoBehaviour
 
         if (status != null)
         {
-            if (status.IsAlive)
-            {
-                status.ApplyKnockback(direction, force);
-            }
+            StartCoroutine(PushOverTime(target, status, direction, force));
             return;
         }
 
@@ -998,6 +1008,85 @@ public class CSkillSystem : MonoBehaviour
         {
             rb.AddForce(direction * force, ForceMode.Impulse);
         }
+    }
+
+    /// <summary>
+    /// 밀어내는 거리를 프레임마다 나눠 적용 (처음에 빠르고 끝에서 느려짐). 적이 죽거나 다음 전투가 시작되면 중단
+    /// </summary>
+    private IEnumerator PushOverTime(IDamageable target, IStatusEffectTarget status, Vector3 direction, float distance)
+    {
+        int battleId = BattleId;
+        float elapsed = 0f;
+        float movedRatio = 0f;
+
+        while (movedRatio < 1f && BattleId == battleId && IsValid(target))
+        {
+            elapsed += Time.deltaTime;
+
+            float t = _knockbackDuration > 0f ? Mathf.Clamp01(elapsed / _knockbackDuration) : 1f;
+            float ratio = 1f - (1f - t) * (1f - t);
+            float step = LimitPushDistance(target.Transform.position, direction, distance * (ratio - movedRatio));
+            movedRatio = ratio;
+
+            if (step > 0f)
+            {
+                status.ApplyKnockback(direction, step);
+            }
+
+            yield return null;
+        }
+    }
+
+    /// <summary>
+    /// 밀치기 방향. 옆벽 너머로 나가지 않도록 주인공 → 적 스폰 위치 방향으로 곧게 밀고, 스폰 위치를 모르면 주인공 반대쪽
+    /// </summary>
+    public Vector3 GetKnockbackDirection(Vector3 targetPosition)
+    {
+        Vector3 origin = _player != null ? _player.transform.position : transform.position;
+
+        return _enemySpawnPoint != null ? _enemySpawnPoint.position - origin : targetPosition - origin;
+    }
+
+    private void FindEnemySpawnPoint()
+    {
+        if (_enemySpawnPoint != null)
+        {
+            return;
+        }
+
+        GameObject spawnPoint = GameObject.Find(EnemySpawnPointName);
+
+        if (spawnPoint != null)
+        {
+            _enemySpawnPoint = spawnPoint.transform;
+        }
+    }
+
+    /// <summary>
+    /// 밀려난 뒤 적 스폰 위치를 넘지 않도록 거리를 줄임 (주인공 → 스폰 위치 방향 기준)
+    /// 이미 스폰 위치보다 뒤에 있는 적은 0 (당겨 오지 않음)
+    /// </summary>
+    private float LimitPushDistance(Vector3 position, Vector3 direction, float distance)
+    {
+        if (_enemySpawnPoint == null || _player == null)
+        {
+            return distance;
+        }
+
+        Vector3 axis = _enemySpawnPoint.position - _player.transform.position;
+        axis.y = 0f;
+        axis.Normalize();
+
+        float axisRatio = Vector3.Dot(direction, axis);
+
+        if (axisRatio <= 0.0001f)
+        {
+            return distance;
+        }
+
+        float remaining = Vector3.Dot(_enemySpawnPoint.position - position, axis);
+
+        return Mathf.Clamp(remaining / axisRatio, 0f, distance);
     }
 
     public void Stun(IDamageable target, float duration)
