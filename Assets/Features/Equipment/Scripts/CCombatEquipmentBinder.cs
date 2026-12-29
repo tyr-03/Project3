@@ -110,7 +110,7 @@ public class CCombatEquipmentBinder : MonoBehaviour
         }
 
         float multiplier = _manager.GetEquippedGunStat().attackSpeed;
-        _playerShooter.SetWeapon(gun.firePattern, multiplier > 0f ? multiplier : 1f, gun.projectileSpeed);
+        _playerShooter.SetWeapon(gun.firePattern, multiplier > 0f ? multiplier : 1f, gun.projectileSpeed, gun.gunType);
     }
     #endregion
 }

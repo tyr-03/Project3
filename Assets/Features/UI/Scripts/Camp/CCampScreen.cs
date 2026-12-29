@@ -31,6 +31,10 @@ public abstract class CCampScreen : CUIWindow
     [SerializeField] private CUIBlocker _blockWhileOpen;
     [Tooltip("열린 동안 감출 캠프 화면 UI. 없어도 된다")]
     [SerializeField] private CanvasGroup _hideWhileOpen;
+    [Header("시설 카메라 전환 (선택)")]
+    [SerializeField] private CCampCameraTransition _transition;
+    [SerializeField] private CanvasGroup _transitionContent;
+    [SerializeField] private CanvasGroup _transitionScreen;
     #endregion
 
     #region 내부 변수
@@ -40,6 +44,8 @@ public abstract class CCampScreen : CUIWindow
     #region 프로퍼티
     // 이 화면을 연 구역 줄. 상속한 클래스가 OnOpened에서 읽는다. (null일 수 있음)
     protected CCampSlot OpenSlot => _openSlot;
+    protected CanvasGroup TransitionScreen => _transitionScreen;
+    protected bool IsTransitioning => _transition != null && _transition.IsMoving;
     #endregion
 
     #region 이벤트
@@ -64,6 +70,11 @@ public abstract class CCampScreen : CUIWindow
 
     protected virtual void OnDisable()
     {
+        if (IsOpen && _transition != null)
+        {
+            _transition.Cancel();
+        }
+
         Close();
     }
     #endregion
@@ -74,23 +85,39 @@ public abstract class CCampScreen : CUIWindow
     /// <param name="slot">이 화면을 연 구역 줄 (닫을 때 돌아갈 구역, 화면 내용을 정하는 데도 씀). 없으면 null</param>
     public void Open(CCampSlot slot)
     {
-        if (IsOpen || !isActiveAndEnabled)
+        if (IsOpen || IsTransitioning || !isActiveAndEnabled)
         {
             return;
         }
 
+        OnBeforeOpen();
         _openSlot = slot;
 
         // 먼저 열림으로 등록 (OnOpened 안에서 IsOpen을 보는 화면이 있음). 첫 선택은 화면을 켠 뒤에 한다.
         OpenWindow(null);
         SetBlocked(true);
-        SetCampVisible(false);
+        bool isEntering = _transition != null && _transition.TryPlay
+        (
+            slot, true, _hideWhileOpen, _transitionContent, _transitionScreen, SelectFirstOnOpen
+        );
+        if (!isEntering)
+        {
+            SetCampVisible(false);
+        }
 
         // 내용을 먼저 채우고 켜야 CSelectOnEnable이 채워진 버튼을 고름
         OnOpened();
         _screenRoot.SetActive(true);
 
         // 패드로 바로 조작할 수 있게 처음 고를 UI를 선택 (목록처럼 열 때마다 바뀌는 화면은 상속한 클래스가 정함)
+        if (!isEntering)
+        {
+            SelectFirstOnOpen();
+        }
+    }
+
+    private void SelectFirstOnOpen()
+    {
         SelectNow(GetFirstSelected());
     }
 
@@ -104,6 +131,33 @@ public abstract class CCampScreen : CUIWindow
             return;
         }
 
+        if (isActiveAndEnabled && _transition != null)
+        {
+            if (_transition.IsMoving || _transition.TryPlay
+            (
+                GetReturnSlot(), false, _hideWhileOpen, _transitionContent, _transitionScreen, FinishClose
+            ))
+            {
+                return;
+            }
+        }
+
+        FinishClose();
+    }
+
+    protected bool TryChangeZone
+    (
+        CCampSlot target,
+        CanvasGroup cover,
+        Action changeZone,
+        Action onComplete
+    )
+    {
+        return _transition != null && _transition.TryChangeZone(target, _transitionContent, cover, changeZone, onComplete);
+    }
+
+    private void FinishClose()
+    {
         CCampSlot returnSlot = GetReturnSlot();
 
         OnClosed();
@@ -130,6 +184,11 @@ public abstract class CCampScreen : CUIWindow
 
         Close();
         return true;
+    }
+
+    // 화면 등록과 카메라 전환 전에 대기 중인 준비 작업을 끝낸다.
+    protected virtual void OnBeforeOpen()
+    {
     }
 
     /// <summary>

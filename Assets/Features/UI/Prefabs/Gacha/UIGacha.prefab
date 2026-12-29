@@ -763,6 +763,18 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!225 &762005435
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 696693875907238012}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &696693875907238012
 GameObject:
   m_ObjectHideFlags: 0
@@ -774,6 +786,7 @@ GameObject:
   - component: {fileID: 5265445680953293094}
   - component: {fileID: 6130901921166054390}
   - component: {fileID: 2802434652975038027}
+  - component: {fileID: 762005435}
   m_Layer: 0
   m_Name: Screen
   m_TagString: Untagged
@@ -1670,6 +1683,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _screenRoot: {fileID: 696693875907238012}
+  _transitionContent: {fileID: 762005436}
+  _transitionScreen: {fileID: 762005435}
   _blockWhileOpen: {fileID: 0}
   _hideWhileOpen: {fileID: 0}
   _backButton: {fileID: 1584450235716254547}
@@ -10748,6 +10763,18 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!225 &762005436
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8290575886576526371}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &8290575886576526371
 GameObject:
   m_ObjectHideFlags: 0
@@ -10757,6 +10784,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7586552711638143546}
+  - component: {fileID: 762005436}
   m_Layer: 0
   m_Name: Content
   m_TagString: Untagged

@@ -334,7 +334,7 @@ public class CCompanionCombatSpawner : MonoBehaviour
         }
 
         float multiplier = manager.GetCompanionGunStat(spawned.CompanionId).attackSpeed;
-        spawned.Shooter.SetWeapon(gun.firePattern, multiplier > 0f ? multiplier : 1f, gun.projectileSpeed);
+        spawned.Shooter.SetWeapon(gun.firePattern, multiplier > 0f ? multiplier : 1f, gun.projectileSpeed, gun.gunType);
     }
 
     /// <summary>
