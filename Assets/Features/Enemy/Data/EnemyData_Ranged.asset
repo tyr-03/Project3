@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 194bd838ecc39364297393002d1967bc, type: 3}
+  m_Name: EnemyData_Ranged
+  m_EditorClassIdentifier: 
+  _enemyId: enemy_ranged
+  _enemyType: 3
+  _enemyPrefab: {fileID: 8221009017030542865, guid: d1313d8fe700233479c5e918eb2f592b, type: 3}
+  _visualPrefab: {fileID: 0}
+  _poolCapacity: 20
+  _baseStat:
+    MaxHp: 200
+    Attack: 10
+    AttackSpeed: 0.45
+    MoveSpeed: 0.85
+    AttackRange: 2.15
+    Defense: 0
+  _goldReward: 10
