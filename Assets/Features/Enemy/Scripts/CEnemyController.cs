@@ -39,6 +39,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     #region Fields
     private static readonly int _animIsMovingHash = Animator.StringToHash("IsMoving");
     private static readonly int _animAttackHash = Animator.StringToHash("Attack");
+    private static readonly int _animStunHash = Animator.StringToHash("IsStunned");
     private static readonly int _animDieHash = Animator.StringToHash("Die");
     private static readonly int _animOffsetHash = Animator.StringToHash("AnimOffset");
     private static readonly int _animMirrorHash = Animator.StringToHash("MoveMirror");
@@ -417,6 +418,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         if (_isStunned && Time.time >= _stunEndTime)
         {
             _isStunned = false;
+            if (_animator != null) _animator.SetBool(_animStunHash, false);
             SetState(EEnemyState.Move);
         }
 
@@ -669,6 +671,11 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         _stunEndTime = _isStunned ? Mathf.Max(_stunEndTime, Time.time + duration) : Time.time + duration;
         _isStunned = true;
+        if (_animator != null)
+        {
+            _animator.ResetTrigger(_animAttackHash);
+            _animator.SetBool(_animStunHash, true);
+        }
         SetMovingAnimation(false);
     }
 
@@ -790,6 +797,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         if (_animator != null)
         {
+            _isStunned = false;
+            _animator.SetBool(_animStunHash, false);
             _animator.SetTrigger(_animDieHash);
         }
 
