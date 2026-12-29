@@ -685,6 +685,24 @@ public class CSkillSystem : MonoBehaviour
     }
 
     /// <summary>
+    /// 재생 중인 이펙트의 방출을 멈추고 곧 제거. 이미 나온 파티클은 수명대로 사라지며, 이미 제거된 이펙트면 무시
+    /// </summary>
+    public void StopVfx(GameObject vfx)
+    {
+        if (vfx == null)
+        {
+            return;
+        }
+
+        foreach (ParticleSystem ps in vfx.GetComponentsInChildren<ParticleSystem>())
+        {
+            ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+        }
+
+        Destroy(vfx, 1f);
+    }
+
+    /// <summary>
     /// 주인공 발밑 바닥에 이펙트를 생성하고 주인공을 따라다니게 함 (주인공이 없으면 CSkillSystem 위치)
     /// </summary>
     public GameObject SpawnVfxOnPlayer(GameObject prefab, float scale = 1f, float lifetime = 0f)
@@ -739,13 +757,7 @@ public class CSkillSystem : MonoBehaviour
         {
             GameObject oldest = _activeVfx[0];
             _activeVfx.RemoveAt(0);
-
-            foreach (ParticleSystem ps in oldest.GetComponentsInChildren<ParticleSystem>())
-            {
-                ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
-            }
-
-            Destroy(oldest, 1f);
+            StopVfx(oldest);
         }
     }
 
