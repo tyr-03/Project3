@@ -15,7 +15,7 @@ public class CSoundController : MonoBehaviour
     private CSoundManager _soundInstnace; 
     private CSceneManager _sceneInstance;
     private CancellationTokenSource _token;
-    private float _bassVol;
+    protected float _bassVol;
     #endregion
 
     public CSoundClipSO SoundClip => _soundClip;
@@ -97,7 +97,7 @@ public class CSoundController : MonoBehaviour
     }
 
     //페이드 관련
-    private void FadeOut()
+    protected void FadeOut()
     {
         UniFadeOut().Forget();
     }
