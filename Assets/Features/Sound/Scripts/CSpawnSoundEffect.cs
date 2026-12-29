@@ -19,6 +19,9 @@ public class CSpawnSoundEffect<T> : MonoBehaviour where T : CSpawnSoundEffect<T>
     [SerializeField]
     [Header("중첩 방지 간격")]
     [Range(0.01f,0.2f)] protected float _timeInterval;
+    [SerializeField]
+    [Header("랜덤 음높이 범위")]
+    [Range(0f,0.2f)] protected float _pitchInterval = 0;
     #endregion 
 
     #region 내부 변수
@@ -125,6 +128,10 @@ public class CSpawnSoundEffect<T> : MonoBehaviour where T : CSpawnSoundEffect<T>
         }
 
         effect.Stop();
+
+        float ranAddPitch = UnityEngine.Random.Range(-_pitchInterval, _pitchInterval);
+
+        effect.SetPitch(ranAddPitch);
 
         effect.SetVolume(_pool.GetActiveNum());
 

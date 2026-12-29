@@ -20,6 +20,8 @@ public class CSoundControllerEffect : CSoundController
     [Tooltip("이 프리팹 소리의 기본 크기. AudioSource의 Volume은 재생할 때마다 덮어쓰므로 여기서 조절한다")]
     [Range(0f, 1f)] private float _baseVolume = 1f;
 
+    private float _basePitch = 1f;
+
     public void PlayOneShot(string name)
     {
         _source.PlayOneShot(_soundClip.Clips[name]);
@@ -35,6 +37,10 @@ public class CSoundControllerEffect : CSoundController
         _source.Stop();
     }
 
+    public void SetPitch(float amount)
+    {
+        _source.pitch = _basePitch + amount;
+    }
     /// <summary>
     /// 재생중인 소리가 많아지면 소리를 작게 만듦
     /// </summary>
