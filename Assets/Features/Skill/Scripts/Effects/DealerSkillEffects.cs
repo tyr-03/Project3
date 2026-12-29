@@ -140,7 +140,7 @@ public class CFireballEffect : ISkillEffect
 
 /// <summary>
 /// 사거리 안의 적 위치에 Duration 동안 바람 장판을 깔고, 틱마다 WindFieldRadius 안의 모든 적에게 Amount 지속 피해(AreaDot)
-/// 장판은 깔린 자리에 고정되며, 사거리 안에 적이 없으면 깔지 않음
+/// 장판은 깔린 자리에 고정되며, 사거리 안에 적이 없으면 깔지 않음. 도중에 다음 전투가 시작되면 피해를 멈추고 이펙트도 사라지게 함
 /// </summary>
 public class CWindFieldEffect : ISkillEffect
 {
@@ -157,22 +157,30 @@ public class CWindFieldEffect : ISkillEffect
         }
 
         Vector3 center = target.Transform.position;
-        system.SpawnVfx(context.Unlock, center, Mathf.Max(context.Duration, system.VfxLifetime));
-        system.StartCoroutine(Field(system, center, system.WindFieldRadius, context.Duration, context.Amount));
+        GameObject vfx = system.SpawnVfx(context.Unlock, center, Mathf.Max(context.Duration, system.VfxLifetime));
+        system.StartCoroutine(Field(system, vfx, center, system.WindFieldRadius, context.Duration, context.Amount));
     }
 
-    private static IEnumerator Field(CSkillSystem system, Vector3 center, float radius, float duration, float tickDamage)
+    private static IEnumerator Field(CSkillSystem system, GameObject vfx, Vector3 center, float radius, float duration, float tickDamage)
     {
-        var targets = new List<IDamageable>();
+        int battleId = system.BattleId;
+        List<IDamageable> targets = new List<IDamageable>();
         float interval = Mathf.Max(0.1f, system.WindFieldTickInterval);
         float endTime = Time.time + duration;
-        var wait = new WaitForSeconds(interval);
+        WaitForSeconds wait = new WaitForSeconds(interval);
 
         while (Time.time < endTime)
         {
+            // 그 사이 다음 전투가 시작됐으면 새 적에게 피해를 주지 않음
+            if (system.BattleId != battleId)
+            {
+                system.StopVfx(vfx);
+                yield break;
+            }
+
             system.FindEnemies(center, radius, targets);
 
-            foreach (var t in targets)
+            foreach (IDamageable t in targets)
             {
                 system.DealDamage(t, tickDamage, EDamageSourceType.AreaDot);
             }

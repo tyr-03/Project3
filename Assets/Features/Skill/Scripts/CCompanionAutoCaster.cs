@@ -12,6 +12,7 @@ using UnityEngine;
 ///    사거리가 0인 스킬(힐 등)은 Enemy Detect Radius 안에 적이 있으면 시전
 ///  - 회복: 선택한 효과가 Heal이면 주인공 체력이 100% 미만일 때만 시전. 가득 차 있으면 쿨다운을 쓰지 않고 준비 상태로 대기
 ///    (초과 회복 → 쉴드 전환은 체력이 가득 찼을 때도 쉴드를 주는 효과이므로 그대로 시전)
+///  - 밀치기: 선택한 효과가 Knockback이면 사거리 안에 밀쳐낼 수 있는 적(아머가 없는 적)이 있을 때만 시전
 /// </summary>
 public class CCompanionAutoCaster : MonoBehaviour
 {
@@ -77,6 +78,12 @@ public class CCompanionAutoCaster : MonoBehaviour
 
             // 체력이 가득 차 있으면 회복 스킬은 대기
             if (IsHealUnneeded(skillSystem, slot))
+            {
+                continue;
+            }
+
+            // 밀쳐낼 적이 없으면(모두 아머 보유) 밀치기는 대기
+            if (IsKnockbackUnneeded(skillSystem, slot))
             {
                 continue;
             }
@@ -195,6 +202,32 @@ public class CCompanionAutoCaster : MonoBehaviour
             return false;
         }
 
+        return IsSelectedEffect(slot, SkillEffectType.Heal);
+    }
+
+    /// <summary>
+    /// 슬롯에서 시전할 효과가 밀치기인데 사거리 안에 밀쳐낼 수 있는 적이 없는지
+    /// </summary>
+    private bool IsKnockbackUnneeded(CSkillSystem skillSystem, int slot)
+    {
+        if (!_requireEnemyNearby || !IsSelectedEffect(slot, SkillEffectType.Knockback))
+        {
+            return false;
+        }
+
+        CSkillData skill = GetSlotSkill(slot);
+        float range = skill.range > 0f ? skill.range : skillSystem.DefaultRange;
+        Vector3 center = skillSystem.Player != null ? skillSystem.Player.transform.position : skillSystem.transform.position;
+        skillSystem.FindEnemies(center, range, _enemyBuffer);
+
+        return !_enemyBuffer.Exists(CKnockbackEffect.CanPush);
+    }
+
+    /// <summary>
+    /// 슬롯에서 시전할 효과(캠프에서 고른 성급)가 effect인지
+    /// </summary>
+    private static bool IsSelectedEffect(int slot, SkillEffectType effect)
+    {
         CSkillData skill = GetSlotSkill(slot);
 
         if (skill == null)
@@ -207,7 +240,7 @@ public class CCompanionAutoCaster : MonoBehaviour
 
         return owned != null
             && skill.TryGetSelectedUnlock(owned.Star, owned.selectedSkillStar, out StarUnlock selected)
-            && selected.effect == SkillEffectType.Heal;
+            && selected.effect == effect;
     }
 
     private static CSkillData GetSlotSkill(int slot)

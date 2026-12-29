@@ -230,8 +230,8 @@ public static class CSkillValuePreview
                 break;
 
             case SkillEffectType.Knockback:
-                // 수치가 0이면 CSkillSystem 기본 힘 사용
-                Set(ref v, "힘", SkillValueKind.Amount, amount);
+                // 성장 배율 미적용 (CKnockbackEffect와 동일). 수치가 0이면 CSkillSystem 기본 힘 사용
+                Set(ref v, "힘", SkillValueKind.Amount, raw);
                 v.usesDefault = raw <= 0f;
                 break;
 
