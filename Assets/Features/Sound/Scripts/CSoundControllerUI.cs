@@ -14,20 +14,16 @@ public enum EUISound
     CompanionChange,
     Elevator,
     Reset,
-    NewGameConfirm,
-    Horde,
-    Clear,
-    Defeat
+    NewGameConfirm
 }
 public class CSoundControllerUI : CSoundController
 {
     public static CSoundControllerUI Instance { get; private set; }
-      
-    [SerializeField] private float _fadeSpeed = 1f;
 
-    private CPointerInputHandler _pointInstance; 
-    private CancellationTokenSource _cts;
-
+    #region 내부 변수
+    private CPointerInputHandler _pointInstance;
+    #endregion
+     
     #region 이벤트 함수 
     protected override void Awake()
     {
@@ -91,8 +87,7 @@ public class CSoundControllerUI : CSoundController
 
         _source.PlayOneShot(_soundClip.Clips[name]);
     }
-
-    
+     
     /// <summary>
     /// 버튼에 String을 입력하여 연결
     /// </summary>
@@ -111,43 +106,9 @@ public class CSoundControllerUI : CSoundController
     public void StopSound()
     {
         _source.Stop();
-    }
-
-    /// <summary>
-    /// 재생하던 음원을 페이드 아웃하면서 멈추는 것
-    /// </summary> 
-    public async UniTask PlayingSoundFadeOut()
-    {
-        if (_cts != null)
-        {
-            _cts.Cancel();
-            _cts.Dispose();
-            _cts = null;
-        }
-
-        _cts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
-
-        CancellationToken token = _cts.Token;
-
-        await FadeOutSound(token);
-
-        _source.Stop();
-
-        _source.volume = _bassVol;
-    }
+    } 
     #endregion
-
-
-    private async UniTask FadeOutSound(CancellationToken token)
-    {
-
-        while (_source.volume > 0f)
-        {
-            _source.volume -= Time.deltaTime * _fadeSpeed;
-
-            await UniTask.Yield(token);
-        }
-    }
+     
     /// <summary>
     /// 포인터가 호버 대상 위로 들어갈때만 사운드 출력
     /// </summary> 
