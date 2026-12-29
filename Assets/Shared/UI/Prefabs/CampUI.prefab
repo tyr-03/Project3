@@ -91,6 +91,12 @@ MonoBehaviour:
       yaw: 69.34539
       fov: 48
       delayRotation: 0
+  - slot: {fileID: 418994374354242374}
+    view:
+      position: {x: 31.65, y: 0.85, z: -29.5}
+      yaw: 320
+      fov: 48
+      delayRotation: 0
 --- !u!1 &3419917146945513223
 GameObject:
   m_ObjectHideFlags: 0
@@ -1056,6 +1062,17 @@ MonoBehaviour:
 --- !u!114 &2608622587495929516 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6776333935531441769, guid: ee91a8460abf55c4d8a39cdb291653a0, type: 3}
+  m_PrefabInstance: {fileID: 8807334033047939269}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c32bd4fe14cc34f48bdb57f37d82404f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &418994374354242374 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 9217037243900912515, guid: ee91a8460abf55c4d8a39cdb291653a0, type: 3}
   m_PrefabInstance: {fileID: 8807334033047939269}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
