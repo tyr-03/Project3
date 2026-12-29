@@ -46,6 +46,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private static readonly int _baseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int _colorId = Shader.PropertyToID("_Color");
     private static readonly int _glTFBaseColorId = Shader.PropertyToID("baseColorFactor");
+    private static readonly int _animStunHash = Animator.StringToHash("IsStunned");
     private static readonly int _animIsGroggyHash = Animator.StringToHash("IsGroggy");
 
     private CEnemyDataSO _data;
@@ -69,6 +70,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private bool _isAnimParamsCached;
     private bool _hasAnimOffsetParam;
     private bool _hasMoveMirrorParam;
+    private bool _hasStunParam;
     private bool _hasIsGroggyParam;
 
     private Vector3 _defaultLocalScale = Vector3.one;
@@ -277,6 +279,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _isTargeted = false;
         _isStunned = false;
 
+        if (_animator != null && _hasStunParam) _animator.SetBool(_animStunHash, false);
         if (_animator != null && _hasIsGroggyParam)
         {
             _animator.SetBool(_animIsGroggyHash, false);
@@ -690,6 +693,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         _stunEndTime = _isStunned ? Mathf.Max(_stunEndTime, Time.time + duration) : Time.time + duration;
         _isStunned = true;
+        if (_animator != null) _animator.ResetTrigger(_animAttackHash);
         SetMovingAnimation(false);
         RefreshGroggyAnimation();
     }
@@ -720,6 +724,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _isAnimParamsCached = true;
         _hasAnimOffsetParam = false;
         _hasMoveMirrorParam = false;
+        _hasStunParam = false;
         _hasIsGroggyParam = false;
 
         AnimatorControllerParameter[] parameters = _animator.parameters;
@@ -733,6 +738,10 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             else if (hash == _animMirrorHash)
             {
                 _hasMoveMirrorParam = true;
+            }
+            else if (hash == _animStunHash)
+            {
+                _hasStunParam = true;
             }
             else if (hash == _animIsGroggyHash)
             {
@@ -788,9 +797,15 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
     private void RefreshGroggyAnimation()
     {
+        bool playStun = _hasStunParam && IsAlive && _isStunned && !_isArmorBroken;
+        if (_animator != null && _hasStunParam)
+        {
+            _animator.SetBool(_animStunHash, playStun);
+        }
+
         if (_animator != null && _hasIsGroggyParam)
         {
-            _animator.SetBool(_animIsGroggyHash, IsGroggyAnimActive);
+            _animator.SetBool(_animIsGroggyHash, IsGroggyAnimActive && !playStun);
         }
 
         UpdateAnimatorSpeed();
