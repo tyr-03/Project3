@@ -47,6 +47,7 @@ public class CCampManageScreen : CCampScreen
     [SerializeField] private CTopTabGroup _partTabs;
     [Tooltip("구역 묶음. _zones와 같은 순서")]
     [SerializeField] private CTopTabGroup _zoneTabs;
+    [SerializeField] private CanvasGroup _zoneCover;
 
     [Header("왼쪽 상세 (그림, 그래프, 이름)")]
     [SerializeField] private CItemDetailView _detail;
@@ -316,11 +317,21 @@ public class CCampManageScreen : CCampScreen
 
     private void DoMoveZone(int zoneIndex)
     {
-        if (!IsOpen)
+        if (!IsOpen || IsTransitioning || zoneIndex == _zoneIndex || _zones[zoneIndex].slot.IsLocked)
         {
             return;
         }
 
+        _zoneTabs.SetCurrent(zoneIndex);
+        if (!TryChangeZone(_zones[zoneIndex].slot, _zoneCover, () => ChangeZone(zoneIndex), SelectFirst))
+        {
+            ChangeZone(zoneIndex);
+            SelectFirst();
+        }
+    }
+
+    private void ChangeZone(int zoneIndex)
+    {
         _listPanel.CloseSortList();
         _listPanel.ResetOrder();
         Part.Exit();
@@ -334,9 +345,6 @@ public class CCampManageScreen : CCampScreen
         Part.OnZoneChanged();
         Part.Enter();
         Refresh();
-
-        // 고르던 카드는 이전 구역 목록이라 사라졌으므로 파트의 처음 선택으로
-        SelectFirst();
     }
 
     // 지금 다음부터 돌며 잠기지 않은 구역 (없으면 -1)

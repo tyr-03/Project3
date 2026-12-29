@@ -9,6 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2676669695080330464}
+  - component: {fileID: 762005430}
+  - component: {fileID: 762005431}
   m_Layer: 0
   m_Name: CampUI
   m_TagString: Untagged
@@ -38,6 +40,57 @@ Transform:
   - {fileID: 7392380899194196866}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &762005430
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 664923630420674655}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e344cb8ca7b43db8c71b21cbd1ad877, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _camera: {fileID: 0}
+--- !u!114 &762005431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 664923630420674655}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 525a6146adc84f9e974dfee442d5b895, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _motion: {fileID: 762005430}
+  _routes:
+  - slot: {fileID: 5160331047436633244}
+    view:
+      position: {x: 33.66, y: 1.1, z: -29.22}
+      yaw: 21
+      fov: 48
+      delayRotation: 0
+  - slot: {fileID: 1964021185981371220}
+    view:
+      position: {x: 31.6, y: 0.5, z: -28.2}
+      yaw: 353.66
+      fov: 48
+      delayRotation: 0
+  - slot: {fileID: 4893798279152006079}
+    view:
+      position: {x: 33.8, y: 0.6, z: -31.6}
+      yaw: 129.47
+      fov: 48
+      delayRotation: 1
+  - slot: {fileID: 2608622587495929516}
+    view:
+      position: {x: 33.5, y: 0.85, z: -30.7}
+      yaw: 69.34539
+      fov: 48
+      delayRotation: 0
 --- !u!1 &3419917146945513223
 GameObject:
   m_ObjectHideFlags: 0
@@ -99,6 +152,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2676669695080330464}
     m_Modifications:
+    - target: {fileID: 2299746335045773849, guid: 173b01f40ec27b34abf96cfc15f8f4bd, type: 3}
+      propertyPath: _transition
+      value:
+      objectReference: {fileID: 762005431}
     - target: {fileID: 2299746335045773849, guid: 173b01f40ec27b34abf96cfc15f8f4bd, type: 3}
       propertyPath: _hideWhileOpen
       value: 
@@ -317,6 +374,10 @@ PrefabInstance:
       value: UICampManage
       objectReference: {fileID: 0}
     - target: {fileID: 3813669555031551689, guid: 99a8a1c86b9bb2842aca4d09e7767b7e, type: 3}
+      propertyPath: _transition
+      value:
+      objectReference: {fileID: 762005431}
+    - target: {fileID: 3813669555031551689, guid: 99a8a1c86b9bb2842aca4d09e7767b7e, type: 3}
       propertyPath: _hideWhileOpen
       value: 
       objectReference: {fileID: 2633136474793379127}
@@ -487,6 +548,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: UIGacha
       objectReference: {fileID: 0}
+    - target: {fileID: 4407538798189617317, guid: f816e4db98cfc4342b276b655a1e4a85, type: 3}
+      propertyPath: _transition
+      value:
+      objectReference: {fileID: 762005431}
     - target: {fileID: 4407538798189617317, guid: f816e4db98cfc4342b276b655a1e4a85, type: 3}
       propertyPath: _hideWhileOpen
       value: 
@@ -977,6 +1042,28 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 8366466689289347749, guid: ee91a8460abf55c4d8a39cdb291653a0, type: 3}
   m_PrefabInstance: {fileID: 8807334033047939269}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &5160331047436633244 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4441888562168114265, guid: ee91a8460abf55c4d8a39cdb291653a0, type: 3}
+  m_PrefabInstance: {fileID: 8807334033047939269}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c32bd4fe14cc34f48bdb57f37d82404f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &2608622587495929516 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6776333935531441769, guid: ee91a8460abf55c4d8a39cdb291653a0, type: 3}
+  m_PrefabInstance: {fileID: 8807334033047939269}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c32bd4fe14cc34f48bdb57f37d82404f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!114 &1964021185981371220 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7023492807939931025, guid: ee91a8460abf55c4d8a39cdb291653a0, type: 3}
