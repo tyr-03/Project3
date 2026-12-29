@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Cysharp.Threading.Tasks;
 
 #region 상세 설명
 /*
@@ -60,6 +63,7 @@ public class CCampManageScreen : CCampScreen
     #endregion
 
     #region 내부 변수
+    private CancellationTokenSource _prepareCts;
     private int _zoneIndex;
     private int _partIndex;
     private CUpgradeSource _watchingSource;     // 바뀜 알림을 켜 둔 제공자 (끌 때 같은 대상에서 끄기 위해)
@@ -110,6 +114,97 @@ public class CCampManageScreen : CCampScreen
         #endregion
 
         SetupParts();
+    }
+
+    private void Start()
+    {
+        if (!IsOpen && TransitionScreen != null)
+        {
+            _prepareCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
+            PrepareAsync(_prepareCts.Token).Forget();
+        }
+    }
+
+    protected override void OnDisable()
+    {
+        _prepareCts?.Cancel();
+        base.OnDisable();
+    }
+
+    protected override void OnBeforeOpen()
+    {
+        // 준비 중에 진입하면 화면과 입력 상태부터 원래대로 돌려놓는다.
+        _prepareCts?.Cancel();
+    }
+
+    // 캠프 로딩 중 첫 탭의 레이아웃과 글꼴을 나눠 준비한다. 구역을 열거나 첫 선택을 옮기지 않는다.
+    private async UniTask PrepareAsync(CancellationToken token)
+    {
+        CanvasGroup screen = TransitionScreen;
+        float alpha = screen.alpha;
+        bool interactable = screen.interactable;
+        bool blocksRaycasts = screen.blocksRaycasts;
+        bool showList = _listPanel.gameObject.activeSelf;
+        bool showDetail = _detail.gameObject.activeSelf;
+        CCampManagePart part = null;
+
+        try
+        {
+            await UniTask.NextFrame(token, cancelImmediately: true);
+            screen.alpha = 0f;
+            screen.interactable = false;
+            screen.blocksRaycasts = false;
+            _listPanel.gameObject.SetActive(false);
+            _detail.gameObject.SetActive(false);
+            screen.gameObject.SetActive(true);
+
+            foreach (CCampManageZone zone in _zones)
+            {
+                if (zone.slot.IsLocked)
+                {
+                    continue;
+                }
+
+                await UniTask.NextFrame(token, cancelImmediately: true);
+                part = zone.parts[0];
+                part.gameObject.SetActive(true);
+                _detail.gameObject.SetActive(part.UsesDetail);
+                await UniTask.NextFrame(token, cancelImmediately: true);
+                part.gameObject.SetActive(false);
+                part = null;
+
+                if (zone.parts[0].UsesList)
+                {
+                    _listPanel.gameObject.SetActive(true);
+                    int count = zone.source.GetList(EUpgradeSort.Level, false).Count;
+                    for (int i = 0; i < count; i++)
+                    {
+                        await UniTask.NextFrame(token, cancelImmediately: true);
+                        _listPanel.PrepareCard(count);
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 구역 진입 또는 캠프 종료
+        }
+        finally
+        {
+            screen.gameObject.SetActive(false);
+            if (part != null)
+            {
+                part.gameObject.SetActive(false);
+            }
+
+            _listPanel.gameObject.SetActive(showList);
+            _detail.gameObject.SetActive(showDetail);
+            screen.alpha = alpha;
+            screen.interactable = interactable;
+            screen.blocksRaycasts = blocksRaycasts;
+            _prepareCts.Dispose();
+            _prepareCts = null;
+        }
     }
     #endregion
 

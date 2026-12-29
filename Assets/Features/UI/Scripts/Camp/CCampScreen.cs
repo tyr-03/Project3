@@ -44,6 +44,7 @@ public abstract class CCampScreen : CUIWindow
     #region 프로퍼티
     // 이 화면을 연 구역 줄. 상속한 클래스가 OnOpened에서 읽는다. (null일 수 있음)
     protected CCampSlot OpenSlot => _openSlot;
+    protected CanvasGroup TransitionScreen => _transitionScreen;
     protected bool IsTransitioning => _transition != null && _transition.IsMoving;
     #endregion
 
@@ -89,6 +90,7 @@ public abstract class CCampScreen : CUIWindow
             return;
         }
 
+        OnBeforeOpen();
         _openSlot = slot;
 
         // 먼저 열림으로 등록 (OnOpened 안에서 IsOpen을 보는 화면이 있음). 첫 선택은 화면을 켠 뒤에 한다.
@@ -182,6 +184,11 @@ public abstract class CCampScreen : CUIWindow
 
         Close();
         return true;
+    }
+
+    // 화면 등록과 카메라 전환 전에 대기 중인 준비 작업을 끝낸다.
+    protected virtual void OnBeforeOpen()
+    {
     }
 
     /// <summary>
