@@ -3,17 +3,26 @@ using UnityEngine;
 
 /// <summary>
 /// [SK] 버프 / 회복 화면 테두리 효과
-///  - 버프(BuffEdge): CSkillSystem.OnBuffStarted / OnBuffEnded를 구독하고, 걸린 버프가 하나라도 남아 있으면 유지
+///  - 버프: CSkillSystem.OnBuffStarted / OnBuffEnded를 구독하고, 버프 종류에 맞는 테두리를 버프가 끝날 때까지 유지
+///    쉴드 → ShieldEdge, 무적 → InvincibleEdge, 그 외 → BuffEdge. 쉴드와 무적이 겹치면 둘 다 표시 (무적이 위)
 ///  - 회복(HealEdge): CSkillSystem.OnPlayerHealed를 구독하고, 실제로 회복될 때마다 _healDuration 동안 켬
 /// 연동 방법
 ///  - 프리팹: Skill/Prefabs/SkillBuffScreenEdge. 전투 씬에 놓으면 켜지고, 빼면 테두리 효과가 사라짐
-///  - 테두리 모양 / 밝기 / 깜빡임은 ScreenEdge의 BuffEdge / HealEdge 프리팹(CScreenEdgeEffect)에서 조정
+///  - 쉴드 / 무적 테두리의 밝기 / 일렁임은 Skill/Prefabs의 ShieldEdge / InvincibleEdge 프리팹(CScreenEdgeEffect)에서 조정
+///  - 그 외 버프 / 회복 테두리는 ScreenEdge의 BuffEdge / HealEdge 프리팹에서 조정
 /// </summary>
 public class CSkillBuffScreenEdge : MonoBehaviour
 {
     #region 인스펙터
     [Header("버프")]
+    [Tooltip("쉴드 / 무적이 아닌 버프에 켜는 테두리. 아래 전용 테두리가 비어 있으면 대신 사용")]
     [SerializeField] private CScreenEdgeEffect _edge;
+
+    [Tooltip("쉴드 전용 테두리")]
+    [SerializeField] private CScreenEdgeEffect _shieldEdge;
+
+    [Tooltip("무적 전용 테두리")]
+    [SerializeField] private CScreenEdgeEffect _invincibleEdge;
 
     [Tooltip("테두리를 켜지 않을 버프 (비우면 모든 시간제 버프에 켜짐)")]
     [SerializeField] private SkillEffectType[] _ignoredBuffs = new SkillEffectType[0];
@@ -96,9 +105,34 @@ public class CSkillBuffScreenEdge : MonoBehaviour
         _boundSkillSystem = null;
         _activeBuffs.Clear();
 
-        if (_edge != null)
+        EndEdge(_edge);
+        EndEdge(_shieldEdge);
+        EndEdge(_invincibleEdge);
+    }
+
+    /// <summary>
+    /// 버프 종류에 맞는 테두리. 전용 테두리가 연결되지 않았으면 공용 테두리(_edge)
+    /// </summary>
+    private CScreenEdgeEffect GetEdge(SkillEffectType type)
+    {
+        switch (type)
         {
-            _edge.End(this);
+            case SkillEffectType.Shield:
+                return _shieldEdge != null ? _shieldEdge : _edge;
+
+            case SkillEffectType.Invincible:
+                return _invincibleEdge != null ? _invincibleEdge : _edge;
+
+            default:
+                return _edge;
+        }
+    }
+
+    private void EndEdge(CScreenEdgeEffect edge)
+    {
+        if (edge != null)
+        {
+            edge.End(this);
         }
     }
 
@@ -110,17 +144,25 @@ public class CSkillBuffScreenEdge : MonoBehaviour
         }
 
         _activeBuffs.Add(type);
-        _edge.Begin(this);
+        GetEdge(type).Begin(this);
     }
 
     private void HandleBuffEnded(SkillEffectType type)
     {
         _activeBuffs.Remove(type);
 
-        if (_activeBuffs.Count == 0)
+        CScreenEdgeEffect edge = GetEdge(type);
+
+        // 같은 테두리를 쓰는 다른 버프가 남아 있으면 유지
+        foreach (SkillEffectType activeType in _activeBuffs)
         {
-            _edge.End(this);
+            if (GetEdge(activeType) == edge)
+            {
+                return;
+            }
         }
+
+        EndEdge(edge);
     }
 
     private void HandlePlayerHealed(float healed)

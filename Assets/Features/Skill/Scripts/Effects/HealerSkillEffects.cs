@@ -7,6 +7,9 @@
 /// </summary>
 public class CHealEffect : ISkillEffect
 {
+    // 이보다 작은 초과 회복은 소수점 계산 오차로 보고 무시 (넘치지 않았는데 쉴드가 생기는 것 방지)
+    private const float MinOverheal = 0.01f;
+
     public SkillEffectType Type => SkillEffectType.Heal;
 
     public void Execute(SkillCastContext context)
@@ -20,7 +23,14 @@ public class CHealEffect : ISkillEffect
 
         float amount = context.Amount;
         float healed = player.Heal(amount);
-        context.Overheal += Mathf.Max(0f, amount - healed);
+
+        float overheal = amount - healed;
+
+        if (overheal > MinOverheal)
+        {
+            context.Overheal += overheal;
+        }
+
         context.System.NotifyPlayerHealed(healed);
         context.System.SpawnVfxOnPlayer(context.Unlock);
     }

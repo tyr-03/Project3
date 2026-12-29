@@ -33,7 +33,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     [Header("Animation Variation")]
     [SerializeField] private float _animSpeedMin = 0.85f;
     [SerializeField] private float _animSpeedMax = 1.15f;
-
+    [Tooltip("체크시 에스터 스턴에 걸렸을 때도 그로기 애니메이션 재생")]
+    [SerializeField] private bool _useGroggyAnimOnStun = true;
     #endregion
 
     #region Fields
@@ -45,6 +46,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private static readonly int _baseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int _colorId = Shader.PropertyToID("_Color");
     private static readonly int _glTFBaseColorId = Shader.PropertyToID("baseColorFactor");
+    private static readonly int _animIsGroggyHash = Animator.StringToHash("IsGroggy");
 
     private CEnemyDataSO _data;
     private EnemyStatData _runtimeStat;
@@ -67,6 +69,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private bool _isAnimParamsCached;
     private bool _hasAnimOffsetParam;
     private bool _hasMoveMirrorParam;
+    private bool _hasIsGroggyParam;
 
     private Vector3 _defaultLocalScale = Vector3.one;
     private bool _isDefaultsCached;
@@ -107,6 +110,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     public float ArmorDamageReduction => _armorDamageReduction;
     public float BreakDamageMultiplier => _breakDamageMultiplier;
     public bool IsTargeted => _isTargeted;
+    private bool IsGroggyAnimActive => IsAlive && (_isArmorBroken || (_useGroggyAnimOnStun && _isStunned));
     #endregion
 
     public event Action<CEnemyController> OnEnemyDied;
@@ -240,6 +244,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         ResetAnimatorState();
         SetState(EEnemyState.Move);
         ApplyAnimationVariation();
+        RefreshGroggyAnimation();
         OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
         OnArmorChanged?.Invoke(_currentArmor, _maxArmor);
         OnTargetedChanged?.Invoke(false);
@@ -270,6 +275,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _isArmorBroken = false;
         _armorBreakEndTime = 0.0f;
         _isTargeted = false;
+        _isStunned = false;
+
+        if (_animator != null && _hasIsGroggyParam)
+        {
+            _animator.SetBool(_animIsGroggyHash, false);
+        }
 
         if (_isDefaultsCached)
         {
@@ -414,21 +425,30 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     // [SK-04] 스턴 / 감속 만료 처리
     private void UpdateStatusEffects()
     {
+        bool groggyStateChanged = false;
+
         if (_isStunned && Time.time >= _stunEndTime)
         {
             _isStunned = false;
+            groggyStateChanged = true;
             SetState(EEnemyState.Move);
         }
 
         if (_isArmorBroken && Time.time >= _armorBreakEndTime)
         {
             _isArmorBroken = false;
+            groggyStateChanged = true;
         }
 
         if (_moveSpeedMultiplier < 1.0f && Time.time >= _slowEndTime)
         {
             _moveSpeedMultiplier = 1.0f;
             UpdateAnimatorSpeed();
+        }
+
+        if (groggyStateChanged)
+        {
+            RefreshGroggyAnimation();
         }
     }
 
@@ -625,6 +645,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _armorBreakEndTime = Time.time + _breakDuration;
 
         ApplyStun(_breakDuration);
+        RefreshGroggyAnimation();
         OnArmorBroken?.Invoke(_breakDuration);
         Debug.Log($"아머 파괴! {_breakDuration:F1}초 그로기 + 받는 피해 x{_breakDamageMultiplier:F1}");
     }
@@ -670,6 +691,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _stunEndTime = _isStunned ? Mathf.Max(_stunEndTime, Time.time + duration) : Time.time + duration;
         _isStunned = true;
         SetMovingAnimation(false);
+        RefreshGroggyAnimation();
     }
 
     // [SK-04] 에스퍼 중력: duration 동안 이동속도를 ratio만큼 감소. 겹치면 더 강한 감속 우선, 시간은 연장
@@ -698,6 +720,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _isAnimParamsCached = true;
         _hasAnimOffsetParam = false;
         _hasMoveMirrorParam = false;
+        _hasIsGroggyParam = false;
 
         AnimatorControllerParameter[] parameters = _animator.parameters;
         for (int i = 0; i < parameters.Length; i++)
@@ -707,9 +730,13 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             {
                 _hasAnimOffsetParam = true;
             }
-            else if (hash == _animOffsetHash)
+            else if (hash == _animMirrorHash)
             {
                 _hasMoveMirrorParam = true;
+            }
+            else if (hash == _animIsGroggyHash)
+            {
+                _hasIsGroggyParam = true;
             }
         }
     }
@@ -745,7 +772,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             return;
         }
 
-        _animator.speed = _state == EEnemyState.Dead ? 1.0f : _baseAnimSpeed * _moveSpeedMultiplier;
+        _animator.speed = (_state == EEnemyState.Dead || IsGroggyAnimActive) ? 1.0f : _baseAnimSpeed * _moveSpeedMultiplier;
     }
 
     private void ResetAnimatorState()
@@ -757,6 +784,16 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         _animator.Rebind();
         _animator.Update(0.0f);
+    }
+
+    private void RefreshGroggyAnimation()
+    {
+        if (_animator != null && _hasIsGroggyParam)
+        {
+            _animator.SetBool(_animIsGroggyHash, IsGroggyAnimActive);
+        }
+
+        UpdateAnimatorSpeed();
     }
 
     private void SetState(EEnemyState nextState)
@@ -778,8 +815,10 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _state = EEnemyState.Dead;
         _isWaitingPoolReturn = true;
         _deathTimer = 0.0f;
+        _isStunned = false;
         _isArmorBroken = false;
         SetTargeted(false);
+        RefreshGroggyAnimation();
 
         if (_hitCollider != null)
         {
