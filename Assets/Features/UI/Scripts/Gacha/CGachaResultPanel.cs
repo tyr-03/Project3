@@ -203,6 +203,7 @@ public class CGachaResultPanel : CUIWindow
             return;
         }
 
+        StopSound();
         StopReveal(false);
         _onRetry = null;
         _root.SetActive(false);
@@ -219,7 +220,7 @@ public class CGachaResultPanel : CUIWindow
         // 10회 공개 중 뒤로가기는 전체 스킵
         if (_isPlaying)
         {
-            StopReveal(true);
+            OnClickSkip();
             return true;
         }
 
@@ -327,7 +328,17 @@ public class CGachaResultPanel : CUIWindow
     // 버튼을 눌렀을 때
     private void OnClickSkip()
     {
+        StopSound();
         StopReveal(true);
+    }
+
+    // 등급 소리가 창보다 길어, 스킵하거나 닫을 때 끊는다
+    private void StopSound()
+    {
+        if (CSoundcontrollerGacha.Instance != null)
+        {
+            CSoundcontrollerGacha.Instance.StopPlaying();
+        }
     }
 
     // [다음] 버튼, 큰 화면 클릭: 다음 공개로 넘김
