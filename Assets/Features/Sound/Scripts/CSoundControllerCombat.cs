@@ -1,4 +1,5 @@
 using Cysharp.Threading.Tasks;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
@@ -8,7 +9,7 @@ public enum ECombatSound
 {
     Horde,
     Clear,
-    Defeat
+    Defeat, 
 }
 public class CSoundControllerCombat : CSoundController
 {
@@ -19,15 +20,24 @@ public class CSoundControllerCombat : CSoundController
     #endregion
 
     #region 내부 변수
+    private Dictionary<ECombatSound, string> _combatSoundDi = new();
     private CancellationTokenSource _cts;
     #endregion
-     
+
     #region 이벤트 함수 
+
+    protected override void Awake()
+    {
+        base.Awake();
+
+        InitDi();
+    }
+
     protected override void Start()
     {
         base.Start();
            
-        FadeIn();
+        FadeIn(); 
     }
      
     protected override void OnEnable()
@@ -47,7 +57,7 @@ public class CSoundControllerCombat : CSoundController
     #region 퍼블릭 함수 
     public void PlayCombatSound(ECombatSound sound)
     {
-        string name = sound.ToString();
+        string name = _combatSoundDi[sound];
 
         if (!_soundClip.Clips.ContainsKey(name))
         {
@@ -57,7 +67,7 @@ public class CSoundControllerCombat : CSoundController
 
         _source.PlayOneShot(_soundClip.Clips[name]);
     }
-
+     
     /// <summary>
     /// 재생하던 음원을 페이드 아웃하면서 멈추는 것
     /// </summary> 
@@ -82,7 +92,24 @@ public class CSoundControllerCombat : CSoundController
     }
     #endregion
 
-    #region 내부 함수 
+    #region 내부 함수  
+    private void InitDi()
+    {
+        foreach (ECombatSound key in Enum.GetValues(typeof(ECombatSound)))
+        {
+            foreach (var clip in _soundClip.Clips)
+            {
+                if (clip.Key == key.ToString())
+                {
+                    _combatSoundDi.Add(key, clip.Key);
+
+                    break;
+                }
+            }
+
+        }
+    }
+
     private async UniTask FadeOutSound(CancellationToken token)
     {
 
@@ -96,6 +123,7 @@ public class CSoundControllerCombat : CSoundController
 
     private void BindCombat()
     {
+        
         _combat.OnHordeStarted += HordeSound;
         _combat.OnHordeEnded += HordeEnd;
         _combat.OnStageCleared += StageClearSound;
@@ -109,6 +137,7 @@ public class CSoundControllerCombat : CSoundController
         _combat.OnStageFailed -= StageDefeatSound;
     }
 
+    
     private void HordeSound(float time)
     { 
         PlayCombatSound(ECombatSound.Horde); 

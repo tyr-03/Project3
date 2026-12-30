@@ -1,6 +1,7 @@
 
 using Cysharp.Threading.Tasks;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -22,6 +23,7 @@ public class CSoundControllerUI : CSoundController
 
     #region 내부 변수
     private CPointerInputHandler _pointInstance;
+    private Dictionary<EUISound, string> _uiSoundDi = new();
     #endregion
      
     #region 이벤트 함수 
@@ -36,6 +38,8 @@ public class CSoundControllerUI : CSoundController
         Instance = this;
 
         base.Awake();
+
+        InitDi();
     }
 
     protected override void Start()
@@ -77,7 +81,7 @@ public class CSoundControllerUI : CSoundController
     
     public void PlayUISound(EUISound sound)
     {
-        string name = sound.ToString();
+        string name = _uiSoundDi[sound];
 
         if (!_soundClip.Clips.ContainsKey(name))
         {
@@ -106,9 +110,27 @@ public class CSoundControllerUI : CSoundController
     public void StopSound()
     {
         _source.Stop();
-    } 
+    }
     #endregion
-     
+ 
+    private void InitDi()
+    {
+        foreach (EUISound key in Enum.GetValues(typeof(EUISound)))
+        {
+            foreach (var clip in _soundClip.Clips)
+            {
+                if (clip.Key == key.ToString())
+                {
+                    _uiSoundDi.Add(key, clip.Key);
+
+                    break;
+                }
+            }
+
+        }
+    }
+
+
     /// <summary>
     /// 포인터가 호버 대상 위로 들어갈때만 사운드 출력
     /// </summary> 
@@ -116,7 +138,7 @@ public class CSoundControllerUI : CSoundController
     {
         if (hoverChanged)
         {
-            _source.PlayOneShot(_soundClip.Clips[EUISound.Hover.ToString()]);
+            PlayUISound(EUISound.Hover);
         }
     }
     /// <summary>
@@ -126,7 +148,7 @@ public class CSoundControllerUI : CSoundController
     {
         if (onClicked)
         {
-            _source.PlayOneShot(_soundClip.Clips[EUISound.Click.ToString()]);
+            PlayUISound(EUISound.Click); 
         }
     }
 

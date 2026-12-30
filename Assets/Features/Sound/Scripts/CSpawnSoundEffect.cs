@@ -38,7 +38,7 @@ public class CSpawnSoundEffect<T> : MonoBehaviour where T : CSpawnSoundEffect<T>
 
 
     #region 이벤트 함수 
-    protected void Awake()
+    protected virtual void Awake()
     {
         if(Instance != null && Instance != this)
         {
@@ -64,7 +64,7 @@ public class CSpawnSoundEffect<T> : MonoBehaviour where T : CSpawnSoundEffect<T>
             Instance = null;
         }
     }
-    protected void Start()
+    protected virtual void Start()
     {
         TryBindSubscribe();
     }
