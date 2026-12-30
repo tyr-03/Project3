@@ -8,14 +8,14 @@ using TMPro;
 #region 상세 설명
 /*
 [역할 나눔]
-- CKeyBindingSettings : 저장·불러오기·중복 검사 같은 "규칙" (static)
+- CKeyBindingSettings : 저장, 불러오기, 중복 검사 같은 "규칙" (static)
 - CKeyRebinder        : 키 하나를 실제로 바꾸는 "작업"
 - CKeyBindingRow      : 목록 한 줄의 "모양"
 - CKeyBindingPanel(이 클래스) : 위 셋을 묶어 화면을 만드는 "조립자"
 
 - 패널이 꺼질 때 진행 중인 변경을 취소하고 변경값을 저장한다.
-- "기본값 복원"은 확인 창에서 한 번 더 확인한 뒤 지금 탭(키보드·마우스 / 게임패드)만 되돌린다.
-- 빈 "-" 칸은 입력 에셋에 경로가 빈 키로 들어 있다. 다른 칸처럼 골라 새 입력을 넣고, 저장·중복 검사·기본값 복원(다시 "-")도 같다.
+- "기본값 복원"은 확인 창에서 한 번 더 확인한 뒤 지금 탭(키보드, 마우스 / 게임패드)만 되돌린다.
+- 빈 "-" 칸은 입력 에셋에 경로가 빈 키로 들어 있다. 다른 칸처럼 골라 새 입력을 넣고, 저장, 중복 검사, 기본값 복원(다시 "-")도 같다.
   에셋에 그 장치 그룹의 키 자리가 아예 없는 칸만 바꿀 수 없다. (항목을 새로 추가하면 에셋에 빈 키를 함께 넣는다)
 - 열 때는 마지막으로 쓴 장치의 탭을 보여 준다. 열려 있는 동안 장치가 바뀌어도 탭은 그대로 둔다.
 - 방향 입력 이동은 줄 순서대로 직접 정한다. 자동 이동에 맡기면 왼쪽 메뉴 열로 빠질 수 있다.
@@ -33,7 +33,7 @@ public class CKeyBindingPanel : MonoBehaviour
     #region 상수
     // 확인 창 문구 (\n 줄바꿈)
     private const string RestoreTitle = "입력 초기화";
-    private const string RestoreKeyboardMessage = "키보드·마우스 입력을 모두 기본값으로 되돌릴까요?";
+    private const string RestoreKeyboardMessage = "키보드, 마우스 입력을 모두 기본값으로 되돌릴까요?";
     private const string RestoreGamepadMessage = "게임패드 입력을 모두 기본값으로 되돌릴까요?";
     private const string RestoreText = "되돌리기";
     private const string CancelText = "취소";
@@ -150,8 +150,7 @@ public class CKeyBindingPanel : MonoBehaviour
         string message = isGamepad ? RestoreGamepadMessage : RestoreKeyboardMessage;
 
         // 처음 선택은 취소 쪽 (실수 방지)
-        // 바꾼 키가 모두 사라지므로 주의 색조
-        _confirmDialog.SetStyle(RestoreTitle, EConfirmTone.Caution).SetIcons(_restoreIcon, _cancelIcon)
+        _confirmDialog.SetTitle(RestoreTitle).SetIcons(_restoreIcon, _cancelIcon)
             .Open(message, RestoreText, CancelText, RestoreDefaults, null);
     }
 
@@ -199,7 +198,7 @@ public class CKeyBindingPanel : MonoBehaviour
         RefreshNavigation();
     }
 
-    // 방향 입력 이동: 탭 · 되돌리기 → 첫 줄 → 아래 줄. 주·보조 칸은 좌우로 오감
+    // 방향 입력 이동: 탭, 되돌리기 → 첫 줄 → 아래 줄. 주, 보조 칸은 좌우로 오감
     private void RefreshNavigation()
     {
         if (_rows.Count == 0)

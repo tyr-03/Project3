@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -25,7 +26,7 @@ using TMPro;
 /// </summary>
 public class CAlphaUpgradePart : CCampManagePart
 {
-    [System.Serializable]
+    [Serializable]
     private struct GraphAxis
     {
         public Image background;

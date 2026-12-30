@@ -9,13 +9,13 @@ using Cysharp.Threading.Tasks;
 #region 상세 설명
 /*
 [공통 화면(Screen) + 갈아 끼우는 파트(Part)]
-연구실·무기고의 탭(알파, 편성, 강화)은 위 줄과 열고 닫는 방식이 같아 화면 하나(이 공통 화면)로 합치고,
+연구실, 무기고의 탭(알파, 편성, 강화)은 위 줄과 열고 닫는 방식이 같아 화면 하나(이 공통 화면)로 합치고,
 탭마다 다른 내용은 파트(CCampManagePart)로 나눠 갈아 끼운다.
-  공통 화면: 위쪽 [돌아가기], 탭 묶음(알파 / 편성 / 강화), 구역 묶음(연구실 / 무기고), 열기·닫기, 뒤로가기
+  공통 화면: 위쪽 [돌아가기], 탭 묶음(알파 / 편성 / 강화), 구역 묶음(연구실 / 무기고), 열기와 닫기, 뒤로가기
   빌려 쓰는 부품: 왼쪽 상세(CItemDetailView), 오른쪽 보유 목록(CUpgradeListPanel), 확인 창, 전체 능력치 창, 능력치 비교 창
   파트   : 왼쪽 아래 줄들, 아래 줄 버튼, 그 파트만의 단축키 (편성: CFormationPart, 강화: CUpgradePart)
 - 목록과 상세는 그것을 쓰는 파트(UsesList, UsesDetail)일 때만 켠다. 쓰지 않는 파트는 자기 배치를 직접 가진다.
-- 화면이 하나뿐이라 "한 번에 하나만 열기"가 저절로 지켜진다. 탭이나 구역을 바꿀 때 열고 닫는 일이 없어 선택·3D가 꼬이지 않는다.
+- 화면이 하나뿐이라 "한 번에 하나만 열기"가 저절로 지켜진다. 탭이나 구역을 바꿀 때 열고 닫는 일이 없어 선택, 3D가 꼬이지 않는다.
 - 파트를 넘기거나 닫기 전에 그 파트의 RequestLeave를 거친다.
 
 [구역]
@@ -32,9 +32,9 @@ using Cysharp.Threading.Tasks;
 */
 #endregion
 /// <summary>
-/// 캠프 연구실·무기고의 공통 화면(Screen). 위 줄과 열기·닫기를 맡고, 구역과 탭(파트)을 갈아 끼운다.
+/// 캠프 연구실, 무기고의 공통 화면(Screen). 위 줄과 열기, 닫기를 맡고, 구역과 탭(파트)을 갈아 끼운다.
 /// 사용 방법
-///  - UICampManage 프리팹에 있다. 연구실·무기고 구역 줄(CCampSlot)의 _screen에 연결하고, _zones에 구역별 내용을 채운다.
+///  - UICampManage 프리팹에 있다. 연구실, 무기고 구역 줄(CCampSlot)의 _screen에 연결하고, _zones에 구역별 내용을 채운다.
 ///  - 코드에서는 Open(연 구역 줄) / Close(). 파트는 Screen의 목록, 상세, 확인 창을 빌려 쓴다.
 /// </summary>
 public class CCampManageScreen : CCampScreen
@@ -55,7 +55,7 @@ public class CCampManageScreen : CCampScreen
     [Header("왼쪽 상세 (그림, 그래프, 이름)")]
     [SerializeField] private CItemDetailView _detail;
 
-    [Header("오른쪽 목록 · 공용 창")]
+    [Header("오른쪽 목록, 공용 창")]
     [SerializeField] private CUpgradeListPanel _listPanel;
     [SerializeField] private CConfirmDialog _confirmDialog;
     [SerializeField] private CStatTablePopup _statPopup;
@@ -208,7 +208,7 @@ public class CCampManageScreen : CCampScreen
     }
     #endregion
 
-    #region 열기·닫기
+    #region 열기, 닫기
     protected override void OnOpened()
     {
         _zoneIndex = FindZone(OpenSlot);
@@ -387,29 +387,6 @@ public class CCampManageScreen : CCampScreen
         Part.RequestLeave(() => DoMoveZone(next));
     }
 
-    /// <summary>
-    /// 동료(false) / 총기(true) 구역으로 옮긴다. 그 구역이 없거나 잠겼으면 false
-    /// </summary>
-    public bool MoveToZone(bool isGunMode)
-    {
-        if (!IsOpen)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < _zones.Length; i++)
-        {
-            if (i != _zoneIndex && _zones[i].isGunMode == isGunMode && !_zones[i].slot.IsLocked)
-            {
-                int target = i;
-                Part.RequestLeave(() => DoMoveZone(target));
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private void DoMoveZone(int zoneIndex)
     {
         if (!IsOpen || IsTransitioning || zoneIndex == _zoneIndex || _zones[zoneIndex].slot.IsLocked)
@@ -531,7 +508,7 @@ public class CCampManageScreen : CCampScreen
         SelectNow(Part.GetFirstSelected());
     }
 
-    // 지금 제공자의 바뀜 알림 켜기·끄기 (강화·편성 결과가 팀원 데이터에 반영되면 다시 그림)
+    // 지금 제공자의 바뀜 알림 켜기, 끄기 (강화, 편성 결과가 팀원 데이터에 반영되면 다시 그림)
     private void WatchSource()
     {
         _watchingSource = Source;
@@ -558,7 +535,7 @@ public class CCampManageScreen : CCampScreen
 
         if (input == null)
         {
-            // 단축키 없이도 마우스·이동·확인으로 모두 조작할 수 있어 경고만
+            // 단축키 없이도 마우스, 이동, 확인으로 모두 조작할 수 있어 경고만
             Debug.LogWarning("[CampManageScreen] CCampInputHandler가 씬에 없어 단축키를 쓸 수 없습니다.", this);
             return;
         }

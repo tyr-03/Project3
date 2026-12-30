@@ -13,7 +13,7 @@ using TMPro;
   글자 버튼은 버튼 안 글자를 그대로 입력한다.
 - 대소문자와 앞뒤 공백은 구분하지 않는다.
 - 이 창은 결과(OnConfirmed / OnCancelled)만 알린다. 기록을 지우고 캠프로 가는 일은 CTitleMenu가 한다.
-- 확인·취소 때는 창 오브젝트만 끈다. 창 닫기 등록은 OnDisable의 CloseWindow(false)가 하고,
+- 확인, 취소 때는 창 오브젝트만 끈다. 창 닫기 등록은 OnDisable의 CloseWindow(false)가 하고,
   선택은 결과를 받은 CTitleMenu가 메뉴 버튼으로 옮긴다.
 */
 #endregion
@@ -64,7 +64,7 @@ public class CNewGameDialog : CUIWindow
         _phraseLabel.text = Phrase;
 
         #region BindEvents
-        _inputField.onValueChanged.AddListener(OnInputChanged);
+        _inputField.onValueChanged.AddListener(HandleInputChanged);
         _confirmButton.onClick.AddListener(OnClickConfirm);
         _cancelButton.onClick.AddListener(OnClickCancel);
         _eraseButton.onClick.AddListener(OnClickErase);
@@ -126,7 +126,7 @@ public class CNewGameDialog : CUIWindow
         return string.Equals(text.Trim(), Phrase, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void OnInputChanged(string text)
+    private void HandleInputChanged(string text)
     {
         SetConfirmReady(IsPhraseMatched(text));
     }

@@ -206,7 +206,7 @@ public class CFormationSlot : MonoBehaviour, IDropHandler, IBeginDragHandler, ID
         if (companion != null)
         {
             _faceBackground.sprite = _art.GetGradeBackground(companion.grade);
-            _facePicture.sprite = companion.fullIllust != null ? companion.fullIllust : companion.illust;
+            _facePicture.sprite = CFormationReader.GetFullPicture(companion);
         }
     }
 

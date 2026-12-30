@@ -4,7 +4,7 @@ using TMPro;
 
 #region 상세 설명
 /*
-[최고 클리어 · 다음 도전]
+[최고 클리어, 다음 도전]
 캠프 오른쪽 아래 패널. 스테이지 진행 매니저(CStageProgressManager)의 최고 클리어 층을 읽어 그린다.
 - 최고 클리어: 깬 층이 없거나 0층만 깼으면 "없음"
 - 다음 도전: 최고 클리어 + 1층. 깬 층이 없으면 0층.다음 층 데이터가 없으면(마지막 층까지 깸) 다음 도전 칸을 숨긴다.
@@ -63,7 +63,7 @@ public class CCampProgressPanel : MonoBehaviour
 
     private void Start()
     {
-        // 매니저가 같은 씬의 Awake·Start에서 준비·불러오기를 하므로 한 번 더 읽음
+        // 매니저가 같은 씬의 Awake, Start에서 준비, 불러오기를 하므로 한 번 더 읽음
         Watch();
         Refresh();
     }

@@ -40,7 +40,7 @@ public partial class CFormationPart
 
         _selectedSlot = slot;
         Screen.Refresh();
-        Select(_skillView.GetFirstSelected());
+        CUISelection.Select(_skillView.GetFirstSelected());
     }
 
     private void DrawSkillView()

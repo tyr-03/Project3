@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0b493262a8996e47a637db0dd358845, type: 3}
+  m_Name: Dialogue_Battle_GunUnlock
+  m_EditorClassIdentifier: 
+  _lines:
+  - speaker: {fileID: 11400000, guid: cee60806984e0c64aa3fbd91e8101d50, type: 2}
+    expression: 5
+    text: "\uC18C\uC7A5\uB2D8, \uBB34\uAE30\uACE0\uC5D0\uC11C \uC751\uB2F5\uC774
+      \uC654\uC5B4\uC694!"
+  - speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+    expression: 0
+    text: "\uAC07\uD600 \uC788\uB358 \uC0AC\uB78C\uC740?"
+  - speaker: {fileID: 11400000, guid: cee60806984e0c64aa3fbd91e8101d50, type: 2}
+    expression: 1
+    text: "\uBB34\uC0AC\uD574\uC694.\n\uC5B4\uB5BB\uAC8C \uC800\uB7F0 \uC7A5\uBE44\uB85C
+      \uC5EC\uAE30\uAE4C\uC9C0 \uB0B4\uB824\uC654\uB0D0\uB294\uB370\uC694?"
+  - speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+    expression: 1
+    text: "\uB2E4\uD589\uD788 \uC0B4\uC544 \uC788\uC5C8\uAD70. \uC54C\uD30C, \uCEA0\uD504\uB85C
+      \uBCF5\uADC0\uD574\uB77C."

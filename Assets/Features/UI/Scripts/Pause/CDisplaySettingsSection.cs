@@ -61,7 +61,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     // 이 모니터에서 고를 수 있는 해상도 (재사용)
     private readonly List<Vector2Int> _resolutions = new List<Vector2Int>();
     private int _resolutionIndex;       // ‹ ›로 고르고 있는 해상도
-    private int _appliedIndex;          // 지금 적용된 해상도
+    private int _appliedIndex;          // 지금 적용된 해상도 (목록에 없는 크기면 -1)
     private bool _pendingFullscreenOff; // 전체 화면 해제 후 해상도 적용 대기 여부
 
     // 확인 창에서 되돌릴 때 쓸 이전 값
@@ -91,8 +91,8 @@ public class CDisplaySettingsSection : MonoBehaviour
         _previousResolutionButton.onClick.AddListener(OnClickPreviousResolution);
         _nextResolutionButton.onClick.AddListener(OnClickNextResolution);
         _resolutionValueButton.onClick.AddListener(OnClickResolutionValue);
-        _fullscreenToggle.onValueChanged.AddListener(OnFullscreenChanged);
-        _vSyncToggle.onValueChanged.AddListener(OnVSyncChanged);
+        _fullscreenToggle.onValueChanged.AddListener(HandleFullscreenChanged);
+        _vSyncToggle.onValueChanged.AddListener(HandleVSyncChanged);
         _previousFrameRateButton.onClick.AddListener(OnClickPreviousFrameRate);
         _nextFrameRateButton.onClick.AddListener(OnClickNextFrameRate);
         _frameRateValueButton.onClick.AddListener(OnClickNextFrameRate);
@@ -116,15 +116,13 @@ public class CDisplaySettingsSection : MonoBehaviour
 
         // 저장된 해상도부터 (목록에 없으면 넓이가 가장 가까운 것)
         CGameSettings.GetResolutions(_resolutions);
-        _resolutionIndex = _resolutions.IndexOf(CGameSettings.CurrentResolution);
+        _appliedIndex = _resolutions.IndexOf(CGameSettings.CurrentResolution);
+        _resolutionIndex = _appliedIndex;
 
         if (_resolutionIndex < 0)
         {
             _resolutionIndex = CGameSettings.FindNearestResolution(_resolutions, CGameSettings.CurrentResolution);
         }
-
-        // 처음엔 고른 것 = 적용된 것
-        _appliedIndex = _resolutionIndex;
 
         // 저장된 프레임의 배열 번호 (못 찾으면 0번째)
         _frameRateIndex = Mathf.Max(0, Array.IndexOf(CGameSettings.FrameRates, CGameSettings.TargetFrameRate));
@@ -136,7 +134,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     /// <summary>
     /// 전체 화면 토글 변경
     /// </summary>
-    private void OnFullscreenChanged(bool isOn)
+    private void HandleFullscreenChanged(bool isOn)
     {
         // 전체 화면 해제는 해상도를 고른 뒤 적용할 때 함께 반영 (창 크기를 고를 기회를 주려고)
         if (!isOn && CGameSettings.Fullscreen)
@@ -165,7 +163,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     /// <summary>
     /// 수직 동기화 토글 변경. 바로 적용하고 프레임 줄 갱신
     /// </summary>
-    private void OnVSyncChanged(bool isOn)
+    private void HandleVSyncChanged(bool isOn)
     {
         CGameSettings.SetVSync(isOn);
         RefreshFrameRateRow();
@@ -247,7 +245,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     /// </summary>
     private void OpenConfirm()
     {
-        _confirmDialog.SetStyle(ConfirmTitle, EConfirmTone.Info).SetIcons(_keepIcon, _revertIcon)
+        _confirmDialog.SetTitle(ConfirmTitle).SetIcons(_keepIcon, _revertIcon)
             .Open(ConfirmMessage, KeepText, RevertText, null, RevertDisplay, ConfirmSeconds, false);
     }
 

@@ -4,8 +4,8 @@ using TMPro;
 
 #region 상세 설명
 /*
-- 저장과 적용은 CGameSettings가 맡는다. 배경음·효과음은 CSoundManager로 전달되고, 효과음 슬라이더는 UI 소리도 함께 조절한다.
-- 씬에 CSoundManager가 없으면 배경음·효과음은 값만 저장된다.
+- 저장과 적용은 CGameSettings가 맡는다. 배경음, 효과음은 CSoundManager로 전달되고, 효과음 슬라이더는 UI 소리도 함께 조절한다.
+- 씬에 CSoundManager가 없으면 배경음, 효과음은 값만 저장된다.
 */
 #endregion
 /// <summary>
@@ -40,9 +40,9 @@ public class CAudioSettingsSection : MonoBehaviour
         #endregion
 
         #region BindEvents
-        _masterSlider.onValueChanged.AddListener(OnMasterChanged);
-        _bgmSlider.onValueChanged.AddListener(OnBgmChanged);
-        _sfxSlider.onValueChanged.AddListener(OnSfxChanged);
+        _masterSlider.onValueChanged.AddListener(HandleMasterChanged);
+        _bgmSlider.onValueChanged.AddListener(HandleBgmChanged);
+        _sfxSlider.onValueChanged.AddListener(HandleSfxChanged);
         #endregion
     }
 
@@ -57,19 +57,19 @@ public class CAudioSettingsSection : MonoBehaviour
     #endregion
 
     // 값을 기록하고 숫자 갱신
-    private void OnMasterChanged(float value)
+    private void HandleMasterChanged(float value)
     {
         CGameSettings.SetMasterVolume(value);
         RefreshTexts();
     }
 
-    private void OnBgmChanged(float value)
+    private void HandleBgmChanged(float value)
     {
         CGameSettings.SetBgmVolume(value);
         RefreshTexts();
     }
 
-    private void OnSfxChanged(float value)
+    private void HandleSfxChanged(float value)
     {
         CGameSettings.SetSfxVolume(value);
         RefreshTexts();

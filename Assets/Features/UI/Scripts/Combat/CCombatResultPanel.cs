@@ -3,7 +3,7 @@ using UnityEngine;
 
 #region 상세 설명
 /*
-[승리·패배 창의 공통 부분]
+[승리, 패배 창의 공통 부분]
 두 창은 문구와 결과 처리만 다르고, 공용 확인 창(CConfirmDialog)을 띄우는 방식은 같다.
 그래서 같은 부분은 이 부모 클래스에 두고, 자식은 SetRewards(...)와 OpenDialog(...)만 부른다.
 
@@ -13,7 +13,7 @@ using UnityEngine;
 */
 #endregion
 /// <summary>
-/// 전투 결과 창(승리·패배)의 부모 클래스. 확인 창이 떠 있는 동안 전투 입력과 일시정지를 맞춘다.
+/// 전투 결과 창(승리, 패배)의 부모 클래스. 확인 창이 떠 있는 동안 전투 입력과 일시정지를 맞춘다.
 /// 사용 방법
 ///  - 직접 붙이지 않고 상속한다. (CStageClearPanel, CStageFailPanel)
 ///  - 자식은 SetRewards(복제 물질, 복제 코어)로 획득한 자원을 쓴 뒤
@@ -30,7 +30,7 @@ public abstract class CCombatResultPanel : MonoBehaviour
     private const string AmountFormat = "+{0:N0}";
     #endregion
 
-    /// <summary>자식이 OpenDialog 전에 제목·색조를 정할 때 쓴다.</summary>
+    /// <summary>자식이 OpenDialog 전에 제목을 정할 때 쓴다.</summary>
     protected CConfirmDialog Dialog => _confirmDialog;
 
     #region 내부 변수
@@ -82,11 +82,11 @@ public abstract class CCombatResultPanel : MonoBehaviour
     protected void SetRewards(int matter, int core)
     {
         // 자원 이름은 창에 놓인 아이콘이 대신한다
-        _confirmDialog.SetDetail(null, string.Format(AmountFormat, matter));
+        _confirmDialog.SetDetail(string.Format(AmountFormat, matter));
 
         if (core > 0)
         {
-            _confirmDialog.SetSecondDetail(null, string.Format(AmountFormat, core));
+            _confirmDialog.SetSecondDetail(string.Format(AmountFormat, core));
         }
     }
 
@@ -125,7 +125,7 @@ public abstract class CCombatResultPanel : MonoBehaviour
     /// </summary>
     private void BlockCombatInput(bool isBlocked)
     {
-        var combatInput = CCombatInputHandler.Instance;
+        CCombatInputHandler combatInput = CCombatInputHandler.Instance;
 
         if (combatInput == null)
         {
@@ -145,7 +145,7 @@ public abstract class CCombatResultPanel : MonoBehaviour
     // 일시정지 변화 구독 (중복 방지 -= 후 +=)
     private void SubscribePause()
     {
-        var pauseMenu = CPauseMenu.Instance;
+        CPauseMenu pauseMenu = CPauseMenu.Instance;
 
         if (pauseMenu != null)
         {
@@ -156,7 +156,7 @@ public abstract class CCombatResultPanel : MonoBehaviour
 
     private void UnsubscribePause()
     {
-        var pauseMenu = CPauseMenu.Instance;
+        CPauseMenu pauseMenu = CPauseMenu.Instance;
 
         if (pauseMenu != null)
         {

@@ -9,10 +9,10 @@ using UnityEngine.UI;
 onClick은 "눌렀다 뗀 순간" 한 번만 알려 줘서 누르고 있는 시간을 알 수 없다.
 그래서 EventSystem 인터페이스로 누름(Down) / 뗌(Up) / 벗어남(Exit) / 확인 키(Submit)를 직접 받고,
 누르고 있는 시간은 Update에서 잰다. (인터페이스 함수는 반드시 public이어야 한다)
-같은 오브젝트의 Button은 선택 표시·색 변화·패드 이동용으로 그대로 쓴다. onClick에는 연결하지 않는다.
+같은 오브젝트의 Button은 선택 표시, 색 변화, 패드 이동용으로 그대로 쓴다. onClick에는 연결하지 않는다.
 
-- 마우스·터치: 버튼을 누르고 있는 동안. 떼거나 버튼 밖으로 나가면 멈춘다.
-- 키보드·패드: 버튼이 선택된 상태에서 확인 입력(Submit)을 누르고 있는 동안.
+- 마우스, 터치: 버튼을 누르고 있는 동안. 떼거나 버튼 밖으로 나가면 멈춘다.
+- 키보드, 패드: 버튼이 선택된 상태에서 확인 입력(Submit)을 누르고 있는 동안.
 - Repeat(반복) 모드: 누르자마자 OnRepeat 한 번, _repeatDelay 뒤부터 반복하며 점점 빨라진다.
 - 게이지 그리기는 CHoldGauge가 맡는다. 이 클래스는 시간만 잰다.
 - 일시정지 중(timeScale 0)에도 동작하도록 unscaledDeltaTime을 쓴다.
@@ -46,7 +46,7 @@ public class CHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     #region 내부 변수
     private Button _button;             // 같은 오브젝트의 Button (없어도 동작한다)
     private bool _isHolding;            // 지금 누르고 있는 중인지
-    private bool _isSubmitHolding;      // 확인 키로 누르고 있는지 (아니면 마우스·터치)
+    private bool _isSubmitHolding;      // 확인 키로 누르고 있는지 (아니면 마우스, 터치)
     private float _holdElapsed;         // 누르고 있은 시간 (확정 모드)
     private float _nextRepeatTime;      // 다음 반복까지 남은 시간 (반복 모드)
     private float _currentInterval;     // 지금 반복 간격 (반복 모드)
@@ -56,14 +56,13 @@ public class CHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     // 확정 모드 진행도 (0 ~ 1). 반복 모드는 항상 0
     public float Progress => _isHolding && _mode == EHoldMode.Confirm ? Mathf.Clamp01(_holdElapsed / _holdTime) : 0.0f;
     public bool IsHolding => _isHolding;
+    // 확정 모드에서 끝까지 누르는 데 걸리는 시간(초)
+    public float HoldTime => _holdTime;
     #endregion
 
     #region 이벤트
-    public event Action OnHoldStarted;
     public event Action OnHoldCompleted;
     public event Action OnRepeat;
-    // OnHoldStopped: 끝까지 누르기 전에 뗐거나 반복이 끝났을 때 (StopHold 포함)
-    public event Action OnHoldStopped;
     #endregion
 
     #region 이벤트 함수
@@ -129,7 +128,7 @@ public class CHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     #endregion
 
     /// <summary>
-    /// 마우스·터치 누름 (왼쪽 버튼만)
+    /// 마우스, 터치 누름 (왼쪽 버튼만)
     /// </summary>
     public void OnPointerDown(PointerEventData eventData)
     {
@@ -178,7 +177,6 @@ public class CHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         _isHolding = false;
         _isSubmitHolding = false;
         _holdElapsed = 0.0f;
-        OnHoldStopped?.Invoke();
     }
 
     // 이미 누르는 중이면 무시
@@ -194,8 +192,6 @@ public class CHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         _holdElapsed = 0.0f;
         _currentInterval = _repeatInterval;
         _nextRepeatTime = _repeatDelay;
-
-        OnHoldStarted?.Invoke();
 
         // 반복 모드는 누르자마자 한 번 실행
         if (_mode == EHoldMode.Repeat)
@@ -213,7 +209,7 @@ public class CHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
             return;
         }
 
-        // 완료는 한 번만 알리고 OnHoldStopped는 부르지 않음
+        // 완료는 한 번만 알림
         _isHolding = false;
         _isSubmitHolding = false;
         _holdElapsed = 0.0f;

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68ca550d9971c76448b165e4e3175524, type: 3}
+  m_Name: Topic_PriorityTarget
+  m_EditorClassIdentifier: 
+  _id: priority_target
+  _title: "\uB300\uC0C1 \uACF5\uACA9"
+  _picture: {fileID: 21300000, guid: fbfbf28fc01e1864eb6134d8a3c6b6bf, type: 3}
+  _rows:
+  - icon: {fileID: 21300000, guid: f95d45dcd498dfc4cb46e3e3e1abb1d9, type: 3}
+    actionName: UI/Click
+    text: "\uC801\uC744 \uACE0\uB974\uBA74 \uC54C\uD30C\uC640 \uB3D9\uB8CC\uAC00
+      \uADF8 \uC801\uBD80\uD130 \uACF5\uACA9\uD569\uB2C8\uB2E4."
+  - icon: {fileID: 0}
+    actionName: Gameplay/Target
+    text: "\uB300\uC0C1 \uC124\uC815\uC5D0\uC11C \uB3D9\uB8CC\uAC00 \uB178\uB9B4
+      \uC801\uC744 \uC815\uD560 \uC218\uB3C4 \uC788\uC2B5\uB2C8\uB2E4."

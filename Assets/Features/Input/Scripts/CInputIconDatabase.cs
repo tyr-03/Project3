@@ -2,7 +2,7 @@ using UnityEngine;
 
 #region 상세 설명
 /*
-- 키보드·마우스 바인딩은 Keyboard 표, 패드 바인딩은 지금 쓰는 패드 종류의 표에서 찾는다.
+- 키보드, 마우스 바인딩은 Keyboard 표, 패드 바인딩은 지금 쓰는 패드 종류의 표에서 찾는다.
 - 찾지 못하면 Generic 표에서 한 번 더 찾고, 그래도 없으면 TextKeyIcon(빈 키 모양) 위에 글자를 얹어 보여 준다. (CInputPromptIcon에서 처리)
 */
 #endregion
@@ -66,7 +66,7 @@ public class CInputIconDatabase : ScriptableObject
     /// </summary>
     private CInputIconData GetTable(string deviceLayout)
     {
-        // 키보드·마우스는 같은 표
+        // 키보드, 마우스는 같은 표
         if (deviceLayout == KeyboardLayout || deviceLayout == MouseLayout)
         {
             return _keyboard;
