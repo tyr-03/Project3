@@ -35,6 +35,18 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     [SerializeField] private float _animSpeedMax = 1.15f;
     [Tooltip("체크시 에스터 스턴에 걸렸을 때도 그로기 애니메이션 재생")]
     [SerializeField] private bool _useGroggyAnimOnStun = true;
+
+    [Header("Bullet Hit Stagger")]
+    [Tooltip("권총 총알에 맞았을 때 걸음과 애니메이션이 멈칫하는 시간(초). 0이면 경직 없음")]
+    [SerializeField] private float _pistolStaggerDuration = 0.15f;
+    [Tooltip("돌격소총 경직 시간(초)")]
+    [SerializeField] private float _arStaggerDuration = 0.2f;
+    [Tooltip("샷건 경직 시간(초)")]
+    [SerializeField] private float _shotgunStaggerDuration = 0.3f;
+    [Tooltip("저격총 경직 시간(초)")]
+    [SerializeField] private float _sniperStaggerDuration = 0.45f;
+    [Tooltip("경직이 시작된 뒤 다시 경직될 수 있을 때까지의 시간(초). 이 안에 더 강한 총에 맞으면 차이만큼만 더 멈춘다")]
+    [SerializeField] private float _hitStaggerInterval = 1.0f;
     #endregion
 
     #region Fields
@@ -62,6 +74,10 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private bool _isStunned;
     private float _stunEndTime;
     private float _slowEndTime;
+    private bool _isHitStaggered;
+    private float _hitStaggerEndTime;
+    private float _nextHitStaggerTime;
+    private float _appliedStaggerDuration; // 이번 간격 안에서 이미 적용한 경직 시간
     private bool _isWaitingPoolReturn;
     private float _effectiveAttackRange;
     private float _attackLaneOffsetZ;
@@ -241,6 +257,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _isWaitingPoolReturn = false;
         _stunEndTime = 0.0f;
         _slowEndTime = 0.0f;
+        ResetHitStagger();
         _maxArmor = modifier.ArmorRatio > 0.0f ? _runtimeStat.MaxHp * modifier.ArmorRatio : 0.0f;
         _currentArmor = _maxArmor;
         _armorDamageReduction = Mathf.Clamp(modifier.ArmorDamageReduction, 0.0f, 0.9f);
@@ -284,6 +301,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _moveSpeedMultiplier = 1.0f;
         _stunEndTime = 0.0f;
         _slowEndTime = 0.0f;
+        ResetHitStagger();
         _isGiant = false;
         _isElite = false;
         _isRequiredClearTarget = false;
@@ -480,6 +498,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             UpdateAnimatorSpeed();
         }
 
+        if (_isHitStaggered && Time.time >= _hitStaggerEndTime)
+        {
+            _isHitStaggered = false;
+            UpdateAnimatorSpeed();
+        }
+
         if (groggyStateChanged)
         {
             RefreshGroggyAnimation();
@@ -509,6 +533,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private void UpdateMove()
     {
         _attackTimer = Mathf.Min(_attackTimer + Time.deltaTime, GetReadyAttackTimer());
+
+        // [총알 경직] 공격 대기 시간은 그대로 흐르고 걸음만 멈춘다
+        if (_isHitStaggered)
+        {
+            return;
+        }
 
         Vector3 toTarget = GetLaneTargetPosition() - transform.position;
         toTarget.y = 0.0f;
@@ -680,7 +710,70 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         if (_currentHp <= 0.0f)
         {
             Die();
+            return;
         }
+
+        if (context.SourceType == EDamageSourceType.Bullet)
+        {
+            TryStartHitStagger(GetHitStaggerDuration(context.Attacker));
+        }
+    }
+
+    // [총알 경직] 총알에 맞으면 잠깐 멈칫한다. 아머가 남았거나 기절/그로기 중이면 적용하지 않는다
+    private void TryStartHitStagger(float duration)
+    {
+        if (duration <= 0.0f || HasArmor || _isStunned || _isArmorBroken)
+        {
+            return;
+        }
+
+        if (Time.time >= _nextHitStaggerTime)
+        {
+            _appliedStaggerDuration = 0.0f;
+            _nextHitStaggerTime = Time.time + Mathf.Max(duration, _hitStaggerInterval);
+        }
+
+        // 간격 안에서는 더 강한 총에 맞았을 때만 차이만큼 더 멈춘다
+        float additionalDuration = duration - _appliedStaggerDuration;
+        if (additionalDuration <= 0.0f)
+        {
+            return;
+        }
+
+        _appliedStaggerDuration = duration;
+        _hitStaggerEndTime = Mathf.Max(_hitStaggerEndTime, Time.time) + additionalDuration;
+        _isHitStaggered = true;
+        UpdateAnimatorSpeed();
+    }
+
+    // [총알 경직] 쏜 총의 종류에 맞는 경직 시간. 총 종류를 알 수 없으면 권총 값을 쓴다
+    private float GetHitStaggerDuration(GameObject attacker)
+    {
+        GunType gunType = GunType.Pistol;
+        if (attacker != null && attacker.TryGetComponent(out CWeaponShooter shooter))
+        {
+            gunType = shooter.AmmoType;
+        }
+
+        switch (gunType)
+        {
+            case GunType.AR:
+                return _arStaggerDuration;
+            case GunType.Shotgun:
+                return _shotgunStaggerDuration;
+            case GunType.Sniper:
+                return _sniperStaggerDuration;
+            default:
+                return _pistolStaggerDuration;
+        }
+    }
+
+    private void ResetHitStagger()
+    {
+        _isHitStaggered = false;
+        _hitStaggerEndTime = 0.0f;
+        _nextHitStaggerTime = 0.0f;
+        _appliedStaggerDuration = 0.0f;
     }
 
     private void TriggerArmorBreak()
@@ -735,6 +828,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         _stunEndTime = _isStunned ? Mathf.Max(_stunEndTime, Time.time + duration) : Time.time + duration;
         _isStunned = true;
+        _isHitStaggered = false;
         if (_animator != null) _animator.ResetTrigger(_animAttackHash);
         SetMovingAnimation(false);
         RefreshGroggyAnimation();
@@ -823,6 +917,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             return;
         }
 
+        if (_isHitStaggered)
+        {
+            _animator.speed = 0.0f;
+            return;
+        }
+
         _animator.speed = (_state == EEnemyState.Dead || IsGroggyAnimActive) ? 1.0f : _baseAnimSpeed * _moveSpeedMultiplier;
     }
 
@@ -874,6 +974,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _deathTimer = 0.0f;
         _isStunned = false;
         _isArmorBroken = false;
+        ResetHitStagger();
         SetTargeted(false);
         RefreshGroggyAnimation();
 
