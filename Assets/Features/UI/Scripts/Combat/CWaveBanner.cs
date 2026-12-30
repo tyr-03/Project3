@@ -15,6 +15,9 @@ using Cysharp.Threading.Tasks;
 
 - 전투 쪽 CCombatManager.OnHordeStarted(호드 지속 초)가 오면 배너를 띄운다. 지속 시간은 배너에 쓰지 않는다.
 - 배너를 보여 주는 중에 호드가 끝나면(OnHordeEnded) 남은 깜빡임을 건너뛰고 사라진다.
+- 엘리트나 보스가 나오면(OnEliteSpawned, OnBossSpawned) 같은 배너로 출현을 알린다. _useEnemyAlert를 켰을 때만 알리고, 끄면 웨이브만 알린다.
+- 알림이 겹치면 보스, 엘리트, 웨이브 순으로 우선한다(EAlertType). 떠 있는 알림보다 낮은 것은 띄우지 않고, 높은 것이 오면 바꾼다.
+  호드가 끝나도 엘리트, 보스 알림은 그대로 둔다.
 - 전투가 끝나거나 새 스테이지가 시작되면 보여 주는 중이어도 바로 숨긴다. (결과 창이나 다음 층에 남지 않게)
 - 글자는 그대로 두고 경고 아이콘만 _blinkCount번 깜빡이고, 머무르는 동안 한 번 더 밝게 남는다.
 - 시간은 실제 시간(unscaled)이다. 경고음이 배속과 일시정지에 상관없이 실제 시간으로 나오므로 배너도 같은 시간을 쓴다.
@@ -22,21 +25,38 @@ using Cysharp.Threading.Tasks;
 */
 #endregion
 /// <summary>
-/// 웨이브가 시작될 때 화면 가운데 위에 "WAVE 접근" 배너를 잠깐 보여 준다.
+/// 웨이브가 시작될 때 화면 가운데 위에 배너를 잠깐 보여 준다. 설정에 따라 엘리트, 보스 출현도 알린다.
 /// 사용 방법
-///  - CombatHUD 프리팹에 있다. 호드(웨이브)가 시작되면 자동으로 뜨고, 직접 띄우려면 Show()를 부른다.
+///  - CombatHUD 프리팹에 있다. 호드(웨이브)가 시작되면 자동으로 뜬다.
 ///  - 전투 매니저는 CCombatUIBinder가 Bind(전투 매니저)로 넘겨 준다.
 /// </summary>
 public class CWaveBanner : MonoBehaviour
 {
+    /// <summary>
+    /// 배너로 알리는 것. 아래에 있을수록 우선한다.
+    /// </summary>
+    private enum EAlertType
+    {
+        None,
+        Wave,
+        Elite,
+        Boss
+    }
+
     #region 상수
     private const string WaveText = "WAVE 접근";
+    private const string EliteText = "엘리트 출현";
+    private const string BossText = "보스 출현";
     #endregion
 
     #region 인스펙터
     [SerializeField] private CanvasGroup _banner;   // alpha로 나타나고 사라지게 한다
-    [SerializeField] private TMP_Text _label;       // "WAVE 접근"
-    [SerializeField] private Image _icon;           // 글자 왼쪽 경고 아이콘
+    [SerializeField] private TMP_Text _label;       // "WAVE 접근", "보스 출현"
+    [SerializeField] private Image _icon;           // 글자 왼쪽 아이콘
+    [SerializeField] private Sprite _waveIcon;
+    [SerializeField] private Sprite _eliteIcon;
+    [SerializeField] private Sprite _bossIcon;
+    [SerializeField] private bool _useEnemyAlert;   // 켜면 엘리트, 보스 출현도 알린다
 
     [Header("시간 (실제 시간)")]
     [SerializeField] private int _blinkCount = 2;               // 아이콘이 깜빡이는 횟수
@@ -51,13 +71,14 @@ public class CWaveBanner : MonoBehaviour
     private CCombatManager _combatManager;  // Binder가 넘겨 줌 (호드 시작, 종료 이벤트를 구독)
     // 지금 보여 주는 흐름을 끊을 때 사용 (없으면 null)
     private CancellationTokenSource _showCts;
+    private EAlertType _shownAlert;         // 지금 떠 있는 알림 (없으면 None)
     #endregion
 
     #region 이벤트 함수
     private void Awake()
     {
         #region NullCheck
-        if (_banner == null || _label == null || _icon == null)
+        if (_banner == null || _label == null || _icon == null || _waveIcon == null || _eliteIcon == null || _bossIcon == null)
         {
             Debug.LogError("[WaveBanner] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -104,6 +125,10 @@ public class CWaveBanner : MonoBehaviour
         _combatManager.OnHordeStarted += HandleHordeStarted;
         _combatManager.OnHordeEnded -= HandleHordeEnded;
         _combatManager.OnHordeEnded += HandleHordeEnded;
+        _combatManager.OnEliteSpawned -= HandleEliteSpawned;
+        _combatManager.OnEliteSpawned += HandleEliteSpawned;
+        _combatManager.OnBossSpawned -= HandleBossSpawned;
+        _combatManager.OnBossSpawned += HandleBossSpawned;
         _combatManager.OnStageStarted -= HandleStageStarted;
         _combatManager.OnStageStarted += HandleStageStarted;
         _combatManager.OnStageCleared -= HandleStageEnded;
@@ -121,6 +146,8 @@ public class CWaveBanner : MonoBehaviour
 
         _combatManager.OnHordeStarted -= HandleHordeStarted;
         _combatManager.OnHordeEnded -= HandleHordeEnded;
+        _combatManager.OnEliteSpawned -= HandleEliteSpawned;
+        _combatManager.OnBossSpawned -= HandleBossSpawned;
         _combatManager.OnStageStarted -= HandleStageStarted;
         _combatManager.OnStageCleared -= HandleStageEnded;
         _combatManager.OnStageFailed -= HandleStageEnded;
@@ -141,13 +168,33 @@ public class CWaveBanner : MonoBehaviour
     // 호드가 시작되면 배너 표시 (지속 시간은 쓰지 않음)
     private void HandleHordeStarted(float duration)
     {
-        Show();
+        Show(EAlertType.Wave);
     }
 
-    // 보여 주는 중이면 남은 연출을 건너뛰고 사라지게 함
+    // 이름으로만 보스인 웨이브(튜토리얼 보스)도 이 이벤트로 온다
+    private void HandleEliteSpawned()
+    {
+        if (!_useEnemyAlert)
+        {
+            return;
+        }
+
+        bool isBoss = CGiantWaveRule.IsLastWaveBoss(_combatManager.CurrentStage, _combatManager.Progress);
+        Show(isBoss ? EAlertType.Boss : EAlertType.Elite);
+    }
+
+    private void HandleBossSpawned()
+    {
+        if (_useEnemyAlert)
+        {
+            Show(EAlertType.Boss);
+        }
+    }
+
+    // 웨이브를 알리는 중이면 남은 연출을 건너뛰고 사라지게 함
     private void HandleHordeEnded()
     {
-        if (_showCts == null)
+        if (_shownAlert != EAlertType.Wave)
         {
             return;
         }
@@ -157,23 +204,43 @@ public class CWaveBanner : MonoBehaviour
         FadeOutAsync(_showCts.Token, this.GetCancellationTokenOnDestroy()).Forget();
     }
 
-    /// <summary>
-    /// 웨이브 배너를 보여 준다. 보여 주는 중에 또 부르면 처음부터 다시
-    /// </summary>
-    public void Show()
+    // 배너를 보여 준다. 더 우선하는 알림이 떠 있으면 무시하고, 아니면 처음부터 다시 보여 준다
+    private void Show(EAlertType alert)
     {
-        if (!isActiveAndEnabled)
+        if (!isActiveAndEnabled || alert < _shownAlert)
         {
             return;
         }
 
         CancelShow();
         _showCts = new CancellationTokenSource();
-        _label.text = WaveText;
+        _shownAlert = alert;
+        DrawAlert(alert);
 
-        Debug.Log("[WaveBanner] 배너 표시: " + WaveText);
+        Debug.Log("[WaveBanner] 배너 표시: " + _label.text);
         // 기다리지 않고 실행만 (Forget). 이번 표시용 토큰 + 오브젝트 파괴 시 토큰을 함께 넘김
         ShowAsync(_showCts.Token, this.GetCancellationTokenOnDestroy()).Forget();
+    }
+
+    private void DrawAlert(EAlertType alert)
+    {
+        switch (alert)
+        {
+            case EAlertType.Boss:
+                _label.text = BossText;
+                _icon.sprite = _bossIcon;
+                break;
+
+            case EAlertType.Elite:
+                _label.text = EliteText;
+                _icon.sprite = _eliteIcon;
+                break;
+
+            default:
+                _label.text = WaveText;
+                _icon.sprite = _waveIcon;
+                break;
+        }
     }
 
     /// <summary>
@@ -199,7 +266,7 @@ public class CWaveBanner : MonoBehaviour
         try
         {
             _banner.gameObject.SetActive(true);
-            await FadeAsync(0.0f, 1.0f, token);
+            await FadeAsync(_banner.alpha, 1.0f, token);
             await BlinkAsync(token);
             await UniTask.Delay(TimeSpan.FromSeconds(_showTime), ignoreTimeScale: true, cancellationToken: token);
             await FadeAsync(1.0f, 0.0f, token);
@@ -266,6 +333,8 @@ public class CWaveBanner : MonoBehaviour
     // 진행 중인 흐름이 있으면 끊고 토큰 정리
     private void CancelShow()
     {
+        _shownAlert = EAlertType.None;
+
         if (_showCts == null)
         {
             return;
@@ -297,7 +366,7 @@ public class CWaveBanner : MonoBehaviour
             return;
         }
 
-        Show();
+        Show(EAlertType.Wave);
     }
 #endif
 }

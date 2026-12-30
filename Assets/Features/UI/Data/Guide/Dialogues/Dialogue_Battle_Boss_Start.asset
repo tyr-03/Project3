@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0b493262a8996e47a637db0dd358845, type: 3}
+  m_Name: Dialogue_Battle_Boss_Start
+  m_EditorClassIdentifier: 
+  _lines:
+  - speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+    expression: 2
+    text: "\uC870\uC2EC\uD574\uB77C. \uD3ED\uC8FC\uD55C \uC7A5\uCE58\uAC00 \uC774
+      \uC548\uC5D0 \uC788\uC5B4."
+  - speaker: {fileID: 11400000, guid: cee60806984e0c64aa3fbd91e8101d50, type: 2}
+    expression: 5
+    text: "\uC2E0\uD638\uAC00 \uD558\uB098 \uB354 \uC788\uC5B4\uC694. \uB2E4\uB978
+      \uBCF5\uC81C\uCCB4\uBCF4\uB2E4 \uD6E8\uC52C \uCEE4\uC694."
+  - speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+    expression: 0
+    text: "\uC54C\uD30C, \uB188\uC744 \uC4F0\uB7EC\uB728\uB9AC\uACE0 \uC7A5\uCE58\uB97C
+      \uBA48\uCDB0\uB77C."

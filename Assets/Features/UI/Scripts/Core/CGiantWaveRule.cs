@@ -23,6 +23,27 @@ public static class CGiantWaveRule
         return unit != null && unit.ToModifier(0.0f).IsGiant;
     }
 
+    /// <summary>
+    /// 이 진행도까지 나온 큰 적의 웨이브 중 마지막이 보스 웨이브인지
+    /// </summary>
+    public static bool IsLastWaveBoss(CStageDataSO stage, float progress)
+    {
+        ScriptedWaveData last = null;
+
+        for (int i = 0; i < stage.ScriptedWaves.Count; i++)
+        {
+            ScriptedWaveData wave = stage.ScriptedWaves[i];
+
+            if (wave.TriggerProgress <= progress && (last == null || wave.TriggerProgress >= last.TriggerProgress)
+                && wave.Units.Exists(IsGiant))
+            {
+                last = wave;
+            }
+        }
+
+        return last != null && IsBossWave(last);
+    }
+
     public static bool IsBossWave(ScriptedWaveData wave)
     {
         string waveName = wave.WaveName;
