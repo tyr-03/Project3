@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46bc6e40d16b368408719e408174cfe5, type: 3}
+  m_Name: Guide_Battle_Boss_Win
+  m_EditorClassIdentifier: 
+  _id: battle_boss_win
+  _place: 1
+  _showMode: 0
+  _startConditions:
+    _match: 0
+    _conditions:
+    - rid: 4495788284340862982
+    - rid: 4495788284340862983
+  _steps:
+  - rid: 4495788284340862984
+  - rid: 4495788284340862985
+  references:
+    version: 2
+    RefIds:
+    - rid: 4495788284340862982
+      type: {class: CGuideWinCondition, ns: , asm: Assembly-CSharp}
+      data: 
+    - rid: 4495788284340862983
+      type: {class: CGuideFloorCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _minFloor: 10
+        _maxFloor: 10
+    - rid: 4495788284340862984
+      type: {class: CGuideDialogueStep, ns: , asm: Assembly-CSharp}
+      data:
+        _dialogue: {fileID: 11400000, guid: d0b4b9cfa7c93ca4087006d0ac71d90b, type: 2}
+    - rid: 4495788284340862985
+      type: {class: CGuideReturnToCampStep, ns: , asm: Assembly-CSharp}
+      data: 

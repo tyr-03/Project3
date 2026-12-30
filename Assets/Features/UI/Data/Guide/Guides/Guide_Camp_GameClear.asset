@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46bc6e40d16b368408719e408174cfe5, type: 3}
+  m_Name: Guide_Camp_GameClear
+  m_EditorClassIdentifier: 
+  _id: camp_game_clear
+  _place: 0
+  _showMode: 0
+  _startConditions:
+    _match: 0
+    _conditions:
+    - rid: 4495788284340862986
+    - rid: 4495788284340862987
+  _steps:
+  - rid: 4495788284340862988
+  references:
+    version: 2
+    RefIds:
+    - rid: 4495788284340862986
+      type: {class: CGuideClearedCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _floor: 10
+        _isCleared: 1
+    - rid: 4495788284340862987
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: e6d959f217cf9e84dbf66f2a40831e9e, type: 2}
+        _isVisible: 1
+    - rid: 4495788284340862988
+      type: {class: CGuideTopicStep, ns: , asm: Assembly-CSharp}
+      data:
+        _topic: {fileID: 11400000, guid: 43b47ebcbb9261c46bd5a4f883c0f67f, type: 2}
