@@ -5,25 +5,26 @@ using UnityEngine.UI;
 #region 상세 설명
 /*
 [설정 화면 흐름을 일시정지 메뉴에서 떼어 낸 이유]
-오디오·화면·조작 설정은 전투 메뉴에서도, 캠프·타이틀에서도 똑같이 열린다.
+오디오, 화면, 조작 설정은 전투 메뉴에서도, 캠프, 타이틀에서도 똑같이 열린다.
 분류를 오가고 뒤로가기로 나가는 흐름을 메뉴마다 따로 쓰면 같은 코드가 복사되므로, 흐름만 이 부품에 모았다.
 
 [분류 열]
-- 캠프·타이틀: 이 프리팹 안의 열(_ownColumn: 돌아가기 / 오디오 / 화면 / 조작)을 켠다. Open()으로 연다.
-- 전투: 메뉴 열에 오디오·화면·조작이 이미 있다. 그 버튼들을 연결하고 _ownColumn과 _backButton은 비운다.
+- 캠프, 타이틀: 이 프리팹 안의 열(_ownColumn: 돌아가기 / 오디오 / 화면 / 조작)을 켠다. Open()으로 연다.
+- 전투: 메뉴 열에 오디오, 화면, 조작이 이미 있다. 그 버튼들을 연결하고 _ownColumn과 _backButton은 비운다.
   버튼을 누르면 스스로 열리고, OnSectionOpened로 전투 메뉴에 알린다.
 
 - 열려 있는 동안 CBackKeyStack에 올라가 뒤로가기를 받는다. (일시정지 메뉴보다 위)
-  캠프·타이틀은 고르고 있던 항목 → 분류 열 → 나가기(OnBackRequested) 순서. 우클릭은 바로 나간다.
+  캠프, 타이틀은 고르고 있던 항목 → 분류 열 → 나가기(OnBackRequested) 순서. 우클릭은 바로 나간다.
   전투는 분류 열이 메뉴 쪽에 있어 바로 나간다. 메뉴가 들어갔던 줄을 다시 선택한다.
 - 설정 패널의 확인 창(해상도 확인 등)은 열릴 때 그 위에 올라가 먼저 뒤로가기를 받는다.
+- 튜토리얼 줄은 캠프와 전투에만 있다. 타이틀에서는 _tutorialButton을 비우고 줄을 꺼 둔다.
 - 전투 설정(자동 진행)은 전투에서만 쓰므로 여기에 넣지 않고 CPauseMenu가 직접 연다.
 */
 #endregion
 /// <summary>
-/// 오디오 · 화면 · 조작 설정 사이 이동과 뒤로가기를 맡는 공용 설정 화면 (전투 메뉴, 캠프, 타이틀에서 같이 사용)
+/// 오디오, 화면, 조작, 튜토리얼 설정 사이 이동과 뒤로가기를 맡는 공용 설정 화면 (전투 메뉴, 캠프, 타이틀에서 같이 사용)
 /// 사용 방법
-///  - UISettingsBundle 프리팹의 루트에 있다. 캠프·타이틀은 Open()으로 열고 Close()로 닫는다.
+///  - UISettingsBundle 프리팹의 루트에 있다. 캠프, 타이틀은 Open()으로 열고 Close()로 닫는다.
 ///  - 설정에서 나가면 OnBackRequested, 분류 하나가 열리면 OnSectionOpened로 알린다.
 /// </summary>
 public class CSettingsMenu : CUIWindow
@@ -32,6 +33,7 @@ public class CSettingsMenu : CUIWindow
     [Header("오른쪽 패널")]
     [SerializeField] private CGameSettingsPanel _gameSettingsPanel;
     [SerializeField] private CKeyBindingPanel _keyBindingPanel;
+    [SerializeField] private CGuideTopicPanel _tutorialPanel;
     [SerializeField] private CConfirmDialog _confirmDialog;     // 화면 설정 변경, 입력 초기화 확인 창
 
     [Header("분류 열 (전투는 메뉴 열의 것을 연결)")]
@@ -39,6 +41,8 @@ public class CSettingsMenu : CUIWindow
     [SerializeField] private Button _audioButton;
     [SerializeField] private Button _displayButton;
     [SerializeField] private Button _keyBindingButton;
+    [Tooltip("타이틀에서는 비워 둔다")]
+    [SerializeField] private Button _tutorialButton;
 
     [Header("이 프리팹의 열 (전투에서는 비워 둔다)")]
     [SerializeField] private GameObject _ownColumn;
@@ -56,8 +60,8 @@ public class CSettingsMenu : CUIWindow
     private void Awake()
     {
         #region NullCheck
-        // _ownColumn, _backButton은 전투에서 비워 두어 제외
-        if (_gameSettingsPanel == null || _keyBindingPanel == null || _confirmDialog == null || _column == null
+        // _ownColumn, _backButton은 전투에서, _tutorialButton은 타이틀에서 비워 두어 제외
+        if (_gameSettingsPanel == null || _keyBindingPanel == null || _tutorialPanel == null || _confirmDialog == null || _column == null
             || _audioButton == null || _displayButton == null || _keyBindingButton == null)
         {
             Debug.LogError("[SettingsMenu] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
@@ -71,6 +75,11 @@ public class CSettingsMenu : CUIWindow
         _audioButton.onClick.AddListener(OnClickAudio);
         _displayButton.onClick.AddListener(OnClickDisplay);
         _keyBindingButton.onClick.AddListener(OnClickKeyBinding);
+
+        if (_tutorialButton != null)
+        {
+            _tutorialButton.onClick.AddListener(OnClickTutorial);
+        }
 
         if (_backButton != null)
         {
@@ -105,8 +114,7 @@ public class CSettingsMenu : CUIWindow
             _confirmDialog.Cancel();
         }
 
-        _keyBindingPanel.Close();
-        _gameSettingsPanel.Close();
+        CloseSections();
 
         if (_ownColumn != null)
         {
@@ -154,24 +162,37 @@ public class CSettingsMenu : CUIWindow
     private void OnClickAudio()
     {
         BeginSection(_audioButton);
-        _keyBindingPanel.Close();
+        CloseSections();
         _gameSettingsPanel.OpenAudio();
     }
 
     private void OnClickDisplay()
     {
         BeginSection(_displayButton);
-        _keyBindingPanel.Close();
+        CloseSections();
         _gameSettingsPanel.OpenDisplay();
     }
 
     private void OnClickKeyBinding()
     {
         BeginSection(_keyBindingButton);
-        _gameSettingsPanel.Close();
-        // 껐다 켜야 패널의 CSelectOnEnable이 첫 버튼을 다시 선택함
-        _keyBindingPanel.Close();
+        CloseSections();
         _keyBindingPanel.Open();
+    }
+
+    private void OnClickTutorial()
+    {
+        BeginSection(_tutorialButton);
+        CloseSections();
+        _tutorialPanel.Open();
+    }
+
+    // 오른쪽 패널을 모두 끈다. 같은 분류를 다시 열 때도 껐다 켜야 패널의 CSelectOnEnable이 첫 버튼을 다시 선택함
+    private void CloseSections()
+    {
+        _gameSettingsPanel.Close();
+        _keyBindingPanel.Close();
+        _tutorialPanel.Close();
     }
 
     // 분류를 열기 전에 공통으로 할 일

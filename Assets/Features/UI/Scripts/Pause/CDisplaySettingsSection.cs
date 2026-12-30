@@ -91,8 +91,8 @@ public class CDisplaySettingsSection : MonoBehaviour
         _previousResolutionButton.onClick.AddListener(OnClickPreviousResolution);
         _nextResolutionButton.onClick.AddListener(OnClickNextResolution);
         _resolutionValueButton.onClick.AddListener(OnClickResolutionValue);
-        _fullscreenToggle.onValueChanged.AddListener(OnFullscreenChanged);
-        _vSyncToggle.onValueChanged.AddListener(OnVSyncChanged);
+        _fullscreenToggle.onValueChanged.AddListener(HandleFullscreenChanged);
+        _vSyncToggle.onValueChanged.AddListener(HandleVSyncChanged);
         _previousFrameRateButton.onClick.AddListener(OnClickPreviousFrameRate);
         _nextFrameRateButton.onClick.AddListener(OnClickNextFrameRate);
         _frameRateValueButton.onClick.AddListener(OnClickNextFrameRate);
@@ -136,7 +136,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     /// <summary>
     /// 전체 화면 토글 변경
     /// </summary>
-    private void OnFullscreenChanged(bool isOn)
+    private void HandleFullscreenChanged(bool isOn)
     {
         // 전체 화면 해제는 해상도를 고른 뒤 적용할 때 함께 반영 (창 크기를 고를 기회를 주려고)
         if (!isOn && CGameSettings.Fullscreen)
@@ -165,7 +165,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     /// <summary>
     /// 수직 동기화 토글 변경. 바로 적용하고 프레임 줄 갱신
     /// </summary>
-    private void OnVSyncChanged(bool isOn)
+    private void HandleVSyncChanged(bool isOn)
     {
         CGameSettings.SetVSync(isOn);
         RefreshFrameRateRow();
@@ -247,7 +247,7 @@ public class CDisplaySettingsSection : MonoBehaviour
     /// </summary>
     private void OpenConfirm()
     {
-        _confirmDialog.SetStyle(ConfirmTitle, EConfirmTone.Info).SetIcons(_keepIcon, _revertIcon)
+        _confirmDialog.SetTitle(ConfirmTitle).SetIcons(_keepIcon, _revertIcon)
             .Open(ConfirmMessage, KeepText, RevertText, null, RevertDisplay, ConfirmSeconds, false);
     }
 
