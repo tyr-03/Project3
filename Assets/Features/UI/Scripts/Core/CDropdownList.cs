@@ -210,7 +210,7 @@ public class CDropdownList : CUIWindow
         CloseWindow(false);
     }
 
-    private void OnItemClicked(int index)
+    private void OnClickItem(int index)
     {
         bool isChanged = index != _value;
         _value = index;
@@ -242,7 +242,7 @@ public class CDropdownList : CUIWindow
             Button item = Instantiate(_itemPrefab, _itemParent);
             int index = _items.Count;   // 람다가 바뀌는 변수 대신 이 값을 기억하게 지역 변수로 복사
             item.name = "Item" + index;
-            item.onClick.AddListener(() => OnItemClicked(index));
+            item.onClick.AddListener(() => OnClickItem(index));
             item.gameObject.SetActive(true);
             _items.Add(item);
         }
