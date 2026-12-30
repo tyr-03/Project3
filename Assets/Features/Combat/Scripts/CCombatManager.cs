@@ -610,9 +610,6 @@ public class CCombatManager : MonoBehaviour
         }
     }
 
-    private Vector3[] _separationPositions = new Vector3[64];
-    private bool[] _separationAlive = new bool[64];
-
     private void ApplyEnemySeparation()
     {
         int count = _activeEnemies.Count;
@@ -624,41 +621,26 @@ public class CCombatManager : MonoBehaviour
         GetCorridorBounds(out float minZ, out float maxZ, out _, out _);
         float stepScale = Mathf.Min(1.0f, _enemySeparationStrength * Time.deltaTime);
 
-        // Keep pair order and refresh both positions after each clamped push.
-        if (_separationPositions.Length < count)
-        {
-            Array.Resize(ref _separationPositions, Mathf.NextPowerOfTwo(count));
-            Array.Resize(ref _separationAlive, _separationPositions.Length);
-        }
-
-        for (int i = 0; i < count; i++)
-        {
-            var enemy = _activeEnemies[i];
-            _separationAlive[i] = enemy != null && enemy.IsAlive;
-            if (_separationAlive[i])
-                _separationPositions[i] = enemy.Transform.position;
-        }
-
         for (int i = 0; i < count - 1; i++)
         {
             CEnemyController enemyA = _activeEnemies[i];
-            if (!_separationAlive[i])
+            if (enemyA == null || !enemyA.IsAlive)
             {
                 continue;
             }
 
-            Vector3 posA = _separationPositions[i];
+            Vector3 posA = enemyA.Transform.position;
             float radiusA = enemyA.SeparationRadius;
 
             for (int j = i + 1; j < count; j++)
             {
                 CEnemyController enemyB = _activeEnemies[j];
-                if (!_separationAlive[j])
+                if (enemyB == null || !enemyB.IsAlive)
                 {
                     continue;
                 }
 
-                Vector3 posB = _separationPositions[j];
+                Vector3 posB = enemyB.Transform.position;
                 float minDist = radiusA + enemyB.SeparationRadius;
 
                 float dx = posB.x - posA.x;
@@ -690,8 +672,7 @@ public class CCombatManager : MonoBehaviour
                 Vector3 push = new Vector3(pushX, 0.0f, pushZ);
                 enemyA.ApplySeparationOffset(-push, minZ, maxZ);
                 enemyB.ApplySeparationOffset(push, minZ, maxZ);
-                posA = _separationPositions[i] = enemyA.Transform.position;
-                _separationPositions[j] = enemyB.Transform.position;
+                posA = enemyA.Transform.position;
             }
         }
     }
