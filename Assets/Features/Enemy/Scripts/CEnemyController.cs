@@ -653,6 +653,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         {
             ExecuteAttackDamage();
         }
+
+        if(CSpawnSoundEffectEnemy.Instance != null)
+        {
+            CSpawnSoundEffectEnemy.Instance.PlayAttack(transform);
+        }
+        
     }
 
     public void OnAttackHitAnimationEvent()
@@ -706,6 +712,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         _currentHp = Mathf.Max(0.0f, _currentHp - context.FinalDamage);
         OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
+
+        if(CSpawnSoundEffectEnemy.Instance != null && _currentHp > 0f)
+        {
+            CSpawnSoundEffectEnemy.Instance.PlayDamaged(transform);
+        }
+        
 
         if (_currentHp <= 0.0f)
         {
@@ -989,6 +1001,11 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         {
             _animator.SetTrigger(_animDieHash);
         }
+        
+        if (CSpawnSoundEffectEnemy.Instance != null)
+        {
+            CSpawnSoundEffectEnemy.Instance.PlayDead(transform);
+        }
 
         OnEnemyDied?.Invoke(this);
 
@@ -996,6 +1013,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         {
             RequestReturnToPool();
         }
+       
+
     }
 
     private void RequestReturnToPool()
