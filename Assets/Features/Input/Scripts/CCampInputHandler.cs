@@ -9,10 +9,10 @@ using UnityEngine.InputSystem;
 
 - Gameplay 맵은 게임 단축키 모음이다. 키 설정에서 바꾼 키가 전투와 캠프에 함께 적용된다.
   전투 → 캠프에서의 뜻
-  Slot1~4   : 스킬 시전 → 편성 슬롯 고르기, 강화 탭 고르기, 레벨업 창의 최소·최대
+  Slot1~4   : 스킬 시전 → 편성 슬롯 고르기, 강화 탭 고르기, 레벨업 창의 최소와 최대
   Auto      : AUTO 켜고 끄기 → 연구실 ⇄ 무기고, 동료 ⇄ 총기 소환 전환
   Target    : 대상 설정 창 → 정렬 목록 펼치기
-  Speed     : 배속 → 다음 탭(편성·강화 등)
+  Speed     : 배속 → 다음 탭(편성, 강화 등)
   NextFloor : 다음 층 → 스킬 정보, 스탯 비교, 소환 확률 정보, 엘리베이터 출발
 - NextFloor는 전투용으로 "길게 누르기(Hold)"가 걸려 있다. 캠프에서는 누르기 시작한 순간(started)을 읽어 짧게 눌러도 바로 반응한다.
   (액션 설정은 그대로 두어 전투의 길게 누르기는 바뀌지 않는다)
@@ -20,7 +20,7 @@ using UnityEngine.InputSystem;
 - 창이 여러 개 겹칠 수 있으므로, 구독한 화면이 "내가 맨 위 창인가"(CBackKeyStack.IsTop)를 확인하고 처리한다.
 
 구독하는 곳
-- OnAuto      : CCampManageScreen (강화·편성 공통 화면), CGachaScreen
+- OnAuto      : CCampManageScreen (강화, 편성 공통 화면), CGachaScreen
 - OnSpeed     : CCampManageScreen
 - OnSlot      : CFormationPart, CUpgradePart (지금 켜진 쪽만), CLevelUpPopup
 - OnTarget    : CUpgradeListPanel (정렬 목록)

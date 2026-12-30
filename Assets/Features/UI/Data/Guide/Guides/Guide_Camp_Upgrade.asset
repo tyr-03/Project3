@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46bc6e40d16b368408719e408174cfe5, type: 3}
+  m_Name: Guide_Camp_Upgrade
+  m_EditorClassIdentifier: 
+  _id: camp_upgrade
+  _place: 0
+  _showMode: 0
+  _startConditions:
+    _match: 0
+    _conditions:
+    - rid: 4495788261394612309
+    - rid: 4495788261394612310
+    - rid: 4495788261394612311
+  _steps:
+  - rid: 4495788261394612312
+  - rid: 4495788261394612313
+  references:
+    version: 2
+    RefIds:
+    - rid: 4495788261394612309
+      type: {class: CGuideClearedCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _floor: 0
+        _isCleared: 1
+    - rid: 4495788261394612310
+      type: {class: CGuideCompanionCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _check: 1
+        _hasAny: 1
+    - rid: 4495788261394612311
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: e6d959f217cf9e84dbf66f2a40831e9e, type: 2}
+        _isVisible: 1
+    - rid: 4495788261394612312
+      type: {class: CGuideTopicStep, ns: , asm: Assembly-CSharp}
+      data:
+        _topic: {fileID: 11400000, guid: 27921527a407f1747aea990d21879cdc, type: 2}
+    - rid: 4495788261394612313
+      type: {class: CGuideBubbleStep, ns: , asm: Assembly-CSharp}
+      data:
+        _speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+        _expression: 0
+        _text: "\uC54C\uD30C, \uC774\uC81C\uBD80\uD130 \uB3D9\uB8CC\uC640 \uD568\uAED8
+          \uC5F0\uAD6C\uC18C\uC758 \uD3ED\uC8FC\uB97C \uBA48\uCDB0\uB2E4\uC624."
+        _target: {fileID: 11400000, guid: a396ce250f7c1c84b814e604a6c6b417, type: 2}
+        _pointsAtEnemy: 0
+        _canConfirm: 1
+        _extraAction: 
+        _isPausing: 1
+        _offsetX: 0
+        _offsetY: 0
+        _waitLimit: 0
+        _endConditions:
+          _match: 0
+          _conditions:
+          - rid: 4495788261394612314
+    - rid: 4495788261394612314
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: c261179a7c480b747bb8af17766d1521, type: 2}
+        _isVisible: 1

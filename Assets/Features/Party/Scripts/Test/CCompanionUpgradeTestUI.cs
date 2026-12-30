@@ -122,7 +122,7 @@ public class CCompanionUpgradeTestUI : MonoBehaviour
         if (skillSystem != null)
         {
             var buffs = skillSystem.Buffs;
-            GUILayout.Label($"버프 배율 - 골드 x{buffs.GetMultiplier(SkillEffectType.GoldGainUp):0.##}  드롭 x{buffs.GetMultiplier(SkillEffectType.DropRateUp):0.##}  공격력 x{buffs.GetMultiplier(SkillEffectType.AttackUp):0.##}  스킬 위력 x{buffs.GetMultiplier(SkillEffectType.SkillPowerUp):0.##}");
+            GUILayout.Label($"버프 배율 - 골드 x{buffs.GetMultiplier(SkillEffectType.GoldGainUp):0.##}  최대 체력 x{buffs.GetMultiplier(SkillEffectType.MaxHpUp):0.##}  공격 속도 x{buffs.GetMultiplier(SkillEffectType.AttackSpeedUp):0.##}  공격력 x{buffs.GetMultiplier(SkillEffectType.AttackUp):0.##}  스킬 위력 x{buffs.GetMultiplier(SkillEffectType.SkillPowerUp):0.##}");
 
             CSkillStatusReceiver status = skillSystem.PlayerStatus;
             GUILayout.Label(status != null ? $"부활 가능 횟수 {status.ReviveCharges}" : "부활 - 주인공 없음");

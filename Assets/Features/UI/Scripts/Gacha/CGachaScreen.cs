@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,7 +7,7 @@ using TMPro;
 #region 상세 설명
 /*
 [화면 구성]
-  위  : 돌아가기, 동료·총기 탭(Auto 입력), 확률 정보 버튼(NextFloor 입력), 보유 복제 코어
+  위  : 돌아가기, 동료와 총기 탭(Auto 입력), 확률 정보 버튼(NextFloor 입력), 보유 복제 코어
   왼쪽: 배너 목록 (통상 + 한정 4종. 커서가 온 줄의 배너가 가운데에 보이고, 소환 대상과 확률 정보가 바뀜)
   가운데: 배너 그림. 이름과 분류 글자는 그림에 넣지 않고 목록에 쓴다.
   아래: 여러 회 소환 확정 규칙, [1회 소환] [여러 회 소환] (가격 표시, 코어가 모자라면 누를 수 없음)
@@ -15,7 +16,7 @@ using TMPro;
   해금 정보는 스테이지 진행 매니저(CStageProgressManager)에서 읽는다. 매니저가 없는 씬에서는 열린 것으로 본다.
 
 [소환 흐름]
-UI는 소환 버튼과 결과 표시만 맡는다. 재화 차감·확률·지급·조각 변환·저장은 모두 가챠 매니저가 한다.
+UI는 소환 버튼과 결과 표시만 맡는다. 재화 차감, 확률, 지급, 조각 변환, 저장은 모두 가챠 매니저가 한다.
   1) 소환 버튼 → 확인 창 (지금 코어 → 소환 뒤 코어)
   2) 확인 → 매니저의 소환 함수
   3) 매니저가 한 장마다 결과 알림(OnCompanionResult / OnWeaponResult)을 보냄 → 결과 목록에 쌓음
@@ -23,10 +24,13 @@ UI는 소환 버튼과 결과 표시만 맡는다. 재화 차감·확률·지급
 - 결과 창의 [다시 소환]도 같은 흐름으로 확인 창을 거친다.
 
 [한정 배너]
-- 한정 배너는 그 직군·총종만 나온다. 배너마다 대상(BannerLook의 companionType·gunType)을 인스펙터에서 정한다.
+- 한정 배너는 그 직군, 총종만 나온다. 배너마다 대상(BannerLook의 companionType, gunType)을 인스펙터에서 정한다.
 - 확률 데이터는 매니저가 상시 목록에서 대상만 골라 만든다. (CreateCompanionProb / CreateWeaponProb)
   소환과 확률 정보 창이 같은 데이터를 쓰므로 보여 주는 확률과 실제 확률이 같다. 확정 SR도 그 대상 안에서 나온다.
 - 가격과 횟수는 상시 소환과 같다.
+
+[안내가 배너를 고정할 때]
+- 안내가 LockBanner를 부르면 그 배너로 열리고, 결과 창에서 다시 소환할 수 없다. UnlockBanner로 푼다.
 
 [가챠 매니저]
 - 가챠 매니저는 싱글톤이 없어 화면이 열릴 때 씬에서 한 번 찾는다.
@@ -60,10 +64,11 @@ public class CGachaScreen : CCampScreen
     private const int CompanionTab = 0;
     private const int GunTab = 1;
     private const int SingleNum = 1;
+    private const int NoBanner = -1;
     #endregion
 
     #region 인스펙터
-    [System.Serializable]
+    [Serializable]
     private class BannerLook
     {
         [Tooltip("배너 이름. 목록, 확률 창, 확인 창에서 뒤에 '소환'이 붙는다")]
@@ -109,6 +114,7 @@ public class CGachaScreen : CCampScreen
     private bool _isGunMode;
     private bool _lastIsMulti;          // 마지막으로 소환한 버튼 (다시 소환용)
     private int _bannerIndex;           // 왼쪽 목록에서 고른 배너 (0은 통상)
+    private int _lockedBanner = NoBanner;   // 안내가 고정한 배너
     private readonly List<CGachaResult> _results = new List<CGachaResult>();
     private CCurrencyManager _currency;  // 열려 있는 동안 구독한 재화 매니저
     #endregion
@@ -156,11 +162,11 @@ public class CGachaScreen : CCampScreen
     }
     #endregion
 
-    #region 열기·닫기
+    #region 열기, 닫기
     protected override void OnOpened()
     {
         _isGunMode = false;
-        _bannerIndex = 0;
+        _bannerIndex = Mathf.Max(0, _lockedBanner);
         // 싱글톤이 없어 씬에서 찾는다 (열 때 한 번)
         _gacha = FindObjectOfType<CGachaManager>();
 
@@ -261,6 +267,27 @@ public class CGachaScreen : CCampScreen
         DrawPullButtons();
     }
 
+    /// <summary>
+    /// 동료 배너 하나로 고정하고 다시 소환을 막는다. (안내)
+    /// </summary>
+    /// <param name="index">배너 순서. 0은 통상</param>
+    public void LockBanner(int index)
+    {
+        _lockedBanner = Mathf.Clamp(index, 0, _bannerTabs.Length - 1);
+
+        if (IsOpen)
+        {
+            _isGunMode = false;
+            _bannerIndex = _lockedBanner;
+            Refresh();
+        }
+    }
+
+    public void UnlockBanner()
+    {
+        _lockedBanner = NoBanner;
+    }
+
     private void DrawPullButtons()
     {
         int multiNum = GetNum(true);
@@ -304,7 +331,7 @@ public class CGachaScreen : CCampScreen
         Close();
     }
 
-    #region 동료·총기 탭
+    #region 동료, 총기 탭
     // 탭을 눌렀을 때
     private void HandleTabSelected(int index)
     {
@@ -420,8 +447,8 @@ public class CGachaScreen : CCampScreen
         int core = GetCore();
         string title = string.Format(ConfirmTitleFormat, CurrentLook.name, GetNum(isMulti));
 
-        _confirmDialog.SetStyle(title, EConfirmTone.Info)
-            .SetDetail(string.Empty, string.Format(NowCoreFormat, core), string.Format(AfterCoreFormat, core - cost))
+        _confirmDialog.SetTitle(title)
+            .SetDetail(string.Format(NowCoreFormat, core), string.Format(AfterCoreFormat, core - cost))
             .Open(string.Empty, ConfirmText, CancelText, Summon, null);
     }
 
@@ -463,7 +490,7 @@ public class CGachaScreen : CCampScreen
         CGachaResult item = new CGachaResult();
         item.portrait = data.icon;
         // 큰 그림 칸은 전신 그림 크기에 맞춰져 있다
-        item.illust = data.fullIllust != null ? data.fullIllust : data.illust;
+        item.illust = CFormationReader.GetFullPicture(data);
         item.displayName = data.displayName;
         item.grade = grade;
         item.isNew = result == CompanionAddResult.New;
@@ -489,7 +516,8 @@ public class CGachaScreen : CCampScreen
         Refresh();
 
         string retryText = string.Format(RetryFormat, GetNum(_lastIsMulti));
-        _resultPanel.Open(_results, retryText, GetCost(_lastIsMulti), CanPay(_lastIsMulti), Retry);
+        bool canRetry = CanPay(_lastIsMulti) && _lockedBanner == NoBanner;
+        _resultPanel.Open(_results, retryText, GetCost(_lastIsMulti), canRetry, Retry);
     }
     #endregion
 
@@ -526,7 +554,7 @@ public class CGachaScreen : CCampScreen
         return _gacha != null && GetCore() >= GetCost(isMulti);
     }
 
-    // 고른 배너의 확률 데이터 (상시는 매니저 목록, 한정은 그 직군·총종만 고른 목록)
+    // 고른 배너의 확률 데이터 (상시는 매니저 목록, 한정은 그 직군, 총종만 고른 목록)
     private Probability GetBannerProb()
     {
         if (_gacha == null)

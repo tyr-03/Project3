@@ -13,7 +13,7 @@ using UnityEngine;
 */
 #endregion
 /// <summary>
-/// 동료 강화 제공자. 보유 동료 목록과 레벨업·성급 강화를 강화 화면에 연결한다.
+/// 동료 강화 제공자. 보유 동료 목록과 레벨업, 성급 강화를 강화 화면에 연결한다.
 /// 사용 방법
 ///  - UICampManage 프리팹에 붙이고 CCampManageScreen의 구역(연구실) source에 연결한다. 씬에 CPartyManager, CGameDatabase, CCurrencyManager가 있어야 값이 나온다.
 /// </summary>
@@ -219,7 +219,7 @@ public class CCompanionUpgradeSource : CUpgradeSource
         entry.displayName = info.displayName;
         entry.companionType = info.type;
         entry.grade = info.grade;
-        entry.portrait = data != null && data.fullIllust != null ? data.fullIllust : info.illust;
+        entry.portrait = data != null ? CFormationReader.GetFullPicture(data) : info.illust;
         entry.icon = data != null ? data.icon : null;
         entry.partyNumber = CFormationReader.FindPartySlot(info.companionId) + 1;
         entry.level = info.level;

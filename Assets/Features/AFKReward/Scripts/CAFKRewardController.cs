@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 방치 보상 계산·수령 컨트롤러. 캠프의 SaveLoadControllerCamp 프리팹에 있다.
+/// 방치 보상 계산, 수령 컨트롤러. 캠프의 SaveLoadControllerCamp 프리팹에 있다.
 /// 사용 방법
 ///  - 방치 보상 칸(CAFKRewardView)이 Instance로 찾는다. IsLoaded가 true가 된 뒤 값을 읽는다.
 ///  - GetMinutes / GetMaterial / GetCore로 보상을 읽고, CanClaim이면 TryClaim으로 받는다.

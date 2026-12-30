@@ -8,7 +8,7 @@ using UnityEngine;
   창이 필요할 때 OnDefeatConfirmRequested(층, 물질, 코어, 대기 초)를 보내고, CCombatUIBinder가 받아 ShowDefeat를 부른다.
   대기 초가 0이면(자동 진행 꺼짐) 카운트다운 없이 고를 때까지 기다리고, 아니면 시간이 끝날 때 이전 스테이지로.
 - 이전 층이 없으면(첫 층) "다시 도전"만 보여 주고, 시간이 끝나도 다시 도전한다.
-- 뒤로가기는 "다시 도전"으로 처리한다. 전투 키 막기·일시정지 처리는 부모 CCombatResultPanel이 맡는다.
+- 뒤로가기는 "다시 도전"으로 처리한다. 전투 키 막기, 일시정지 처리는 부모 CCombatResultPanel이 맡는다.
 */
 #endregion
 /// <summary>
@@ -42,18 +42,18 @@ public class CStageFailPanel : CCombatResultPanel
         SetRewards(matter, core);
 
         // 확인 = 이전 층, 취소 = 다시 도전 (시간이 끝나면 이전 층으로)
-        Dialog.SetStyle(DefeatTitle, EConfirmTone.Danger);
-        OpenDialog(hasPreviousFloor ? PreviousText : null, RetryText, OnPreviousSelected, OnRetrySelected, delaySeconds);
+        Dialog.SetTitle(DefeatTitle);
+        OpenDialog(hasPreviousFloor ? PreviousText : null, RetryText, HandlePreviousSelected, HandleRetrySelected, delaySeconds);
     }
 
     // 이전 층을 골랐거나 시간이 끝났을 때
-    private void OnPreviousSelected()
+    private void HandlePreviousSelected()
     {
         OnPreviousRequested?.Invoke();
     }
 
     // 다시 도전을 골랐을 때 (뒤로가기 포함)
-    private void OnRetrySelected()
+    private void HandleRetrySelected()
     {
         OnRetryRequested?.Invoke();
     }

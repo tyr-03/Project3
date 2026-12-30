@@ -4,7 +4,7 @@ using UnityEngine;
 /*
 [CPauseMenu와 나눈 이유]
 일시정지 메뉴는 "화면"만 맡고, 게임 시간을 멈추는 일은 이 컴포넌트가 맡는다.
-멈춤은 CCombatTimeScale.SetPaused로 알린다. 배속과 같은 곳에서 Time.timeScale을 정하므로, 풀면 멈추기 전 배속으로 돌아간다.
+멈춤은 CCombatTimeScale의 AddPause와 RemovePause로 알린다. 배속과 같은 곳에서 Time.timeScale을 정하므로, 풀면 멈추기 전 배속으로 돌아간다.
 */
 #endregion
 /// <summary>
@@ -47,7 +47,7 @@ public class CPauseTimeScale : MonoBehaviour
         _pauseMenu.OnPauseChanged -= HandlePauseChanged;
 
         // 꺼질 때 멈춘 채로 두지 않게 되돌림
-        CCombatTimeScale.SetPaused(false);
+        CCombatTimeScale.RemovePause(this);
     }
     #endregion
 
@@ -56,6 +56,13 @@ public class CPauseTimeScale : MonoBehaviour
     /// </summary>
     private void HandlePauseChanged(bool isPaused)
     {
-        CCombatTimeScale.SetPaused(isPaused);
+        if (isPaused)
+        {
+            CCombatTimeScale.AddPause(this);
+        }
+        else
+        {
+            CCombatTimeScale.RemovePause(this);
+        }
     }
 }

@@ -17,6 +17,7 @@ MonoBehaviour:
   _maxActiveEnemies: 30
   _enemyStatMultiplier: 2.2
   _baseSpawnInterval: 1.05
+  _stopNormalSpawnAfterKillGoal: 1
   _hordeTriggerProgress: 0.65
   _hordeTriggerProgresses: []
   _hordeSpawnInterval: 0.5
@@ -50,6 +51,7 @@ MonoBehaviour:
       ArmorDamageReduction: 0.3
       BreakDuration: 2
       BreakDamageMultiplier: 1.5
+      ClearTargetRule: 0
   _clearCoreReward: 70
   _clearTicketReward: 0
   _unlockFeatureId: 

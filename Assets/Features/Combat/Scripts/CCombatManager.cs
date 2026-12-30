@@ -31,6 +31,8 @@ public class CCombatManager : MonoBehaviour
 
     [Header("Spawn Settings")]
     [SerializeField] private float _spawnHalfWidth = 2.0f;
+    [SerializeField] private float _corridorHalfWidth = 1.4f;
+    [SerializeField] private float _maxBackSpawnOffset = 0.0f;
     [SerializeField] private float _minSpawnZGap = 0.9f;
     [SerializeField] private float _enemySeparationStrength = 4.5f;
 
@@ -57,6 +59,7 @@ public class CCombatManager : MonoBehaviour
         new Dictionary<CEnemyController, CObjectPool<CEnemyController>>();
     private readonly Dictionary<CEnemyController, CObjectPool<CEnemyController>> _activeEnemyPoolMap =
         new Dictionary<CEnemyController, CObjectPool<CEnemyController>>();
+    private readonly HashSet<CEnemyController> _nonPooledEnemies = new HashSet<CEnemyController>();
 
     private CStageDataSO _currentStage;
     private ECombatState _state;
@@ -64,6 +67,7 @@ public class CCombatManager : MonoBehaviour
     private readonly List<CEnemyController> _activeEnemies = new List<CEnemyController>();
     private readonly List<CEnemyController> _returnBuffer = new List<CEnemyController>(32);
     private readonly List<CWeaponShooter> _registeredShooters = new List<CWeaponShooter>(8);
+    private readonly List<CEnemyController> _aliveRequiredTargets = new List<CEnemyController>(8);
 
     private IDamageable _cachedNearestEnemy;
     private float _cachedNearestSqrDistance;
@@ -96,6 +100,8 @@ public class CCombatManager : MonoBehaviour
         : Mathf.Clamp01((float)_killedCount / _currentStage.TargetKillCount);
     public CEnemyController PriorityTarget => _priorityTarget;
     public bool HasPriorityTarget => _priorityTarget != null && _priorityTarget.IsAlive;
+    public int AliveRequiredTargetCount => _aliveRequiredTargets.Count;
+    public bool IsKillGoalReached => _currentStage != null && _killedCount >= _currentStage.TargetKillCount;
     #endregion
 
     #region Events
@@ -115,6 +121,13 @@ public class CCombatManager : MonoBehaviour
     public event Action<int, int, int, int> OnDefeatConfirmRequested;
     public event Action<bool> OnRepeatModeChanged;
     public event Action<CEnemyController> OnPriorityTargetChanged;
+
+    // UI에서 남은 보스 엘리트 표시용
+    public event Action<int> OnRequiredTargetsChanged;
+
+    // 사운드 관련
+    public event Action OnEliteSpawned;
+    public event Action OnBossSpawned;
     #endregion
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -580,6 +593,11 @@ public class CCombatManager : MonoBehaviour
             return;
         }
 
+        if (_currentStage.StopNormalSpawnAfterKillGoal && _killedCount >= _currentStage.TargetKillCount)
+        {
+            return;
+        }
+
         float interval = _state == ECombatState.Horde 
             ? _currentStage.HordeSpawnInterval 
             : _currentStage.BaseSpawnInterval;
@@ -603,9 +621,7 @@ public class CCombatManager : MonoBehaviour
             return;
         }
 
-        float centerZ = _spawnPoint.position.z;
-        float minZ = centerZ - _spawnHalfWidth;
-        float maxZ = centerZ + _spawnHalfWidth;
+        GetCorridorBounds(out float minZ, out float maxZ, out _, out _);
         float stepScale = Mathf.Min(1.0f, _enemySeparationStrength * Time.deltaTime);
 
         // Keep pair order and refresh both positions after each clamped push.
@@ -820,7 +836,7 @@ public class CCombatManager : MonoBehaviour
         {
             for (int i = 0; i < waves.Count; i++)
             {
-                List<FormationSpawnUnit> units = waves[i].Units;
+                List<FormationSpawnUnit> units = waves[i]?.Units;
                 if (units == null)
                 {
                     continue;
@@ -828,7 +844,18 @@ public class CCombatManager : MonoBehaviour
                 
                 for (int j = 0; j < units.Count; j++)
                 {
-                    EnsurePoolForEnemyData(units[j].EnemyData);
+                    FormationSpawnUnit unit = units[j];
+                    if (unit == null || unit.EnemyData == null)
+                    {
+                        continue;
+                    }
+
+                    if (unit.IsEliteUnit || unit.EnemyData.EnemyType == EEnemyType.Boss)
+                    {
+                        continue;
+                    }
+
+                    EnsurePoolForEnemyData(unit.EnemyData);
                 }
             }
         }
@@ -899,10 +926,26 @@ public class CCombatManager : MonoBehaviour
         }
 
         CEnemyController prefab = enemyData.EnemyPrefab != null ? enemyData.EnemyPrefab : _enemyPrefab;
-        int capacity = enemyData.PoolCapacity > 0 ? enemyData.PoolCapacity : _enemyPoolCapacity;
-        CObjectPool<CEnemyController> pool = GetOrCreateEnemyPool(prefab, capacity);
+        bool isNonPooled = modifier.IsElite || enemyData.EnemyType == EEnemyType.Boss;
+        CEnemyController enemy;
 
-        CEnemyController enemy = pool.Get(spawnPosition, Quaternion.identity);
+        if (isNonPooled)
+        {
+            enemy = Instantiate(prefab, spawnPosition, Quaternion.identity, _poolRoot);
+            if (!enemy.gameObject.activeSelf)
+            {
+                enemy.gameObject.SetActive(true);
+            }
+
+            _nonPooledEnemies.Add(enemy);
+        }
+        else
+        {
+            int capacity = enemyData.PoolCapacity > 0 ? enemyData.PoolCapacity : _enemyPoolCapacity;
+            CObjectPool<CEnemyController> pool = GetOrCreateEnemyPool(prefab, capacity);
+            enemy = pool.Get(spawnPosition, Quaternion.identity);
+            _activeEnemyPoolMap[enemy] = pool;
+        }
         enemy.Initialize
         (
             enemyData,
@@ -912,10 +955,18 @@ public class CCombatManager : MonoBehaviour
             modifier
         );
 
+        GetCorridorBounds(out float minZ, out float maxZ, out float minX, out float maxX);
+        enemy.SetCorridorBounds(minZ, maxZ, minX, maxX);
+
         enemy.OnEnemyDied += HandleEnemyDied;
         enemy.OnReadyToReturnPool += HandleEnemyReadyToReturnPool;
         _activeEnemies.Add(enemy);
-        _activeEnemyPoolMap[enemy] = pool;
+
+        if (enemy.IsRequiredClearTarget)
+        {
+            _aliveRequiredTargets.Add(enemy);
+            OnRequiredTargetsChanged?.Invoke(_aliveRequiredTargets.Count);
+        }
     }
     
     private void CheckAndSpawnScriptedWaves()
@@ -954,6 +1005,9 @@ public class CCombatManager : MonoBehaviour
         forwardToPlayer.y = 0.0f;
         forwardToPlayer = forwardToPlayer.sqrMagnitude > 0.0001f ? forwardToPlayer.normalized : Vector3.right;
 
+        bool spawnedEliteInWave = false;
+        bool spawnedBossInWave = false;
+
         Debug.Log($"[CombatManager] 특수 대형 웨이브 발동: {wave.WaveName}");
 
         for (int u = 0; u < wave.Units.Count; u++)
@@ -963,6 +1017,16 @@ public class CCombatManager : MonoBehaviour
             {
                 continue;
             }
+
+            if (unit.EnemyData.EnemyType == EEnemyType.Boss)
+            {
+                spawnedBossInWave = true;
+            }
+            else if (unit.IsEliteUnit)
+            {
+                spawnedEliteInWave = true;
+            }
+            
 
             for (int i = 0; i <unit.Count; i++)
             {
@@ -975,12 +1039,22 @@ public class CCombatManager : MonoBehaviour
                     out float extraBackOffset
                 );
 
+                float clampedBackOffset = Mathf.Min(unit.DepthOffset + extraBackOffset, Mathf.Max(0.0f, _maxBackSpawnOffset));
                 Vector3 spawnPos = _spawnPoint.position;
                 spawnPos.z += zOffset;
-                spawnPos -= forwardToPlayer * (unit.DepthOffset + extraBackOffset);
+                spawnPos -= forwardToPlayer * clampedBackOffset;
 
                 SpawnEnemy(unit.EnemyData, spawnPos, unit.ToModifier(zOffset));
             }
+        }
+
+        if (spawnedBossInWave)
+        {
+            OnBossSpawned?.Invoke();
+        }
+        else if (spawnedEliteInWave)
+        {
+            OnEliteSpawned?.Invoke();
         }
     }
 
@@ -996,7 +1070,8 @@ public class CCombatManager : MonoBehaviour
         zOffset = 0.0f;
         extraBackOffset = 0.0f;
 
-        float halfWidth = Mathf.Max(0.2f, _spawnHalfWidth);
+        float safeCorridorHalf = Mathf.Max(0.2f, _corridorHalfWidth - 0.5f);
+        float halfWidth = Mathf.Min(Mathf.Max(0.2f, _spawnHalfWidth), safeCorridorHalf);
 
         switch (layout)
         {
@@ -1036,20 +1111,21 @@ public class CCombatManager : MonoBehaviour
     private Vector3 GetSpreadSpawnPosition()
     {
         Vector3 spawnPosition = _spawnPoint.position;
+        float usableHalf = Mathf.Min(_spawnHalfWidth, Mathf.Max(0.1f, _corridorHalfWidth - 0.45f));
 
-        if (_spawnHalfWidth <= 0.0f)
+        if (usableHalf <= 0.0f)
         {
             return spawnPosition;
         }
 
-        float chosenOffsetZ = UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
+        float chosenOffsetZ = UnityEngine.Random.Range(-usableHalf, usableHalf);
 
         if (!float.IsNaN(_lastSpawnOffsetZ))
         {
             float bestDistance = Mathf.Abs(chosenOffsetZ - _lastSpawnOffsetZ);
             for (int i = 0; i < 5 && bestDistance < _minSpawnZGap; i++)
             {
-                float candidate = UnityEngine.Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
+                float candidate = UnityEngine.Random.Range(-usableHalf, usableHalf);
                 float candidateDistance = Mathf.Abs(candidate - _lastSpawnOffsetZ);
                 if (candidateDistance > bestDistance)
                 {
@@ -1119,6 +1195,11 @@ public class CCombatManager : MonoBehaviour
         enemy.OnEnemyDied -= HandleEnemyDied;
         _activeEnemies.Remove(enemy);
 
+        if (_aliveRequiredTargets.Remove(enemy))
+        {
+            OnRequiredTargetsChanged?.Invoke(_aliveRequiredTargets.Count);
+        }
+
         if (_priorityTarget == enemy)
         {
             ClearPriorityTarget();
@@ -1138,17 +1219,11 @@ public class CCombatManager : MonoBehaviour
         OnProgressChanged?.Invoke(Progress);
         _flowEvents?.RaiseProgressChanged(Progress);
 
-        if (_killedCount >= _currentStage.TargetKillCount)
-        {
-            _state = ECombatState.Clear;
-            _hordeRemainingTime = 0.0f;
-            SetAllShootersCanFire(false);
-            ReturnAllActiveProjectiles();
-            ReturnAllActiveEnemies();
+        CheckAndSpawnScriptedWaves();
 
-            OnStageCleared?.Invoke(_currentStage, _earnedGoldInSession);
-            PublishStageResult(EStageResultType.Clear);
-            HandleVictoryPostFlow();
+        if (CanClearStage())
+        {
+            CompleteStageClear();
             return;
         }
 
@@ -1163,8 +1238,80 @@ public class CCombatManager : MonoBehaviour
         {
             StartHorde();
         }
+    }
 
-        CheckAndSpawnScriptedWaves();
+    private bool CanClearStage()
+    {
+        if (_currentStage == null || _killedCount < _currentStage.TargetKillCount)
+        {
+            return false;
+        }
+
+        if (HasPendingRequiredWaves())
+        {
+            return false;
+        }
+
+        return !HasAliveRequiredTargets();
+    }
+
+    private bool HasPendingRequiredWaves()
+    {
+        IReadOnlyList<ScriptedWaveData> waves = _currentStage.ScriptedWaves;
+        if (waves == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < waves.Count; i++)
+        {
+            if (i < _scriptedWaveTriggered.Count && _scriptedWaveTriggered[i])
+            {
+                continue;
+            }
+
+            ScriptedWaveData wave = waves[i];
+            if (wave != null && wave.HasRequiredClearTarget())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool HasAliveRequiredTargets()
+    {
+        bool pruned = false;
+
+        for (int i = _aliveRequiredTargets.Count - 1; i >= 0; i--)
+        {
+            CEnemyController target = _aliveRequiredTargets[i];
+            if (target == null || !target.IsAlive)
+            {
+                _aliveRequiredTargets.RemoveAt(i);
+                pruned = true;
+            }
+        }
+
+        if (pruned)
+        {
+            OnRequiredTargetsChanged?.Invoke(_aliveRequiredTargets.Count);
+        }
+
+        return _aliveRequiredTargets.Count > 0;
+    }
+
+    private void CompleteStageClear()
+    {
+        EndHordeIfActive();
+        _state = ECombatState.Clear;
+        SetAllShootersCanFire(false);
+        ReturnAllActiveProjectiles();
+        ReturnAllActiveEnemies();
+
+        OnStageCleared?.Invoke(_currentStage, _earnedGoldInSession);
+        PublishStageResult(EStageResultType.Clear);
+        HandleVictoryPostFlow();
     }
 
     private void HandleEnemyReadyToReturnPool(CEnemyController enemy)
@@ -1197,6 +1344,14 @@ public class CCombatManager : MonoBehaviour
             return;
         }
 
+        if (_nonPooledEnemies.Remove(enemy))
+        {
+            enemy.OnEnemyDied -= HandleEnemyDied;
+            enemy.OnReadyToReturnPool -= HandleEnemyReadyToReturnPool;
+            Destroy(enemy.gameObject);
+            return;
+        }
+
         if (_activeEnemyPoolMap.TryGetValue(enemy, out CObjectPool<CEnemyController> pool))
         {
             _activeEnemyPoolMap.Remove(enemy);
@@ -1216,6 +1371,11 @@ public class CCombatManager : MonoBehaviour
             _returnBuffer.Add(enemy);
         }
 
+        foreach (CEnemyController enemy in _nonPooledEnemies)
+        {
+            _returnBuffer.Add(enemy);
+        }
+
         for (int i = 0; i < _returnBuffer.Count; i++)
         {
             CEnemyController enemy = _returnBuffer[i];
@@ -1227,11 +1387,18 @@ public class CCombatManager : MonoBehaviour
             }
         }
 
+        ClearPriorityTarget();
+        _cachedNearestEnemy = null;
         _returnBuffer.Clear();
         _activeEnemies.Clear();
         _activeEnemyPoolMap.Clear();
-        _cachedNearestEnemy = null;
-        ClearPriorityTarget();
+        _nonPooledEnemies.Clear();
+
+        if (_aliveRequiredTargets.Count > 0)
+        {
+            _aliveRequiredTargets.Clear();
+            OnRequiredTargetsChanged?.Invoke(0);
+        }
     }
 
     private void SubscribeFlowEvents()
@@ -1326,6 +1493,38 @@ public class CCombatManager : MonoBehaviour
             {
                 _scriptedWaveTriggered.Add(false);
             }
+        }
+    }
+
+    private void GetCorridorBounds(out float minZ, out float maxZ, out float minX, out float maxX)
+    {
+        float centerZ = _spawnPoint.position.z;
+        float corridorHalf = Mathf.Max(0.3f, _corridorHalfWidth);
+        minZ = centerZ - corridorHalf;
+        maxZ = centerZ + corridorHalf;
+
+        float playerX = _player.Transform.position.x;
+        float spawnX = _spawnPoint.position.x;
+        float forwardDirX = Mathf.Sign(playerX - spawnX);
+        if (Mathf.Approximately(playerX, spawnX))
+        {
+            forwardDirX = 1.0f;
+        }
+
+        float backLimitX = spawnX - (forwardDirX * Mathf.Max(0.0f, _maxBackSpawnOffset));
+        minX = Mathf.Min(playerX, backLimitX);
+        maxX = Mathf.Max(playerX, backLimitX);
+    }
+
+    private void EndHordeIfActive()
+    {
+        bool wasHorde = _state == ECombatState.Horde;
+        _hordeRemainingTime = 0.0f;
+
+        if (wasHorde)
+        {
+            OnHordeEnded?.Invoke();
+            _flowEvents.RaiseHordeEnded();
         }
     }
 }

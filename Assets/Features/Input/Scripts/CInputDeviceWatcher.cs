@@ -56,7 +56,7 @@ public static class CInputDeviceWatcher
     }
 
     /// <summary>
-    /// 장치가 어떤 종류인지 알려 준다. 키보드·마우스가 아니고 Xbox·PS·Switch 패드도 아니면 Generic이다.
+    /// 장치가 어떤 종류인지 알려 준다. 키보드, 마우스가 아니고 Xbox, PS, Switch 패드도 아니면 Generic이다.
     /// </summary>
     /// <param name="device">확인할 입력 장치</param>
     public static EInputDeviceType GetDeviceType(InputDevice device)

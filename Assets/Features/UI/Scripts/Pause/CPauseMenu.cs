@@ -6,7 +6,7 @@ using UnityEngine.UI;
 #region 상세 설명
 /*
 [화면 전환 구조]
-왼쪽 메뉴 열은 일시정지 내내 켜 두고, 고른 줄의 화면(전투 설정, 오디오·화면·조작 설정, 캠프 확인)을 오른쪽이나 위에 연다.
+왼쪽 메뉴 열은 일시정지 내내 켜 두고, 고른 줄의 화면(전투 설정, 오디오, 화면, 조작 설정, 캠프 확인)을 오른쪽이나 위에 연다.
 지금 어떤 화면인지는 _view(EPauseView) 하나로만 기억하고, 화면을 바꿀 때는 항상 ShowView()를 거친다.
 이렇게 한곳에서만 켜고 끄면 "두 패널이 동시에 켜지는" 실수가 생기지 않는다.
 패널들은 자기가 뒤로 가고 싶다는 사실만 이벤트(OnBackRequested 등)로 알리고,
@@ -15,7 +15,7 @@ using UnityEngine.UI;
 - 들어간 줄 표시와, 메뉴로 돌아올 때 그 줄로 선택을 되돌리는 일은 CMenuColumn이 맡는다.
 - 처음 선택할 버튼은 각 패널의 CSelectOnEnable이 정한다.
 - 열려 있는 동안 CBackKeyStack에 올라가 뒤로가기를 받는다. 설정 화면(CSettingsMenu)과 확인 창은 그 위에 올라가 먼저 받는다.
-- 오디오·화면·조작 흐름은 캠프·타이틀과 같이 쓰도록 공용 CSettingsMenu가 맡는다. 메뉴 열의 그 세 줄도 CSettingsMenu가 받고,
+- 오디오, 화면, 조작 흐름은 캠프, 타이틀과 같이 쓰도록 공용 CSettingsMenu가 맡는다. 메뉴 열의 그 세 줄도 CSettingsMenu가 받고,
   열렸다는 알림(OnSectionOpened)을 받으면 이 메뉴가 다른 화면을 닫는다.
 - 열려 있는 동안 전투 키를 막는다. (CCombatInputHandler.AddInputBlock)
 - 캠프 복귀는 일시정지를 풀고, 전투 이탈을 알린 뒤(이번 전투에서 번 재화 정산) CSceneManager로 Camp 씬을 불러온다.
@@ -41,7 +41,7 @@ public class CPauseMenu : CUIWindow
     {
         Closed,         // 메뉴가 닫혀 있음 (게임 진행 중)
         Menu,           // 첫 메뉴 (계속하기, 설정 등)
-        Settings,       // 공용 설정 화면 (오디오 · 화면 · 조작, CSettingsMenu)
+        Settings,       // 공용 설정 화면 (오디오, 화면, 조작, CSettingsMenu)
         CombatSettings, // 전투 설정 (자동 진행)
         CampConfirm     // 캠프 복귀 확인 창
     }
@@ -60,7 +60,7 @@ public class CPauseMenu : CUIWindow
     [Header("패널")]
     [SerializeField] private GameObject _pauseOverlay;     // 메뉴 뒤를 어둡게 덮는 배경
     [SerializeField] private CMenuColumn _menuColumn;       // 왼쪽 메뉴 열
-    [SerializeField] private CSettingsMenu _settingsMenu;   // 오디오 · 화면 · 조작 (캠프와 공용)
+    [SerializeField] private CSettingsMenu _settingsMenu;   // 오디오, 화면, 조작 (캠프와 공용)
     [SerializeField] private CCombatSettingsPanel _combatSettingsPanel;
     [Tooltip("메뉴가 열린 동안 감출 전투 HUD. 없어도 된다")]
     [SerializeField] private CanvasGroup _hudGroup;
@@ -90,7 +90,7 @@ public class CPauseMenu : CUIWindow
     #endregion
 
     #region 이벤트
-    // 일시정지 상태가 바뀔 때 호출 (true = 멈춤). CPauseTimeScale, 승리·패배 창이 구독
+    // 일시정지 상태가 바뀔 때 호출 (true = 멈춤). CPauseTimeScale과 승리, 패배 창이 구독
     public event Action<bool> OnPauseChanged;
     #endregion
 
@@ -124,7 +124,7 @@ public class CPauseMenu : CUIWindow
         _earnings = new CCombatEarnings(_flowEvents);
 
         #region BindEvents
-        // 자식 버튼·패널이라 처음 한 번만 등록
+        // 자식 버튼, 패널이라 처음 한 번만 등록
         if (_pauseOpenButton != null)
         {
             _pauseOpenButton.onClick.AddListener(OnClickPause);
@@ -240,7 +240,7 @@ public class CPauseMenu : CUIWindow
     }
 
     /// <summary>
-    /// 열려 있으면 닫고, 닫혀 있으면 연다. (일시정지 키·버튼)
+    /// 열려 있으면 닫고, 닫혀 있으면 연다. (일시정지 키, 버튼)
     /// </summary>
     private void TogglePause()
     {
@@ -256,7 +256,7 @@ public class CPauseMenu : CUIWindow
 
     private void SubscribeInput()
     {
-        var input = CMenuInputHandler.Instance;
+        CMenuInputHandler input = CMenuInputHandler.Instance;
 
         if (input == null)
         {
@@ -271,7 +271,7 @@ public class CPauseMenu : CUIWindow
 
     private void UnsubscribeInput()
     {
-        var input = CMenuInputHandler.Instance;
+        CMenuInputHandler input = CMenuInputHandler.Instance;
 
         if (input == null)
         {
@@ -338,16 +338,16 @@ public class CPauseMenu : CUIWindow
     {
         // 열려 있던 설정을 닫고 메뉴 열만 남김
         ShowMenu();
-        _confirmDialog.SetStyle(CGameQuit.Title, EConfirmTone.Danger);
+        _confirmDialog.SetTitle(CGameQuit.Title);
 
         // 전투 중이면 층 기록 안내, 아니면 획득한 재화. 재화 이름은 창에 놓인 아이콘이 대신한다
         if (!_earnings.IsCombatRunning)
         {
-            _confirmDialog.SetDetail(null, string.Format(QuitEarnedFormat, _earnings.Matter));
+            _confirmDialog.SetDetail(string.Format(QuitEarnedFormat, _earnings.Matter));
 
             if (_earnings.Core > 0)
             {
-                _confirmDialog.SetSecondDetail(null, string.Format(QuitEarnedFormat, _earnings.Core));
+                _confirmDialog.SetSecondDetail(string.Format(QuitEarnedFormat, _earnings.Core));
             }
         }
 
@@ -381,21 +381,8 @@ public class CPauseMenu : CUIWindow
     /// </summary>
     private void HandleCampReturnRequested()
     {
-        // 멈춘 시간을 먼저 되돌려야 씬 전환 페이드가 진행된다
         ClosePause();
-
-        if (CSceneManager.Instance == null)
-        {
-            Debug.LogWarning("[PauseMenu] CSceneManager가 없어 캠프로 돌아가지 않습니다.", this);
-            return;
-        }
-
-        // 전투를 멈추고 이번 전투에서 번 재화를 정산하게 한다
-        _flowEvents.RaiseRetreatToCampRequested();
-
-        // 씬 전환 페이드가 배속 영향 없이 진행되도록 보통 속도로 되돌린다 (저장된 배속 설정은 그대로)
-        CCombatTimeScale.Clear();
-        CSceneManager.Instance.LoadScene(ESceneName.Camp);
+        CCampReturn.TryReturn(_flowEvents);
     }
 
     /// <summary>
@@ -490,7 +477,7 @@ public class CPauseMenu : CUIWindow
         }
 
         // 메뉴가 열려 있는 동안 전투 입력을 막음 (전투 씬이 아니면 핸들러가 없을 수 있음)
-        var combatInput = CCombatInputHandler.Instance;
+        CCombatInputHandler combatInput = CCombatInputHandler.Instance;
 
         if (combatInput != null)
         {

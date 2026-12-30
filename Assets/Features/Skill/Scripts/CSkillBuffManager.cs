@@ -2,12 +2,13 @@
 using UnityEngine;
 
 /// <summary>
-/// [SK] 스킬 버프 (GoldGainUp / DropRateUp / AttackUp / SkillPowerUp)
+/// [SK] 스킬 버프 (GoldGainUp / AttackUp / SkillPowerUp / MaxHpUp / AttackSpeedUp)
 /// 버프 수치는 비율 (0.2 = +20%)
 ///  - 시간제 버프: 액티브 스킬이 Apply로 부여 (딜러 스킬 위력 증가 등)
 ///  - 상시 버프: 파티에 편성된 오퍼레이터 효과 (SK-06). CSkillSystem.RefreshPassives가 갱신
 ///  - 최종 비율 = 시간제 + 상시. 같은 종류끼리는 중첩 없이 큰 값 (오퍼레이터 여러 명이면 가장 큰 값)
-/// 골드/드롭 담당은 GetMultiplier(SkillEffectType.GoldGainUp) 처럼 배율을 곱해서 사용
+/// 골드 담당은 GetMultiplier(SkillEffectType.GoldGainUp) 처럼 배율을 곱해서 사용
+/// MaxHpUp / AttackSpeedUp은 상시 버프만 있고, CSkillSystem이 주인공 스탯(CPlayerStat)에 반영
 /// </summary>
 public class CSkillBuffManager
 {

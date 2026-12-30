@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -7,8 +8,8 @@ using UnityEngine.UI;
 
 #region 상세 설명
 /*
-[선택이 비어 있을 때 키보드·패드 입력을 살리기]
-Unity UI는 "선택된 UI"가 없으면 방향키·확인 키를 그냥 버린다.
+[선택이 비어 있을 때 키보드, 패드 입력을 살리기]
+Unity UI는 "선택된 UI"가 없으면 방향키, 확인 키를 그냥 버린다.
 키보드로 조작하다 마우스로 빈 곳을 누르면 선택이 지워지고, 그 뒤로 방향 입력을 눌러도 아무 반응이 없다.
 그래서 이동(UI/Navigate)이나 확인(UI/Submit) 입력이 왔는데 선택이 비어 있으면, 그때 하나를 골라 준다.
 
@@ -25,25 +26,25 @@ UISystems에 하나만 두고 "지금 맨 위 창"의 자식 안에서 고른다
 
 - 첫 입력은 "선택 잡기"에만 쓴다. 바로 한 칸 움직이거나 버튼을 누르면 어디서 시작했는지 보이지 않기 때문이다.
   그래서 입력이 온 프레임의 UI 처리가 끝난 뒤(LateUpdate)에 고른다. 그 프레임의 입력은 선택이 없어 버려진다.
-- 마우스만 쓰면 이동·확인 키를 누르지 않으므로 아무 일도 일어나지 않는다.
+- 마우스만 쓰면 이동, 확인 키를 누르지 않으므로 아무 일도 일어나지 않는다.
 [맨 위 창 밖으로 빠져나가지 않게]
 Unity의 자동 이동(Navigation Automatic)은 열린 창을 모르고 화면의 모든 버튼 중 가까운 것을 고른다.
-그래서 스킬 변경 창·확인 창에서 방향 입력을 누르면 아래에 깔린 편성 화면의 카드로 선택이 빠져나갈 수 있다.
+그래서 스킬 변경 창, 확인 창에서 방향 입력을 누르면 아래에 깔린 편성 화면의 카드로 선택이 빠져나갈 수 있다.
 - (주 방법) 맨 위 창 밖의 UI는 이동 방식을 잠시 None으로 바꿔 둔다. (ExcludeOutsideWindow)
   Unity 자동 이동은 None인 UI를 후보로 보지 않으므로, 창 안 UI끼리만 움직인다. 보이는 모습(색)은 바뀌지 않고 마우스도 그대로다.
   창이 바뀌거나 닫히면 원래 이동 방식으로 되돌린다. 창마다 설정할 것이 없어서 새 창도 자동으로 적용된다.
   다시 계산하는 때: 맨 위 창이 바뀐 프레임, 이동 입력이 온 순간 (그 사이 새로 생긴 UI까지 반영)
 - 창 안 UI가 창 밖 UI를 직접 지정(Explicit)해 둔 경우는 위 방법으로 막을 수 없어 아래 두 가지가 남아 있다.
-  · 이동 입력이 오면 다음 UI를 미리 계산해, 창 밖이면 이동을 막는다. (BlockMoveOutOfWindow)
-  · 그래도 밖으로 나간 선택은 LateUpdate에서 창 안으로 되돌린다.
+  - 이동 입력이 오면 다음 UI를 미리 계산해, 창 밖이면 이동을 막는다. (BlockMoveOutOfWindow)
+  - 그래도 밖으로 나간 선택은 LateUpdate에서 창 안으로 되돌린다.
 - 선택된 UI가 꺼지거나 누를 수 없게 되면(눌러서 사라진 × 버튼 등) 선택이 없는 것으로 보고 다시 잡는다.
 - 창마다의 마지막 선택 기억은, 씬이 내려갈 때 지워진 창 것만 버린다. (OnSceneUnloaded)
 
-- 이동·확인 액션은 EventSystem의 입력 모듈이 켜고 끈다. 여기서는 알림만 받고 켜고 끄지 않는다.
+- 이동, 확인 액션은 EventSystem의 입력 모듈이 켜고 끈다. 여기서는 알림만 받고 켜고 끄지 않는다.
 */
 #endregion
 /// <summary>
-/// 선택이 비어 있을 때 이동·확인 입력이 오면 맨 위 창에서 UI 하나를 골라, 키보드·패드 조작이 끊기지 않게 한다.
+/// 선택이 비어 있을 때 이동, 확인 입력이 오면 맨 위 창에서 UI 하나를 골라, 키보드와 패드 조작이 끊기지 않게 한다.
 /// 사용 방법
 ///  - UISystems 프리팹에 하나만 둔다. _navigateAction(UI/Navigate), _submitAction(UI/Submit)을 연결한다.
 ///  - 창 쪽은 따로 할 일이 없다. (CBackKeyStack에 Push/Remove만 하면 됨)
@@ -183,17 +184,11 @@ public class CSelectOnNavigate : MonoBehaviour
     }
     #endregion
 
-    // sceneUnloaded 이벤트를 받았을 때
-    private void HandleSceneUnloaded(Scene scene)
-    {
-        OnSceneUnloaded(scene);
-    }
-
     /// <summary>
     /// 씬이 내려가면 함께 지워진 창의 "마지막 선택" 기억을 버린다.
     /// 이 오브젝트는 씬이 바뀌어도 남으므로, 지우지 않으면 씬을 오갈 때마다 기억이 쌓인다.
     /// </summary>
-    private void OnSceneUnloaded(Scene scene)
+    private void HandleSceneUnloaded(Scene scene)
     {
         _forgetBuffer.Clear();
 
@@ -317,7 +312,7 @@ public class CSelectOnNavigate : MonoBehaviour
             selectable.navigation = navigation;
         }
 
-        System.Array.Clear(_selectableBuffer, 0, count);
+        Array.Clear(_selectableBuffer, 0, count);
     }
 
     // 뺐던 UI를 모두 원래 이동 방식으로

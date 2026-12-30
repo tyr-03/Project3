@@ -15,14 +15,13 @@ using UnityEngine.InputSystem;
 - Auto / Speed / Target / NextFloor(Hold 1.2초) / Slot1~4
   Gameplay 맵은 전투 전용이 아니라 게임 단축키 모음이다. 같은 동작을 다른 장면(캠프 등)의 핸들러가 자기 뜻으로 읽는다. 전투에서 Slot1~4는 스킬 시전이다.
   길게 누르기(Hold)는 액션의 Interactions에서 정한다.
-- 막고 있는 곳이 하나라도 있으면 꺼져 있고, 모두 풀어야 다시 켜진다. (지금 막는 곳: CPauseMenu, 승리·패배 창)
+- 막고 있는 곳이 하나라도 있으면 꺼져 있고, 모두 풀어야 다시 켜진다. (지금 막는 곳: CPauseMenu, 승리와 패배 창)
 - CombatUI 프리팹의 자식(CombatInputHandler)에 두어 전투 씬에서만 살아 있다. 씬을 나가면 전투 단축키도 함께 꺼진다.
 
 구독하는 곳 (버튼을 눌렀을 때와 같은 함수를 부른다)
 - OnAuto, OnSpeed : CCombatControlBar
 - OnTarget        : CTargetPriorityPanel
 - OnNextFloor     : CNextFloorPanel (게이지는 NextFloorHoldProgress)
-- OnNextFloorHoldStarted / OnNextFloorHoldCanceled : 아직 구독하는 곳 없음 (누르기 시작·중간에 뗐을 때 소리나 연출용)
 - OnSlot          : CSkillSlotBar → CSkillSlotController.RequestCast (전투에서 번호 키는 스킬 시전). 빈 슬롯 키는 CSkillSlotBar가 무시한다.
 */
 #endregion
@@ -44,7 +43,6 @@ public class CCombatInputHandler : CGameplayInputHandler
     #region 내부 변수
     // 지금 전투 입력을 막고 있는 목록
     private readonly List<MonoBehaviour> _blockers = new List<MonoBehaviour>();
-    private bool _isNextFloorDone;
     #endregion
 
     #region 프로퍼티
@@ -56,12 +54,6 @@ public class CCombatInputHandler : CGameplayInputHandler
 
     // 막는 곳이 없을 때만 액션을 켠다
     protected override bool CanEnableActions => !IsBlocked;
-    #endregion
-
-    #region 이벤트
-    public event Action OnNextFloorHoldStarted;
-    public event Action OnNextFloorHoldCanceled;
-
     #endregion
 
     #region 이벤트 함수
@@ -118,44 +110,21 @@ public class CCombatInputHandler : CGameplayInputHandler
         }
     }
 
-    // performed: 길게 누르기가 끝난 순간 / started: 누르기 시작한 순간 / canceled: 끝나기 전에 입력이 꺼진 순간
+    // performed: 길게 누르기가 끝난 순간
     protected override void BindNextFloor(InputAction action, bool isBind)
     {
         if (isBind)
         {
             action.performed += HandleNextFloorPerformed;
-            action.started += HandleNextFloorStarted;
-            action.canceled += HandleNextFloorCanceled;
         }
         else
         {
             action.performed -= HandleNextFloorPerformed;
-            action.started -= HandleNextFloorStarted;
-            action.canceled -= HandleNextFloorCanceled;
         }
-    }
-
-    private void HandleNextFloorStarted(InputAction.CallbackContext context)
-    {
-        _isNextFloorDone = false;
-        OnNextFloorHoldStarted?.Invoke();
     }
 
     private void HandleNextFloorPerformed(InputAction.CallbackContext context)
     {
-        _isNextFloorDone = true;
         RaiseNextFloor();
-    }
-
-    private void HandleNextFloorCanceled(InputAction.CallbackContext context)
-    {
-        // 끝까지 누른 뒤 손을 뗀 경우는 취소가 아니므로 알리지 않는다.
-        if (_isNextFloorDone)
-        {
-            _isNextFloorDone = false;
-            return;
-        }
-
-        OnNextFloorHoldCanceled?.Invoke();
     }
 }

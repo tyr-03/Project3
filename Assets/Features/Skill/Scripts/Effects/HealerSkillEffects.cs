@@ -37,7 +37,7 @@ public class CHealEffect : ISkillEffect
 }
 
 /// <summary>
-/// 주인공의 디버프 제거 (IDebuffable 구현 시)
+/// 주인공의 디버프 제거 (IDebuffable 구현 시). 지울 디버프가 없으면 CSkillSystem.TryGetCastUnlock이 회복으로 바꿔 시전
 /// </summary>
 public class CDebuffCleanseEffect : ISkillEffect
 {

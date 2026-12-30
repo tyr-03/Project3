@@ -42,9 +42,8 @@ public static class CSkillEffectRegistry
         Register(new CLightningEffect());
         Register(new CSkillPowerUpEffect());
 
-        // 오퍼레이터
+        // 오퍼레이터 (MaxHpUp / AttackSpeedUp은 상시 효과 전용이라 CSkillSystem.RefreshPassives가 직접 적용)
         Register(new CBuffEffect(SkillEffectType.GoldGainUp));
-        Register(new CBuffEffect(SkillEffectType.DropRateUp));
         Register(new CBuffEffect(SkillEffectType.AttackUp));
 
         // 튜토리얼 존 전용

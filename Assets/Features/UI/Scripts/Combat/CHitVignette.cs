@@ -5,7 +5,7 @@ using UnityEngine.UI;
 /*
 - 이미지는 Screen Damage 에셋(Assets/Solid File/Effect/ScreenDamage)의 Bloody Frame, Radial Blur를 쓴다.
 - 맞으면 테두리가 진하게 나타났다가 사라지고, 블러가 짧게 번쩍인다.
-- 체력이 _lowHpRatio 아래면 테두리가 옅게 깜빡이며 계속 남아 있다.
+- 체력이 체력 바의 위험 기준(CHpBar.LowRatio) 이하이면 테두리가 옅게 깜빡이며 계속 남아 있다.
 - 에셋의 ScreenDamage.cs는 자기 체력과 자동 회복을 따로 가져서 쓰지 않고, 이미지만 가져와 플레이어 체력에 맞춘다.
 */
 #endregion
@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// 맞았거나 체력이 낮을 때 화면 가장자리를 붉게 보여 준다.
 /// 사용 방법
 ///  - CombatHUD 프리팹에 있다. CCombatUIBinder가 Bind(플레이어)로 넘겨 주면 체력 변경을 구독해 스스로 그린다.
-///  - 세기·시간은 인스펙터 값으로 조절한다.
+///  - 세기, 시간은 인스펙터 값으로 조절한다.
 /// </summary>
 public class CHitVignette : MonoBehaviour
 {
@@ -28,7 +28,7 @@ public class CHitVignette : MonoBehaviour
     [SerializeField] private float _blurFadeSpeed = 5.0f;
 
     [Header("체력이 낮을 때")]
-    [SerializeField] [Range(0.0f, 1.0f)] private float _lowHpRatio = 0.3f;
+    [SerializeField] private CHpBar _hpBar;    // 낮은 체력의 기준(LowRatio)을 읽는 곳
     [SerializeField] private float _lowHpAlpha = 0.35f;
     [SerializeField] private float _lowHpPulseSpeed = 3.0f;
     #endregion
@@ -45,7 +45,7 @@ public class CHitVignette : MonoBehaviour
     private void Awake()
     {
         #region NullCheck
-        if (_frameImage == null || _blurImage == null)
+        if (_frameImage == null || _blurImage == null || _hpBar == null)
         {
             Debug.LogError("[HitVignette] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -56,8 +56,8 @@ public class CHitVignette : MonoBehaviour
         // 화면 전체를 덮어도 클릭을 막지 않게
         _frameImage.raycastTarget = false;
         _blurImage.raycastTarget = false;
-        SetAlpha(_frameImage, 0.0f);
-        SetAlpha(_blurImage, 0.0f);
+        CUIColors.SetAlpha(_frameImage, 0.0f);
+        CUIColors.SetAlpha(_blurImage, 0.0f);
     }
 
     private void OnEnable()
@@ -72,8 +72,8 @@ public class CHitVignette : MonoBehaviour
         // 꺼질 때 붉은 화면이 남지 않게
         _hitValue = 0.0f;
         _blurValue = 0.0f;
-        SetAlpha(_frameImage, 0.0f);
-        SetAlpha(_blurImage, 0.0f);
+        CUIColors.SetAlpha(_frameImage, 0.0f);
+        CUIColors.SetAlpha(_blurImage, 0.0f);
     }
 
     private void Update()
@@ -92,8 +92,8 @@ public class CHitVignette : MonoBehaviour
         }
 
         // 두 효과 중 진한 쪽 (더하면 너무 진해짐)
-        SetAlpha(_frameImage, Mathf.Max(_hitValue, lowValue));
-        SetAlpha(_blurImage, _blurValue);
+        CUIColors.SetAlpha(_frameImage, Mathf.Max(_hitValue, lowValue));
+        CUIColors.SetAlpha(_blurImage, _blurValue);
     }
     #endregion
 
@@ -119,6 +119,7 @@ public class CHitVignette : MonoBehaviour
         _player.OnHpChanged += HandleHpChanged;
         // 켜진 뒤 첫 피격도 알아보도록 지금 체력을 기준으로 둠
         _lastHp = _player.CurrentHp;
+        RefreshLowHp(_player.CurrentHp, _player.MaxHp);
     }
 
     private void Unsubscribe()
@@ -146,17 +147,12 @@ public class CHitVignette : MonoBehaviour
         }
 
         _lastHp = current;
-        // 0으로 나누기 방지, 죽었을 때는 깜빡이지 않음
-        _isLowHp = max > 0.0f && current > 0.0f && current / max <= _lowHpRatio;
+        RefreshLowHp(current, max);
     }
 
-    /// <summary>
-    /// 색은 프리팹 값을 두고 alpha만 바꾼다.
-    /// </summary>
-    private void SetAlpha(Image image, float alpha)
+    // 체력이 적은지 다시 판단. 0으로 나누기 방지, 죽었을 때는 깜빡이지 않음
+    private void RefreshLowHp(float current, float max)
     {
-        Color color = image.color;
-        color.a = alpha;
-        image.color = color;
+        _isLowHp = max > 0.0f && current > 0.0f && current / max <= _hpBar.LowRatio;
     }
 }

@@ -8,11 +8,11 @@ ScrollRect ─ Viewport(보이는 창, 마스크) ─ Content(실제 목록, 길
 스크롤은 Content를 위아래로 옮기는 것이다. Content의 anchoredPosition.y가 커질수록 목록이 위로 올라가
 아래쪽 항목이 보인다. 이 스크립트는 선택된 항목이 Viewport 밖이면 그만큼 Content를 옮긴다.
 
-- 선택이 바뀔 때만 움직이므로 마우스 휠·드래그 스크롤은 그대로 동작한다.
+- 선택이 바뀔 때만 움직이므로 마우스 휠, 드래그 스크롤은 그대로 동작한다.
 */
 #endregion
 /// <summary>
-/// 세로 스크롤 목록에서 패드·방향키로 고른 항목이 가려져 있으면 보이도록 목록을 움직인다.
+/// 세로 스크롤 목록에서 패드, 방향키로 고른 항목이 가려져 있으면 보이도록 목록을 움직인다.
 /// 사용 방법
 ///  - ScrollRect가 있는 오브젝트에 붙이기만 하면 된다. (예: KeyBindingScroll) 부를 것은 없다.
 /// </summary>
@@ -105,7 +105,7 @@ public class CScrollToSelected : MonoBehaviour
         RectTransform viewport = _scrollRect.viewport;
         RectTransform content = _scrollRect.content;
 
-        // 항목의 위·아래 끝을 Viewport 기준 좌표로 변환
+        // 항목의 위, 아래 끝을 Viewport 기준 좌표로 변환
         target.GetWorldCorners(_corners);
         float itemTop = viewport.InverseTransformPoint(_corners[1]).y + _padding;
         float itemBottom = viewport.InverseTransformPoint(_corners[0]).y - _padding;
@@ -134,7 +134,7 @@ public class CScrollToSelected : MonoBehaviour
         float maxY = Mathf.Max(0.0f, content.rect.height - view.height);
         _targetY = Mathf.Clamp(content.anchoredPosition.y + move, 0.0f, maxY);
 
-        // 휠·드래그 관성 멈춤
+        // 휠, 드래그 관성 멈춤
         _scrollRect.velocity = Vector2.zero;
 
         if (_isSmooth)
