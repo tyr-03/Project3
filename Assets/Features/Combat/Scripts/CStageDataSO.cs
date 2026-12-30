@@ -17,6 +17,13 @@ public enum EFormationLayout
     VFormation       // 중앙 선두 + V자 대형
 }
 
+public enum EClearTargetRule
+{
+    Auto,
+    Required,
+    Optional
+}
+
 [Serializable]
 public struct EnemySpawnModifier
 {
@@ -35,7 +42,10 @@ public struct EnemySpawnModifier
     public float BreakDuration;         // 아머 파괴 시 그로기
     public float BreakDamageMultiplier; // 그로기 중 받는 피해
 
+    public EClearTargetRule ClearTargetRule;
+
     public bool IsGiant => ScaleMultiplier > 1.01f;
+    public bool IsElite => IsGiant || UseTintColor || ArmorRatio > 0.0f;
 
     public static EnemySpawnModifier Default => new EnemySpawnModifier
     {
@@ -51,7 +61,8 @@ public struct EnemySpawnModifier
         ArmorRatio = 0.0f,
         ArmorDamageReduction = 0.3f,
         BreakDuration = 2.0f,
-        BreakDamageMultiplier = 1.5f
+        BreakDamageMultiplier = 1.5f,
+        ClearTargetRule = EClearTargetRule.Auto
     };
 }
 
@@ -80,6 +91,31 @@ public class FormationSpawnUnit
     [Min(0.0f)] public float BreakDuration = 2.0f;
     [Min(1.0f)] public float BreakDamageMultiplier = 1.5f;
 
+    [Header("Stage Clear Condition")]
+    [Tooltip("Auto: 보스/엘리트 자동 필수 처치 / Requiered: 강제 필수 / Optional: 제외")]
+    public EClearTargetRule ClearTargetRule = EClearTargetRule.Auto;
+
+    public bool IsEliteUnit => ScaleMultiplier > 1.01f || UseTintColor || ArmorRatio > 0.0f;
+
+    public bool IsReqquiredClearTarget()
+    {
+        if (EnemyData == null || Count <= 0)
+        {
+            return false;
+        }
+
+        switch (ClearTargetRule)
+        {
+            case EClearTargetRule.Required:
+                return true;
+            case EClearTargetRule.Optional:
+                return false;
+            case EClearTargetRule.Auto:
+            default:
+                return EnemyData.EnemyType == EEnemyType.Boss || IsEliteUnit;
+        }
+    }
+
     public EnemySpawnModifier ToModifier(float laneOffsetZ)
     {
         return new EnemySpawnModifier
@@ -96,7 +132,8 @@ public class FormationSpawnUnit
             ArmorRatio = Mathf.Max(0.0f, ArmorRatio),
             ArmorDamageReduction = ArmorDamageReduction > 0.0f ? Mathf.Clamp(ArmorDamageReduction, 0.0f, 0.9f) : 0.3f,
             BreakDuration = BreakDuration > 0.0f ? BreakDuration : 2.0f,
-            BreakDamageMultiplier = BreakDamageMultiplier > 1.0f ? BreakDamageMultiplier : 1.5f
+            BreakDamageMultiplier = BreakDamageMultiplier > 1.0f ? BreakDamageMultiplier : 1.5f,
+            ClearTargetRule = ClearTargetRule
         };
     }
 }
@@ -107,6 +144,24 @@ public class ScriptedWaveData
     public string WaveName = "Special Wave";
     [Range(0.0f, 1.0f)] public float TriggerProgress = 0.5f;
     public List<FormationSpawnUnit> Units = new List<FormationSpawnUnit>();
+
+    public bool HasRequiredClearTarget()
+    {
+        if (Units == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < Units.Count; i++)
+        {
+            FormationSpawnUnit unit = Units[i];
+            if (unit != null && unit.IsReqquiredClearTarget())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 [CreateAssetMenu(fileName = "StageData", menuName = "ScriptableObjects/Combat/StageData")]
@@ -119,6 +174,8 @@ public class CStageDataSO : ScriptableObject
     [SerializeField] private int _maxActiveEnemies = 25;
     [SerializeField] private float _enemyStatMultiplier = 1.0f;
     [SerializeField] private float _baseSpawnInterval = 1.2f;
+    [Tooltip("목표 킬 수를 채운 뒤 엘리트/보스만 남았을 시 일반 좀비 스폰 중단 여부")]
+    [SerializeField] private bool _stopNormalSpawnAfterKillGoal = true;
 
     [Header("Horde Settings")]
     [SerializeField][Range(0.0f, 1.0f)] private float _hordeTriggerProgress = 0.7f;
@@ -156,5 +213,6 @@ public class CStageDataSO : ScriptableObject
     public int ClearCoreReward => _clearCoreReward;
     public int ClearTicketReward => _clearTicketReward;
     public string UnlockFeatureId => _unlockFeatureId;
+    public bool StopNormalSpawnAfterKillGoal => _stopNormalSpawnAfterKillGoal;
     #endregion
 }
