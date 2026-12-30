@@ -9,30 +9,44 @@ using UnityEngine;
 - 자동 장착(총기): 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩 준다. 알파나 편성하지 않은 동료가 든 총기는 건너뛴다.
 - 전체 비우기(동료): 모든 슬롯을 비운다.
 - 총기 빼기(총기): 편성하지 않은 동료까지 보유 동료 전원의 총기를 뺀다.
-- 칸마다 팀원 함수를 부르고, 실패한 칸이 있으면 마지막 실패 문구를 돌려준다. (모두 성공하면 빈 문자열)
+- 칸마다 팀원 함수를 부른다. 바꾸지 못한 칸은 그대로 두고 다음 칸으로 넘어간다.
 */
 #endregion
 /// <summary>
-/// 편성 파트의 자동 편성·전체 비우기 작업
+/// 편성 파트의 자동 편성, 전체 비우기 작업
 /// 사용 방법
-///  - 붙이지 않는다. 편성 파트가 확인 창의 "적용"에서 CFormationBulkEdit.AutoFill(총기 편성인지)처럼 부르고, 돌려받은 문구를 보여 준다.
+///  - 붙이지 않는다. 편성 파트가 확인 창의 "적용"에서 CFormationBulkEdit.AutoFill(총기 편성인지)처럼 부르고, 끝나면 화면을 다시 그린다.
 /// </summary>
 public static class CFormationBulkEdit
 {
     /// <summary>
-    /// 자동 편성(동료) 또는 자동 장착(총기). 결과 문구를 돌려준다.
+    /// 자동 편성(동료) 또는 자동 장착(총기)
     /// </summary>
-    public static string AutoFill(bool isGunMode)
+    public static void AutoFill(bool isGunMode)
     {
-        return isGunMode ? AutoFillGuns() : AutoFillCompanions();
+        if (isGunMode)
+        {
+            AutoFillGuns();
+        }
+        else
+        {
+            AutoFillCompanions();
+        }
     }
 
     /// <summary>
-    /// 전체 비우기(동료) 또는 총기 빼기(총기). 결과 문구를 돌려준다.
+    /// 전체 비우기(동료) 또는 총기 빼기(총기)
     /// </summary>
-    public static string ClearAll(bool isGunMode)
+    public static void ClearAll(bool isGunMode)
     {
-        return isGunMode ? ClearGuns() : ClearCompanions();
+        if (isGunMode)
+        {
+            ClearGuns();
+        }
+        else
+        {
+            ClearCompanions();
+        }
     }
 
     /// <summary>
@@ -96,45 +110,36 @@ public static class CFormationBulkEdit
     }
 
     // 슬롯 1번부터 레벨이 높은 동료를 넣음. 이미 다른 슬롯에 있는 동료면 팀원 규칙대로 자리가 바뀐다.
-    private static string AutoFillCompanions()
+    private static void AutoFillCompanions()
     {
         CPartyManager party = CPartyManager.Instance;
 
         if (party == null)
         {
-            return CFormationReader.NotReadyText;
+            return;
         }
 
         List<OwnedCompanion> owned = CFormationReader.GetOwnedCompanionsByLevel();
         int count = Mathf.Min(CPartyData.SlotCount, owned.Count);
-        string message = string.Empty;
 
         for (int i = 0; i < count; i++)
         {
-            string result = CFormationReader.PartyResultText(party.Equip(i, owned[i].companionId));
-
-            if (!string.IsNullOrEmpty(result))
-            {
-                message = result;
-            }
+            party.Equip(i, owned[i].companionId);
         }
-
-        return message;
     }
 
     // 편성된 동료에게 슬롯 순서대로 레벨이 높은 총기를 하나씩. 알파나 편성하지 않은 동료가 든 총기는 건너뜀
-    private static string AutoFillGuns()
+    private static void AutoFillGuns()
     {
         CEquipmentManager equipment = CEquipmentManager.Instance;
 
         if (equipment == null)
         {
-            return CFormationReader.NotReadyText;
+            return;
         }
 
         List<GunListItem> guns = equipment.GetGunList(EquipmentSortType.Level);
         int gunIndex = 0;
-        string message = string.Empty;
 
         for (int i = 0; i < CPartyData.SlotCount; i++)
         {
@@ -156,16 +161,9 @@ public static class CFormationBulkEdit
                 break;
             }
 
-            string result = CFormationReader.EquipmentResultText(equipment.EquipToCompanion(companionId, guns[gunIndex].Id));
+            equipment.EquipToCompanion(companionId, guns[gunIndex].Id);
             gunIndex++;
-
-            if (!string.IsNullOrEmpty(result))
-            {
-                message = result;
-            }
         }
-
-        return message;
     }
 
     // 자동 장착에 써도 되는 총기인지 (아무도 들지 않았거나 편성된 동료가 든 총기)
@@ -179,16 +177,14 @@ public static class CFormationBulkEdit
         return !gun.IsEquippedByCompanion || CFormationReader.FindPartySlot(gun.EquippedCompanionId) >= 0;
     }
 
-    private static string ClearCompanions()
+    private static void ClearCompanions()
     {
         CPartyManager party = CPartyManager.Instance;
 
         if (party == null)
         {
-            return CFormationReader.NotReadyText;
+            return;
         }
-
-        string message = string.Empty;
 
         for (int i = 0; i < CPartyData.SlotCount; i++)
         {
@@ -197,28 +193,19 @@ public static class CFormationBulkEdit
                 continue;
             }
 
-            string result = CFormationReader.PartyResultText(party.Unequip(i));
-
-            if (!string.IsNullOrEmpty(result))
-            {
-                message = result;
-            }
+            party.Unequip(i);
         }
-
-        return message;
     }
 
     // 편성 밖 동료까지 보유 동료 전원의 총기를 뺌
-    private static string ClearGuns()
+    private static void ClearGuns()
     {
         CEquipmentManager equipment = CEquipmentManager.Instance;
 
         if (equipment == null)
         {
-            return CFormationReader.NotReadyText;
+            return;
         }
-
-        string message = string.Empty;
 
         foreach (string companionId in CFormationReader.GetOwnedCompanionIds())
         {
@@ -228,14 +215,7 @@ public static class CFormationBulkEdit
                 continue;
             }
 
-            string result = CFormationReader.EquipmentResultText(equipment.UnequipCompanion(companionId));
-
-            if (!string.IsNullOrEmpty(result))
-            {
-                message = result;
-            }
+            equipment.UnequipCompanion(companionId);
         }
-
-        return message;
     }
 }

@@ -16,10 +16,10 @@ UI가 위에 있으면 UI가 먼저 받으므로 3D까지 내려오지 않는다
 */
 #endregion
 /// <summary>
-/// 3D 구역(자식 오브젝트 묶음)의 마우스 올림·클릭을 이벤트로 알리는 용도
+/// 3D 구역(자식 오브젝트 묶음)의 마우스 올림, 클릭을 이벤트로 알리는 용도
 /// 사용 방법
 ///  - 구역 부모에 붙인다. 자식이나 자신에 콜라이더가 있어야 하고, 메인 카메라에 Physics Raycaster가 필요하다.
-///  - 구역을 모아 연결하는 쪽(캠프 허브 등)이 OnHoverChanged / OnClicked를 구독해 윤곽선(COutlineView)·메뉴로 넘긴다.
+///  - 구역을 모아 연결하는 쪽(캠프 허브 등)이 OnHoverChanged / OnClicked를 구독해 윤곽선(COutlineView), 메뉴로 넘긴다.
 ///  - 잠김은 SetInteractable로 바꾼다. 잠긴 동안 끌 오브젝트(NPC 등)는 _hideWhenLocked에 연결한다.
 /// </summary>
 public class CHoverZone : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler

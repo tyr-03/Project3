@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -7,9 +8,9 @@ using TMPro;
 /*
 [그리는 순서]
 Refresh()  : (액션 이름으로 쓰는 경우) 지금 장치에 맞는 바인딩 번호를 다시 찾고 Draw()를 부른다.
-Draw()     : 바인딩 번호로 장치 이름·컨트롤 이름을 얻어 아이콘 표에서 그림을 찾는다.
+Draw()     : 바인딩 번호로 장치 이름, 컨트롤 이름을 얻어 아이콘 표에서 그림을 찾는다.
              그림이 있으면 그림만, 없으면 빈 키 그림 + 글자, 키가 없으면 아무것도 안 보여 준다.
-장치 변경(OnDeviceChanged)·키 변경(OnBindingsChanged) 이벤트가 오면 Refresh()가 다시 불린다.
+장치 변경(OnDeviceChanged), 키 변경(OnBindingsChanged) 이벤트가 오면 Refresh()가 다시 불린다.
 색만 바꿀 때(SetTextKeyColor)는 다시 찾지 않고 ApplyKeyColor()로 색만 칠한다.
 - 아이콘 표에 없는 키는 빈 키 아이콘 위에 글자로 보여 준다.
 - 키가 없는 칸(보조 조작키가 비어 있는 경우 등)은 아무것도 보여 주지 않는다.
@@ -62,6 +63,11 @@ public class CInputPromptIcon : MonoBehaviour
     private int _bindingIndex = -1;     // 그 액션의 바인딩 번호. -1이면 "보여 줄 키 없음"
     private string _fixedGroup;     // 비어 있으면 지금 쓰는 장치의 그룹을 따른다
     private bool _isTextKey;        // 지금 글자 키(배경 + 글자)로 그렸는지
+    #endregion
+
+    #region 프로퍼티
+    // 지금 장치에 보여 줄 키가 있는지. 없으면 빈 칸으로 그려져 있다
+    public bool HasKey { get; private set; }
     #endregion
 
     #region 이벤트 함수
@@ -195,7 +201,7 @@ public class CInputPromptIcon : MonoBehaviour
     }
 
     /// <summary>
-    /// 액션 이름·장치 그룹·주/보조 여부로 바인딩 번호를 찾는다.
+    /// 액션 이름, 장치 그룹, 주/보조 여부로 바인딩 번호를 찾는다.
     /// </summary>
     private void FindBinding()
     {
@@ -226,7 +232,7 @@ public class CInputPromptIcon : MonoBehaviour
         }
 
         int slot = _isSubKey ? SubSlot : MainSlot;
-        var indexes = CKeyBindingSettings.FindBindingIndexes(_action, _partName, group);
+        List<int> indexes = CKeyBindingSettings.FindBindingIndexes(_action, _partName, group);
 
         // 원하는 칸이 있을 때만 (보조키가 없으면 빈 칸)
         if (indexes.Count > slot)
@@ -266,6 +272,8 @@ public class CInputPromptIcon : MonoBehaviour
             ShowEmpty();
             return;
         }
+
+        HasKey = true;
 
         if (_textKeyBackground != null)
         {
@@ -328,8 +336,8 @@ public class CInputPromptIcon : MonoBehaviour
         }
 
         // Setup이 Awake보다 먼저 불릴 수 있어 여기서 가져옴
-        var rectTransform = (RectTransform)transform;
-        var layoutElement = GetComponent<LayoutElement>();
+        RectTransform rectTransform = (RectTransform)transform;
+        LayoutElement layoutElement = GetComponent<LayoutElement>();
 
         // 높이는 그대로, 폭 = 높이 × 비율
         float aspect = sprite.rect.width / sprite.rect.height;
@@ -345,6 +353,7 @@ public class CInputPromptIcon : MonoBehaviour
     // 키가 없는 칸은 그림과 글자만 숨김 (오브젝트를 끄면 레이아웃 자리까지 사라짐)
     private void ShowEmpty()
     {
+        HasKey = false;
         _image.enabled = false;
         _fallbackLabel.gameObject.SetActive(false);
     }

@@ -18,13 +18,13 @@ Image의 Image Type을 Filled로 두면 fillAmount(0 ~ 1)만큼만 그려진다.
   동료 스킬의 쉴드는 시간이 지나면 사라지므로, 쉴드가 끝났다는 알림(CSkillSystem.OnBuffEnded)도 받아 다시 그린다.
 - 체력 재생은 매 프레임 조금씩 들어온다. 회복할 때 잔상을 줄이지 않아야 맞은 직후의 잔상이 남는다.
 - 잔상 바는 맞은 만큼 잠깐 남았다가 줄어든다.
-- 체력 비율이 _lowRatio 이하이면 체력 바와 숫자를 위험 색으로 바꾼다.
+- 체력 비율이 _lowRatio 이하이면 체력 바와 숫자를 위험 색으로 바꾼다. 화면 가장자리 표시(CHitVignette)도 이 기준을 쓴다.
 */
 #endregion
 /// <summary>
 /// 전투 HUD 왼쪽 아래 플레이어 체력 바(체력, 잔상, 쉴드, 숫자).
 /// 사용 방법
-///  - CombatHUD 프리팹에 있다. CCombatUIBinder가 Bind(플레이어)로 넘겨 주면 체력·쉴드 변경을 구독해 스스로 그린다.
+///  - CombatHUD 프리팹에 있다. CCombatUIBinder가 Bind(플레이어)로 넘겨 주면 체력, 쉴드 변경을 구독해 스스로 그린다.
 ///  - 쉴드 항목은 없어도 된다. 연결된 것만 그린다.
 /// </summary>
 public class CHpBar : MonoBehaviour
@@ -71,6 +71,11 @@ public class CHpBar : MonoBehaviour
     private CSkillSystem _skillSystem;          // 쉴드가 끝났다는 알림을 받는 곳 (없으면 null)
     private CSkillStatusReceiver _skillStatus;  // 동료 스킬이 준 쉴드 (없으면 null)
     private bool _isStarted;    // Start가 불렸는지 (스킬 쪽 구독 시점 판단용)
+    #endregion
+
+    #region 프로퍼티
+    // 이 비율 이하이면 체력이 적은 것으로 본다 (0 ~ 1)
+    public float LowRatio => _lowRatio;
     #endregion
 
     #region 이벤트 함수
@@ -142,7 +147,7 @@ public class CHpBar : MonoBehaviour
         _player = player;
     }
 
-    // 체력·쉴드 변경 구독 (중복 방지 -= 후 +=), 켜지는 순간 값으로 한 번 그림
+    // 체력, 쉴드 변경 구독 (중복 방지 -= 후 +=), 켜지는 순간 값으로 한 번 그림
     private void Subscribe()
     {
         if (_player == null)

@@ -74,7 +74,7 @@ public partial class CFormationPart
 
         _selectedSlot = slot;
         DrawSlotStates();
-        Select(_slots[slot].TargetPicker.Current.gameObject);
+        CUISelection.Select(_slots[slot].TargetPicker.Current.gameObject);
     }
 
     private void LinkTargetPickers()

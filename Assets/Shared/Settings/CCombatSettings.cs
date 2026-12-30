@@ -2,11 +2,13 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 전투 설정(승리 후 자동 진행 켜기·끄기, 대기 시간, 배속) 값을 기록하고 읽는다.
+/// 전투 설정(승리 후 자동 진행 켜기와 끄기, 대기 시간, 배속, AUTO, 튜토리얼 자동 넘기기) 값을 기록하고 읽는다.
 /// 사용 방법
-///  - 값 읽기·쓰기: CCombatSettings.AutoAdvance (bool), AutoAdvanceDelay (초, 고를 수 있는 값은 AutoAdvanceDelays), BattleSpeed (배속)
+///  - 값 읽기, 쓰기: CCombatSettings.AutoAdvance (bool), AutoAdvanceDelay (초, 고를 수 있는 값은 AutoAdvanceDelays), BattleSpeed (배속),
+///    AutoCast (스킬 자동 사용), GuideAutoAdvance (튜토리얼 자동 넘기기)
 ///  - 값이 바뀌면 OnChanged가 온다. 지금 받는 곳: CCombatUIBinder (전투 매니저에 넘김)
 ///  - 디스크 저장은 Save(). (전투 설정 패널이 닫힐 때 부름)
+///  - 모든 값을 기본값으로 되돌릴 때는 ResetAll(). (새 게임)
 /// </summary>
 public static class CCombatSettings
 {
@@ -19,12 +21,14 @@ public static class CCombatSettings
     private const string AutoAdvanceDelayKey = "UI_AutoAdvanceDelay";
     private const int DefaultAutoAdvanceDelay = 5;
     private const string BattleSpeedKey = "UI_BattleSpeed";
+    private const string AutoCastKey = "UI_AutoCast";
+    private const string GuideAutoAdvanceKey = "UI_GuideAutoAdvance";
     private const float MinBattleSpeed = 1.0f;
     private const float MaxBattleSpeed = 2.0f;
     #endregion
 
     #region 이벤트
-    // 자동 진행·대기 시간이 바뀌었을 때 (static 이벤트라 구독한 쪽이 꺼질 때 꼭 -= 해야 한다)
+    // 자동 진행, 대기 시간이 바뀌었을 때 (static 이벤트라 구독한 쪽이 꺼질 때 꼭 -= 해야 한다)
     public static event Action OnChanged;
     #endregion
 
@@ -72,6 +76,34 @@ public static class CCombatSettings
             OnChanged?.Invoke();
         }
     }
+
+    // 스킬 자동 사용(AUTO)을 켜 두었는지 (기본 꺼짐)
+    public static bool AutoCast
+    {
+        get
+        {
+            return PlayerPrefs.GetInt(AutoCastKey, 0) == 1;
+        }
+        set
+        {
+            PlayerPrefs.SetInt(AutoCastKey, value ? 1 : 0);
+            OnChanged?.Invoke();
+        }
+    }
+
+    // 전투에서 나오는 튜토리얼을 누르지 않아도 넘길지 (기본 꺼짐)
+    public static bool GuideAutoAdvance
+    {
+        get
+        {
+            return PlayerPrefs.GetInt(GuideAutoAdvanceKey, 0) == 1;
+        }
+        set
+        {
+            PlayerPrefs.SetInt(GuideAutoAdvanceKey, value ? 1 : 0);
+            OnChanged?.Invoke();
+        }
+    }
     #endregion
 
     /// <summary>
@@ -80,6 +112,21 @@ public static class CCombatSettings
     public static void Save()
     {
         PlayerPrefs.Save();
+    }
+
+    /// <summary>
+    /// 모든 전투 설정을 기본값으로 되돌리고 디스크에 저장한다. (새 게임)
+    /// </summary>
+    public static void ResetAll()
+    {
+        // 저장값이 없으면 각 프로퍼티가 기본값을 돌려준다
+        PlayerPrefs.DeleteKey(AutoAdvanceKey);
+        PlayerPrefs.DeleteKey(AutoAdvanceDelayKey);
+        PlayerPrefs.DeleteKey(BattleSpeedKey);
+        PlayerPrefs.DeleteKey(AutoCastKey);
+        PlayerPrefs.DeleteKey(GuideAutoAdvanceKey);
+        Save();
+        OnChanged?.Invoke();
     }
 
     /// <summary>

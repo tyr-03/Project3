@@ -17,6 +17,6 @@ public static class CGunTakeDialog
     public static void Ask(CConfirmDialog dialog, string ownerId, Action onTake)
     {
         string question = string.Format(QuestionFormat, CFormationReader.GetCompanionName(ownerId));
-        dialog.SetStyle(Title, EConfirmTone.Info).Open(question, ConfirmText, CancelText, onTake, null);
+        dialog.SetTitle(Title).Open(question, ConfirmText, CancelText, onTake, null);
     }
 }

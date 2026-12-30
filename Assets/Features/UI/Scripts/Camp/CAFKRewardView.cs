@@ -7,7 +7,7 @@ using TMPro;
 [캠프 허브의 방치 보상 칸]
 - 값은 방치 보상 컨트롤러(CAFKRewardController)에서 읽는다. 누적 시간은 마지막으로 받은 시각부터 지난 분이다.
 - 분 단위 값이라 30초마다 다시 읽는다. 컨트롤러가 아직 불러오기 전이면 0.5초 뒤 다시 본다.
-- 칸 전체가 버튼이다. 누르면 공용 확인 창(CConfirmDialog, 안내 색조)으로 받을 보상을 보여 주고, [수령]을 누르면 받은 뒤 바로 다시 그린다.
+- 칸 전체가 버튼이다. 누르면 공용 확인 창(CConfirmDialog)으로 받을 보상을 보여 주고, [수령]을 누르면 받은 뒤 바로 다시 그린다.
   받을 수 없을 때 누르면 아무 일도 없다.
   확인 창의 상세 줄에는 받을 복제 물질을, 받을 코어가 있으면 두 번째 상세 줄에 받을 복제 코어를 쓴다. 이름은 창에 놓인 아이콘이 대신한다.
   확인 창이 열려 있는 동안 누적 분이 바뀌면 상세 줄을 다시 그린다(RefreshContent). [수령]은 그 순간의 값으로 받으므로 표시와 같다.
@@ -96,7 +96,7 @@ public class CAFKRewardView : MonoBehaviour
         _isConfirming = true;
         _confirmMinutes = controller.GetMinutes();
         SetConfirmDetail(controller);
-        _confirmDialog.SetStyle(ConfirmTitleText, EConfirmTone.Info)
+        _confirmDialog.SetTitle(ConfirmTitleText)
             .Open(string.Empty, ClaimText, CancelText, Claim, HandleConfirmCanceled);
     }
 
@@ -132,13 +132,13 @@ public class CAFKRewardView : MonoBehaviour
     // 상세 줄: 받을 복제 물질. 코어를 받으면 두 번째 줄에 받을 복제 코어
     private void SetConfirmDetail(CAFKRewardController controller)
     {
-        _confirmDialog.SetDetail(string.Empty, string.Format(AmountFormat, controller.GetMaterial()));
+        _confirmDialog.SetDetail(string.Format(AmountFormat, controller.GetMaterial()));
 
         int core = controller.GetCore();
 
         if (core > 0)
         {
-            _confirmDialog.SetSecondDetail(string.Empty, string.Format(AmountFormat, core));
+            _confirmDialog.SetSecondDetail(string.Format(AmountFormat, core));
         }
     }
 

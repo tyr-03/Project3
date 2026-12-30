@@ -14,7 +14,7 @@ using UnityEngine;
 */
 #endregion
 /// <summary>
-/// 총기 강화 제공자. 보유 총기 목록과 레벨업·성급 강화를 강화 화면에 연결한다.
+/// 총기 강화 제공자. 보유 총기 목록과 레벨업, 성급 강화를 강화 화면에 연결한다.
 /// 사용 방법
 ///  - UICampManage 프리팹에 붙이고 CCampManageScreen의 구역(무기고) source에 연결한다. 씬에 CEquipmentManager, CGameDatabase, CCurrencyManager가 있어야 값이 나온다.
 /// </summary>
@@ -22,10 +22,6 @@ public class CGunUpgradeSource : CUpgradeSource
 {
     #region 상수
     // 총기 종류 이름
-    private const string PistolName = "권총";
-    private const string ARName = "돌격소총";
-    private const string ShotgunName = "산탄총";
-    private const string SniperName = "저격총";
     #endregion
 
     #region 내부 변수
@@ -231,30 +227,6 @@ public class CGunUpgradeSource : CUpgradeSource
         entry.ownedPieces = CEquipmentUpgradeService.GetPieces(id);
         entry.upgradeTable = data.upgradeTable;
         return entry;
-    }
-
-    /// <summary>
-    /// 총 종류의 표시 이름. 소환 확률 창에서도 같은 이름을 쓴다.
-    /// </summary>
-    public static string GunTypeName(GunType type)
-    {
-        switch (type)
-        {
-            case GunType.Pistol:
-                return PistolName;
-
-            case GunType.AR:
-                return ARName;
-
-            case GunType.Shotgun:
-                return ShotgunName;
-
-            case GunType.Sniper:
-                return SniperName;
-
-            default:
-                return type.ToString();
-        }
     }
 
     private void HandleUpgraded(string equipmentId)

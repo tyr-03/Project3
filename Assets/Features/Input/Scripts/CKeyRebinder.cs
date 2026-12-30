@@ -25,7 +25,7 @@ public class CKeyRebinder
     #region 내부 변수
     // Finish()는 키를 누른 뒤 불리므로 Begin에서 받은 값을 보관
     private InputActionRebindingExtensions.RebindingOperation _operation; // 진행 중인 리바인딩 작업 (없으면 null)
-    private InputActionAsset _asset;        // 중복 검사·Cancel 맞추기에 쓸 전체 액션 에셋
+    private InputActionAsset _asset;        // 중복 검사, Cancel 맞추기에 쓸 전체 액션 에셋
     private InputAction _action;            // 바꾸는 중인 액션
     private int _bindingIndex;              // 그 액션의 몇 번째 바인딩인지
     private string _group;                  // 장치 그룹 (Keyboard&Mouse / Gamepad)
@@ -77,7 +77,7 @@ public class CKeyRebinder
         PerformInteractiveRebinding: "다음에 누르는 입력으로 바꾸기" 작업
         - WithControlsHavingToMatchPath : 지정한 장치 입력만 받음
         - WithMatchingEventsBeingSuppressed : 새 키 입력이 다른 액션에 전달되지 않게 막음
-        - OnCancel / OnComplete : 취소·완료 때 부를 함수
+        - OnCancel / OnComplete : 취소, 완료 때 부를 함수
         */
         _operation = action.PerformInteractiveRebinding(bindingIndex)
             .WithControlsHavingToMatchPath(device)
@@ -110,7 +110,7 @@ public class CKeyRebinder
     }
 
     /// <summary>
-    /// 완료·취소 공통 마무리. 결과를 정하고, 꺼 둔 입력을 되돌리고, 작업을 정리한 뒤 알린다.
+    /// 완료, 취소 공통 마무리. 결과를 정하고, 꺼 둔 입력을 되돌리고, 작업을 정리한 뒤 알린다.
     /// </summary>
     /// <param name="isCompleted">새 키를 받았으면 true, 취소됐으면 false</param>
     private void Finish(bool isCompleted)
@@ -168,11 +168,11 @@ public class CKeyRebinder
     }
 
     /// <summary>
-    /// 메뉴 입력(일시정지·뒤로가기)을 켜거나 끈다. 메뉴 입력 핸들러가 없는 씬이면 건너뛴다.
+    /// 메뉴 입력(일시정지, 뒤로가기)을 켜거나 끈다. 메뉴 입력 핸들러가 없는 씬이면 건너뛴다.
     /// </summary>
     private void SetMenuInputEnabled(bool isEnabled)
     {
-        var menuInput = CMenuInputHandler.Instance;
+        CMenuInputHandler menuInput = CMenuInputHandler.Instance;
 
         if (menuInput != null)
         {

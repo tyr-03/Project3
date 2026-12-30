@@ -20,7 +20,7 @@ using UnityEngine.InputSystem;
 */
 #endregion
 /// <summary>
-/// 키 설정(바인딩 변경값)의 불러오기·저장·초기화와 바인딩 규칙(주·보조 키, 중복 검사)을 맡는다.
+/// 키 설정(바인딩 변경값)의 불러오기, 저장, 초기화와 바인딩 규칙(주, 보조 키, 중복 검사)을 맡는다.
 /// 사용 방법
 ///  - 게임 시작 때 Load(입력 에셋)를 한 번 부른다. (CSettingsLoader가 부름) 바꾼 뒤에는 Save(에셋), 되돌릴 때는 ResetGroup(에셋, 그룹).
 ///  - 키가 바뀌면 OnBindingsChanged로 알린다. 키 아이콘처럼 다시 그려야 하는 UI가 구독한다.
@@ -78,7 +78,7 @@ public static class CKeyBindingSettings
     }
 
     /// <summary>
-    /// 장치 그룹(키보드·마우스 / 게임패드)의 바인딩을 기본값으로 되돌린다.
+    /// 장치 그룹(키보드, 마우스 / 게임패드)의 바인딩을 기본값으로 되돌린다.
     /// 다른 그룹의 변경값은 그대로 둔다. (키보드 탭에서 초기화해도 패드 설정은 유지)
     /// </summary>
     /// <param name="asset">게임 전체 입력 액션 에셋</param>
@@ -116,7 +116,7 @@ public static class CKeyBindingSettings
             SyncCancelGroup(back, cancel, GamepadGroup);
         }
 
-        // 불러오기·변경·초기화가 모두 이 함수를 거치므로 여기서 알림
+        // 불러오기, 변경, 초기화가 모두 이 함수를 거치므로 여기서 알림
         OnBindingsChanged?.Invoke();
     }
 
@@ -184,17 +184,6 @@ public static class CKeyBindingSettings
         InputAction back = asset.FindAction(BackActionName);
         List<int> indexes = FindBindingIndexes(back, null, group);
         return indexes.Count > 0 ? back.bindings[indexes[0]].effectivePath : string.Empty;
-    }
-
-    /// <summary>
-    /// 장치 그룹에서 뒤로가기(Back)의 주 조작키 이름 (예: ESC, B)
-    /// </summary>
-    public static string GetBackKeyText(InputActionAsset asset, string group)
-    {
-        InputAction back = asset.FindAction(BackActionName);
-        List<int> indexes = FindBindingIndexes(back, null, group);
-        return indexes.Count > 0 ? back.GetBindingDisplayString(indexes[0], 
-            InputBinding.DisplayStringOptions.DontIncludeInteractions) : string.Empty;
     }
 
     /// <summary>

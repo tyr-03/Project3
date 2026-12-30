@@ -6,7 +6,7 @@ using TMPro;
 /// <summary>
 /// 대상 우선순위 창의 한 칸. 얼굴이나 이름 옆에 "‹ 아이콘 값 ›"을 보여 주고, 좌우 버튼으로 값을 바꾼다.
 /// 사용 방법
-///  - CTargetPriorityPanel이 SetName / SetFace / SetValue / SetInteractable로 채우고, OnValueChanged(칸, 새 값)를 구독한다.
+///  - CTargetPriorityPanel이 SetName / SetFace / SetGun / SetValue / SetInteractable로 채우고, OnValueChanged(칸, 새 값)를 구독한다.
 ///  - 여러 동료의 값을 대표하는 칸은 값이 서로 다를 때 SetMixed를 부른다.
 /// </summary>
 public class CTargetPriorityRow : MonoBehaviour
@@ -19,10 +19,12 @@ public class CTargetPriorityRow : MonoBehaviour
     private const string WeakText = "약한 적";
     private const float LockedAlpha = 0.2f;     // 잠긴 칸의 투명도
     private const string MixedText = "혼합 대상";
+    private const float DefaultGunAlpha = 0.55f;    // 기본 총기 아이콘의 투명도
     #endregion
 
     #region 인스펙터
     [SerializeField] private Image _faceImage;           // 동료 얼굴
+    [SerializeField] private Image _gunIcon;             // 얼굴 왼쪽 위의 총기 아이콘
     [SerializeField] private TMP_Text _nameLabel;
     [SerializeField] private TMP_Text _valueLabel;
     [SerializeField] private Button _prevButton;
@@ -59,7 +61,7 @@ public class CTargetPriorityRow : MonoBehaviour
     private void Awake()
     {
         #region NullCheck
-        if (_faceImage == null || _nameLabel == null || _valueLabel == null || _prevButton == null || _nextButton == null
+        if (_faceImage == null || _gunIcon == null || _nameLabel == null || _valueLabel == null || _prevButton == null || _nextButton == null
             || _canvasGroup == null || _valueIcon == null)
         {
             Debug.LogError("[TargetPriorityRow] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
@@ -105,7 +107,7 @@ public class CTargetPriorityRow : MonoBehaviour
     }
 
     /// <summary>
-    /// 줄 왼쪽의 이름을 쓴다. (전체, ALPHA, 동료 이름)
+    /// 줄 왼쪽의 이름을 쓴다. (전체, 동료 이름)
     /// </summary>
     public void SetName(string rowName)
     {
@@ -119,6 +121,17 @@ public class CTargetPriorityRow : MonoBehaviour
     {
         _faceImage.sprite = face;
         _faceImage.enabled = face != null;
+    }
+
+    /// <summary>
+    /// 동료가 든 총기의 아이콘을 그린다.
+    /// </summary>
+    /// <param name="icon">총기 아이콘</param>
+    /// <param name="isDefault">장착한 총기가 없어 기본 총기를 쓰는지. 기본 총기는 흐리게 보여 준다</param>
+    public void SetGun(Sprite icon, bool isDefault)
+    {
+        _gunIcon.sprite = icon;
+        CUIColors.SetAlpha(_gunIcon, isDefault ? DefaultGunAlpha : 1.0f);
     }
 
     /// <summary>

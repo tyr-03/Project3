@@ -44,7 +44,7 @@ public class CKeyBindingRow : MonoBehaviour
     [SerializeField] private GameObject _mainEmpty;
     [SerializeField] private GameObject _subEmpty;
 
-    [Header("깜빡임·거절 표시")]
+    [Header("깜빡임, 거절 표시")]
     [SerializeField] private GameObject _busyBar;           // 기다리거나 붉게 표시하는 동안의 줄 바탕
     [SerializeField] private CanvasGroup _mainGroup;        // 깜빡일 키 그림 묶음
     [SerializeField] private CanvasGroup _subGroup;

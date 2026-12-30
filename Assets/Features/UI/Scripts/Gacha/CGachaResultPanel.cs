@@ -15,12 +15,12 @@ using Cysharp.Threading.Tasks;
   아래: [다시 소환] [확인]
 
 - 결과는 이미 확정된 값이다. 어떻게 보여 줄지(연출)는 이 창만의 일이다.
-  1회 SR·SSR: 큰 화면 공개 (CGachaSpotReveal: 등급 글자 → 그림 → 정보)
-  10회: PlayMultiAsync. 신규·SR 이상은 큰 화면 공개 후 카드(CGachaCardReveal), 신규는 [다음]까지 대기.
-        [전체 스킵]·뒤로가기는 모두 공개. 공개 중에는 [다시 소환]·[확인]을 숨긴다.
-- [다시 소환]은 같은 횟수로 다시 소환한다. 실제 소환·확인 창은 연 쪽(CGachaScreen)이 맡는다.
+  1회 SR, SSR: 큰 화면 공개 (CGachaSpotReveal: 등급 글자 → 그림 → 정보)
+  10회: PlayMultiAsync. 신규, SR 이상은 큰 화면 공개 후 카드(CGachaCardReveal), 신규는 [다음]까지 대기.
+        [전체 스킵], 뒤로가기는 모두 공개. 공개 중에는 [다시 소환], [확인]을 숨긴다.
+- [다시 소환]은 같은 횟수로 다시 소환한다. 실제 소환, 확인 창은 연 쪽(CGachaScreen)이 맡는다.
   다시 소환한 결과가 오면 연 쪽이 Open을 다시 불러 카드를 바꿔 그린다.
-- 연출은 async 함수로 진행하고, 스킵·닫기·다시 소환 때 토큰(_revealCts)으로 끊은 뒤 끝 모습을 맞춘다. (StopReveal)
+- 연출은 async 함수로 진행하고, 스킵, 닫기, 다시 소환 때 토큰(_revealCts)으로 끊은 뒤 끝 모습을 맞춘다. (StopReveal)
 - 뒤로가기와 [확인]은 창을 닫는다.
 */
 #endregion
@@ -58,11 +58,11 @@ public class CGachaResultPanel : CUIWindow
     [SerializeField] private GameObject _singlePieceRoot;   // 조각 아이콘 + 받은 수
     [SerializeField] private TMP_Text _singlePiece;
 
-    [Header("1회 SR·SSR 공개 연출")]
+    [Header("1회 SR, SSR 공개 연출")]
     [Tooltip("등급 글자가 다 나온 뒤 그림과 정보가 들어오는 시각 (초)")]
     [SerializeField] private float _ssrHitTime = 0.54f;
     [SerializeField] private float _srHitTime = 0.375f;
-    [Tooltip("연출 중 처음 보이고 나중에 나오는 것들 (이름·등급·NEW·조각·버튼)")]
+    [Tooltip("연출 중 처음 보이고 나중에 나오는 것들 (이름, 등급, NEW, 조각, 버튼)")]
     [SerializeField] private GameObject[] _revealLater;
 
     [Header("10회 한 장씩 공개")]
@@ -178,7 +178,7 @@ public class CGachaResultPanel : CUIWindow
         SetPlaying(false);
         RevealCards();
 
-        // 1회 SR·SSR: 큰 화면 공개
+        // 1회 SR, SSR: 큰 화면 공개
         if (isSingle && results[0].grade >= Grade.SR && isActiveAndEnabled)
         {
             float hit = results[0].grade == Grade.SSR ? _ssrHitTime : _srHitTime;
@@ -232,8 +232,8 @@ public class CGachaResultPanel : CUIWindow
         _onRetry?.Invoke();
     }
 
-    // 1회 결과: 왼쪽 큰 그림, 오른쪽 이름·등급·NEW (또는 받은 조각)
-    // SR·SSR은 CGachaSpotReveal이 공개 연출을 한다. C·R은 바로 보여 준다.
+    // 1회 결과: 왼쪽 큰 그림 / 오른쪽 이름, 등급, NEW (또는 받은 조각)
+    // SR, SSR은 CGachaSpotReveal이 공개 연출을 한다. C, R은 바로 보여 준다.
     private void DrawSingle(CGachaResult result)
     {
         _singleArt = result.isGun ? _singleGun : _singleCompanion;
@@ -263,8 +263,8 @@ public class CGachaResultPanel : CUIWindow
     // 카드 자리를 비워 두고 순서대로 채운다.
     //  신규 또는 SR 이상이면 먼저 큰 화면으로 공개 (1회 연출과 같음)
     //    - 신규: [다음] 입력까지 대기
-    //    - 중복 SR·SSR: 잠깐 보여 주고 자동 진행
-    //  이어서 카드가 튀어나오듯 자리에 들어간다. [전체 스킵]·뒤로가기는 모두 공개.
+    //    - 중복 SR, SSR: 잠깐 보여 주고 자동 진행
+    //  이어서 카드가 튀어나오듯 자리에 들어간다. [전체 스킵], 뒤로가기는 모두 공개.
     private async UniTask PlayMultiAsync(List<CGachaResult> results, CancellationToken token)
     {
         SetPlaying(true);
@@ -293,7 +293,7 @@ public class CGachaResultPanel : CUIWindow
         DrawSingle(result);
 
         _nextButton.gameObject.SetActive(true);
-        Select(_nextButton);
+        CUISelection.Select(_nextButton.gameObject);
 
         float hit = SpotLead + CGachaSpotReveal.LetterGap * result.grade.ToString().Length;
         float shown = _cardReveal.Clock;
@@ -310,10 +310,10 @@ public class CGachaResultPanel : CUIWindow
         _singleView.SetActive(false);
         _cardParent.gameObject.SetActive(true);
         _nextButton.gameObject.SetActive(false);
-        Select(_skipButton);
+        CUISelection.Select(_skipButton.gameObject);
     }
 
-    // 큰 공개 오른쪽 정보 (이름·등급·NEW·조각)
+    // 큰 공개 오른쪽 정보 (이름, 등급, NEW, 조각)
     private CanvasGroup[] GetSpotGroups()
     {
         return CUICanvasGroup.GetOrAdd(new GameObject[] { _singleGrade.gameObject, _singleName.gameObject, _singleNew, _singlePieceRoot });
@@ -330,7 +330,7 @@ public class CGachaResultPanel : CUIWindow
         StopReveal(true);
     }
 
-    // [다음] 버튼·큰 화면 클릭: 다음 공개로 넘김
+    // [다음] 버튼, 큰 화면 클릭: 다음 공개로 넘김
     private void OnClickNext()
     {
         if (_isPlaying)
@@ -360,7 +360,7 @@ public class CGachaResultPanel : CUIWindow
 
         if (selectOk)
         {
-            Select(_okButton);
+            CUISelection.Select(_okButton.gameObject);
         }
     }
 
@@ -402,13 +402,8 @@ public class CGachaResultPanel : CUIWindow
 
         if (playing)
         {
-            Select(_skipButton);
+            CUISelection.Select(_skipButton.gameObject);
         }
-    }
-
-    private static void Select(Button button)
-    {
-        CUISelection.Select(button.gameObject);
     }
     #endregion
 

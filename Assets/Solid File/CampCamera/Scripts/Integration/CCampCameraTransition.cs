@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using Cysharp.Threading.Tasks;
 
 /// <summary>
-/// 캠프 시설의 진입·복귀와 구역 탭 전환을 한 번에 하나씩 실행한다.
+/// 캠프 시설의 진입, 복귀와 구역 탭 전환을 한 번에 하나씩 실행한다.
 /// </summary>
 public class CCampCameraTransition : MonoBehaviour, IBackHandler
 {
