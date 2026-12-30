@@ -91,6 +91,13 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private bool _isArmorBroken;
     private float _armorBreakEndTime;
     private bool _isTargeted;
+    private bool _isElite;
+    private bool _isRequiredClearTarget;
+    private bool _hasCorridorBounds;
+    private float _corridorMinZ;
+    private float _corridorMaxZ;
+    private float _corridorMinX;
+    private float _corridorMaxX;
     #endregion
 
     #region Properties
@@ -113,6 +120,9 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     public float BreakDamageMultiplier => _breakDamageMultiplier;
     public bool IsTargeted => _isTargeted;
     private bool IsGroggyAnimActive => IsAlive && (_isArmorBroken || (_useGroggyAnimOnStun && _isStunned));
+    public bool IsBoss => _data != null && _data.EnemyType == EEnemyType.Boss;
+    public bool IsElite => _isElite;
+    public bool IsRequiredClearTarget => _isRequiredClearTarget;
     #endregion
 
     public event Action<CEnemyController> OnEnemyDied;
@@ -194,6 +204,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _runtimeStat.MoveSpeed *= spdMult;
         _runtimeGoldReward = Mathf.Max(1, Mathf.RoundToInt(data.GoldReward * goldMult));
         _isGiant = modifier.IsGiant;
+        _isElite = modifier.IsElite;
+        _isRequiredClearTarget = EvaluateRequiredClearTarget(data, modifier);
 
         transform.localScale = _defaultLocalScale * scaleMult;
         _runtimeSeparationRadius = _separationRadius * scaleMult;
@@ -204,7 +216,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         }
         else
         {
-            ClearVisualTint();
+            ClearVisualTint(true);
         }
 
         float giantRangeBonus = Mathf.Max(0.0f, scaleMult - 1.0f) * 0.45f;
@@ -237,6 +249,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _isArmorBroken = false;
         _armorBreakEndTime = 0.0f;
         _isTargeted = false;
+        _hasCorridorBounds = false;
 
         if (_hitCollider != null)
         {
@@ -272,12 +285,15 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _stunEndTime = 0.0f;
         _slowEndTime = 0.0f;
         _isGiant = false;
+        _isElite = false;
+        _isRequiredClearTarget = false;
         _maxArmor = 0.0f;
         _currentArmor = 0.0f;
         _isArmorBroken = false;
         _armorBreakEndTime = 0.0f;
         _isTargeted = false;
         _isStunned = false;
+        _hasCorridorBounds = false;
 
         if (_animator != null && _hasStunParam) _animator.SetBool(_animStunHash, false);
         if (_animator != null && _hasIsGroggyParam)
@@ -289,7 +305,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         {
             transform.localScale = _defaultLocalScale;
             _runtimeSeparationRadius = _separationRadius;
-            ClearVisualTint();
+            ClearVisualTint(true);
         }
 
         if (_hitCollider != null)
@@ -303,6 +319,21 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         }
 
         SetMovingAnimation(false);
+    }
+
+    private bool EvaluateRequiredClearTarget(CEnemyDataSO data, EnemySpawnModifier modifier)
+    {
+        switch (modifier.ClearTargetRule)
+        {
+            case EClearTargetRule.Required:
+                return true;
+            case EClearTargetRule.Optional:
+                return false;
+            case EClearTargetRule.Auto:
+            default:
+                bool isBoss = data != null && data.EnemyType == EEnemyType.Boss;
+                return isBoss || modifier.IsElite;
+        }
     }
 
     private void ApplyVisualTint(Color tintColor)
@@ -370,9 +401,9 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         }
     }
 
-    private void ClearVisualTint()
+    private void ClearVisualTint(bool force = false)
     {
-        if (!_hasTintApplied || _renderers == null)
+        if ((!force && !_hasTintApplied) || _renderers == null)
         {
             return;
         }
@@ -483,7 +514,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         toTarget.y = 0.0f;
         float distance = toTarget.magnitude;
 
-        if (distance <= _runtimeStat.AttackRange)
+        if (distance <= _effectiveAttackRange)
         {
             FacePlayer();
             SetState(EEnemyState.Attack);
@@ -495,7 +526,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
 
         float moveStep = _runtimeStat.MoveSpeed * _moveSpeedMultiplier * Time.deltaTime;
         float clampedStep = Mathf.Min(moveStep, distance - _effectiveAttackRange);
-        transform.position += dir * clampedStep;
+        transform.position = ClampPositionInsideCorridor(transform.position + (dir * clampedStep));
 
         if (distance - clampedStep <= _effectiveAttackRange + 0.01f)
         {
@@ -551,7 +582,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         }
 
         Vector3 nextPos = transform.position + offset;
-        nextPos.z = Mathf.Clamp(nextPos.z, minZ, maxZ);
+        nextPos.z = ClampZInsideCorridor(nextPos.z, minZ, maxZ);
+
+        if (_hasCorridorBounds)
+        {
+            nextPos.x = Mathf.Clamp(nextPos.x, _corridorMinX, _corridorMaxX);
+        }
 
         if (_playerTarget != null)
         {
@@ -564,7 +600,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             {
                 Vector3 clamped = fromPlayer * (_effectiveAttackRange / dist);
                 nextPos.x = playerPos.x + clamped.x;
-                nextPos.z = Mathf.Clamp(playerPos.z + clamped.z, minZ, maxZ);
+                nextPos.z = ClampZInsideCorridor(playerPos.z + clamped.z, minZ, maxZ);
+
+                if (_hasCorridorBounds)
+                {
+                    nextPos.x = Mathf.Clamp(nextPos.x, _corridorMinX, _corridorMaxX);
+                }
             }
         }
 
@@ -663,7 +704,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         direction.y = 0.0f;
         if (direction.sqrMagnitude > 0.0001f)
         {
-            transform.position += direction.normalized * distance;
+            Vector3 nextPos = transform.position + (direction.normalized * distance);
+            transform.position = ClampPositionInsideCorridor(nextPos);
         }
 
         if (!_isStunned)
@@ -874,5 +916,49 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private float GetReadyAttackTimer()
     {
         return Mathf.Max(0.0f, GetAttackInterval() - Mathf.Max(0.0f, _firstAttackDelay));
+    }
+
+    public void SetCorridorBounds(float minZ, float maxZ, float minX, float maxX)
+    {
+        _hasCorridorBounds = true;
+        _corridorMinZ = minZ;
+        _corridorMaxZ = maxZ;
+        _corridorMinX = minX;
+        _corridorMaxX = maxX;
+
+        transform.position = ClampPositionInsideCorridor(transform.position);
+
+        if (_playerTarget != null)
+        {
+            float playerZ = _playerTarget.Transform.position.z;
+            float clampedTargetZ = ClampZInsideCorridor(playerZ + _attackLaneOffsetZ, _corridorMinZ, _corridorMaxZ);
+            _attackLaneOffsetZ = clampedTargetZ - playerZ;
+        }
+    }
+
+    private float ClampZInsideCorridor(float z, float minZ, float maxZ)
+    {
+        float radius = SeparationRadius;
+        float safeMin = minZ + radius;
+        float safeMax = maxZ - radius;
+
+        if (safeMin > safeMax)
+        {
+            return (minZ + maxZ) * 0.5f;
+        }
+
+        return Mathf.Clamp(z, safeMin, safeMax);
+    }
+
+    private Vector3 ClampPositionInsideCorridor(Vector3 pos)
+    {
+        if (!_hasCorridorBounds)
+        {
+            return pos;
+        }
+
+        pos.z = ClampZInsideCorridor(pos.z, _corridorMinZ, _corridorMaxZ);
+        pos.x = Mathf.Clamp(pos.x, _corridorMinX, _corridorMaxX);
+        return pos;
     }
 }

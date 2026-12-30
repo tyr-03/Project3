@@ -77,6 +77,9 @@ public class CSkillSystem : MonoBehaviour
     private CSkillBuffDamageModifier _buffModifier;
     private CCombatManager _combatManager;  // 클릭으로 지정한 적(일점사 대상)을 읽는 용도
     private int _passiveReviveCharges;  // 힐러 ★5 패시브 부활 횟수 (RefreshPassives가 계산)
+    private CPlayerStat _playerStat;    // 오퍼레이터 최대 체력 / 공격 속도 증가를 넣는 곳 (없으면 적용하지 않음)
+    private float _appliedMaxHpBonus;       // 주인공 스탯에 지금 들어가 있는 비율
+    private float _appliedAttackSpeedBonus;
     private StarUnlock _reviveVfx;      // 부활이 실제로 발동할 때 재생할 이펙트 (패시브 / 액티브 부활 효과가 설정)
     private readonly List<GameObject> _activeVfx = new List<GameObject>();
     private readonly RaycastHit[] _groundHits = new RaycastHit[16];
@@ -91,8 +94,7 @@ public class CSkillSystem : MonoBehaviour
         SkillEffectType.Invincible,
         SkillEffectType.AttackUp,
         SkillEffectType.SkillPowerUp,
-        SkillEffectType.GoldGainUp,
-        SkillEffectType.DropRateUp
+        SkillEffectType.GoldGainUp
     };
     private readonly bool[] _buffActive = new bool[TimedBuffTypes.Length];  // 지난 프레임의 버프 상태 (TimedBuffTypes와 같은 순서)
     #endregion
@@ -143,6 +145,11 @@ public class CSkillSystem : MonoBehaviour
     public IHealable PlayerHealable { get; private set; }
     private CPartyManager _boundParty;
     public CSkillStatusReceiver PlayerStatus { get; private set; }
+
+    /// <summary>
+    /// 마지막으로 시전한 효과. 고른 성급과 다를 수 있음 (힐러 ★2는 지울 디버프가 없으면 회복)
+    /// </summary>
+    public StarUnlock LastCastUnlock { get; private set; }
 
     public float DefaultDuration => _defaultDuration;
     public float DefaultRange => _defaultRange;
@@ -261,6 +268,9 @@ public class CSkillSystem : MonoBehaviour
         _player = player;
         PlayerHealable = null;
         PlayerStatus = null;
+        _playerStat = null;
+        _appliedMaxHpBonus = 0f;
+        _appliedAttackSpeedBonus = 0f;
 
         if (player == null)
         {
@@ -277,6 +287,9 @@ public class CSkillSystem : MonoBehaviour
 
         PlayerStatus.SetPassiveRevive(_passiveReviveCharges);
         PlayerStatus.OnRevived += HandlePlayerRevived;
+
+        _playerStat = player.GetComponent<CPlayerStat>();
+        ApplyPlayerStatPassives();
     }
 
     /// <summary>
@@ -489,6 +502,8 @@ public class CSkillSystem : MonoBehaviour
         {
             PlayerStatus.SetPassiveRevive(_passiveReviveCharges);
         }
+
+        ApplyPlayerStatPassives();
     }
 
     /// <summary>
@@ -497,10 +512,12 @@ public class CSkillSystem : MonoBehaviour
     /// </summary>
     public bool CastSelected(CSkillData skill, int star, int selectedStar, int level, float growthRate, CUpgradeTableData table)
     {
-        if (skill == null || !skill.TryGetSelectedUnlock(star, selectedStar, out StarUnlock selected))
+        if (!TryGetCastUnlock(skill, star, selectedStar, out StarUnlock selected))
         {
             return false;
         }
+
+        LastCastUnlock = selected;
 
         SkillCastContext context = CreateContext(skill, star, level, growthRate, table);
 
@@ -514,6 +531,31 @@ public class CSkillSystem : MonoBehaviour
 
         ExecuteUnlock(context, selected);
         return true;
+    }
+
+    /// <summary>
+    /// 지금 시전하면 실제로 실행될 효과. 보통 고른 성급의 효과이고,
+    /// 디버프 제거(힐러 ★2)는 지울 디버프가 없으면 같은 스킬의 회복(★1)으로 바뀜
+    /// </summary>
+    public bool TryGetCastUnlock(CSkillData skill, int star, int selectedStar, out StarUnlock unlock)
+    {
+        if (skill == null || !skill.TryGetSelectedUnlock(star, selectedStar, out unlock))
+        {
+            unlock = default;
+            return false;
+        }
+
+        if (unlock.effect == SkillEffectType.DebuffCleanse && !HasPlayerDebuff() && skill.TryGetUnlock(SkillEffectType.Heal, star, out StarUnlock heal))
+        {
+            unlock = heal;
+        }
+
+        return true;
+    }
+
+    private bool HasPlayerDebuff()
+    {
+        return _player != null && _player.TryGetComponent<IDebuffable>(out IDebuffable debuffable) && debuffable.HasDebuff;
     }
 
     /// <summary>
@@ -629,13 +671,48 @@ public class CSkillSystem : MonoBehaviour
             case SkillEffectType.SkillPowerUp:
             case SkillEffectType.AttackUp:
             case SkillEffectType.GoldGainUp:
-            case SkillEffectType.DropRateUp:
+            case SkillEffectType.MaxHpUp:
+            case SkillEffectType.AttackSpeedUp:
                 Buffs.SetPassive(unlock.effect, value);
                 break;
 
             default:
                 Debug.LogWarning($"[SkillSystem] 패시브로 적용할 수 없는 효과: {unlock.effect} (스킬 '{skill.Id}' ★{unlock.star})");
                 break;
+        }
+    }
+
+    /// <summary>
+    /// 오퍼레이터의 최대 체력 / 공격 속도 증가를 주인공 스탯에 반영. 비율을 더하지 않고 통째로 바꾸므로 여러 번 불러도 쌓이지 않음
+    /// 전투 시작 뒤에 적용돼도 가득 찬 체력으로 시작하도록, 늘어난 최대 체력만큼 현재 체력도 채움
+    /// </summary>
+    private void ApplyPlayerStatPassives()
+    {
+        if (_playerStat == null)
+        {
+            return;
+        }
+
+        float maxHpBonus = Buffs.GetPassiveBonus(SkillEffectType.MaxHpUp);
+        float attackSpeedBonus = Buffs.GetPassiveBonus(SkillEffectType.AttackSpeedUp);
+
+        if (Mathf.Approximately(maxHpBonus, _appliedMaxHpBonus) && Mathf.Approximately(attackSpeedBonus, _appliedAttackSpeedBonus))
+        {
+            return;
+        }
+
+        _appliedMaxHpBonus = maxHpBonus;
+        _appliedAttackSpeedBonus = attackSpeedBonus;
+
+        float previousMaxHp = _playerStat.FinalStat.MaxHp;
+        StatPercentData percent = new StatPercentData { MaxHpPercent = maxHpBonus, AttackSpeedPercent = attackSpeedBonus };
+        _playerStat.SetBuffStat(default(CombatStatData), percent);
+
+        float gainedMaxHp = _playerStat.FinalStat.MaxHp - previousMaxHp;
+
+        if (gainedMaxHp > 0f && PlayerHealable != null)
+        {
+            PlayerHealable.Heal(gainedMaxHp);
         }
     }
     #endregion

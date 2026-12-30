@@ -12,6 +12,7 @@ using UnityEngine;
 ///    사거리가 0인 스킬(힐 등)은 Enemy Detect Radius 안에 적이 있으면 시전
 ///  - 회복: 선택한 효과가 Heal이면 주인공 체력이 100% 미만일 때만 시전. 가득 차 있으면 쿨다운을 쓰지 않고 준비 상태로 대기
 ///    (초과 회복 → 쉴드 전환은 체력이 가득 찼을 때도 쉴드를 주는 효과이므로 그대로 시전)
+///    힐러 ★2 디버프 제거도 지울 디버프가 없으면 회복으로 시전되므로 같은 규칙을 적용
 ///  - 밀치기: 선택한 효과가 Knockback이면 사거리 안에 밀쳐낼 수 있는 적(아머가 없는 적)이 있을 때만 시전
 /// </summary>
 public class CCompanionAutoCaster : MonoBehaviour
@@ -202,7 +203,7 @@ public class CCompanionAutoCaster : MonoBehaviour
             return false;
         }
 
-        return IsSelectedEffect(slot, SkillEffectType.Heal);
+        return IsCastEffect(skillSystem, slot, SkillEffectType.Heal);
     }
 
     /// <summary>
@@ -210,7 +211,7 @@ public class CCompanionAutoCaster : MonoBehaviour
     /// </summary>
     private bool IsKnockbackUnneeded(CSkillSystem skillSystem, int slot)
     {
-        if (!_requireEnemyNearby || !IsSelectedEffect(slot, SkillEffectType.Knockback))
+        if (!_requireEnemyNearby || !IsCastEffect(skillSystem, slot, SkillEffectType.Knockback))
         {
             return false;
         }
@@ -224,9 +225,9 @@ public class CCompanionAutoCaster : MonoBehaviour
     }
 
     /// <summary>
-    /// 슬롯에서 시전할 효과(캠프에서 고른 성급)가 effect인지
+    /// 슬롯에서 지금 시전하면 실행될 효과가 effect인지
     /// </summary>
-    private static bool IsSelectedEffect(int slot, SkillEffectType effect)
+    private static bool IsCastEffect(CSkillSystem skillSystem, int slot, SkillEffectType effect)
     {
         CSkillData skill = GetSlotSkill(slot);
 
@@ -239,8 +240,8 @@ public class CCompanionAutoCaster : MonoBehaviour
         OwnedCompanion owned = party.Inventory.Get(party.Party.GetSlot(slot));
 
         return owned != null
-            && skill.TryGetSelectedUnlock(owned.Star, owned.selectedSkillStar, out StarUnlock selected)
-            && selected.effect == effect;
+            && skillSystem.TryGetCastUnlock(skill, owned.Star, owned.selectedSkillStar, out StarUnlock unlock)
+            && unlock.effect == effect;
     }
 
     private static CSkillData GetSlotSkill(int slot)
