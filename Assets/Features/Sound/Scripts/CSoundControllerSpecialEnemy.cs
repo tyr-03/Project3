@@ -1,4 +1,3 @@
-using System; 
 using System.Collections.Generic;
 using UnityEngine; 
 
@@ -7,66 +6,24 @@ public enum ESpecialEnemy
     Elite,
     Boss,
 }
-public class CSoundControllerSpecialEnemy : CSoundController
+ 
+public class CSoundControllerSpecialEnemy : CSoundMiddleContoller<ESpecialEnemy>
 {
     [SerializeField] private CCombatManager _combat;
-
-    private Dictionary<ESpecialEnemy, string> _specialEnemyDi = new();
-
+      
     #region 이벤트 함수 
-    protected override void Awake()
-    {
-        base.Awake();
-
-        InitDi();
-    }
-    protected override void OnEnable()
-    {
-        base.OnEnable();
-
+   
+    private void OnEnable()
+    { 
         BindCombat();
     }
-    protected override void OnDisable()
-    {
-        base.OnDisable();
-
+    private void OnDisable()
+    { 
         UnBindCombat();
     }
     #endregion
-
-    #region 퍼블릭 함수 
-    public void PlayCombatSound(ESpecialEnemy sound)
-    {
-        string name = _specialEnemyDi[sound];
-
-        if (!_soundClip.Clips.ContainsKey(name))
-        {
-            Debug.Log("잘못된 키 입력");
-            return;
-        }
-
-        _source.PlayOneShot(_soundClip.Clips[name]);
-    }
-    #endregion
-
-    #region 내부 함수  
-    private void InitDi()
-    {  
-        foreach (ESpecialEnemy key in Enum.GetValues(typeof(ESpecialEnemy)))
-        {
-            foreach(var clip in _soundClip.Clips)
-            {
-                if(clip.Key == key.ToString())
-                {
-                    _specialEnemyDi.Add(key, clip.Key);
-
-                    break;
-                }
-            }
-            
-        }
-    }
-   
+      
+    #region 내부 함수   
     private void BindCombat()
     {
         _combat.OnEliteSpawned += EliteSound;
@@ -80,11 +37,11 @@ public class CSoundControllerSpecialEnemy : CSoundController
 
     private void EliteSound()
     {
-        PlayCombatSound(ESpecialEnemy.Elite);
+        PlaySound(ESpecialEnemy.Elite);
     }
     private void BossSound()
     {
-        PlayCombatSound(ESpecialEnemy.Boss);
+        PlaySound(ESpecialEnemy.Boss);
     }
     #endregion
 }

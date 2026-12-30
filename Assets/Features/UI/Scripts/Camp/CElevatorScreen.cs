@@ -270,7 +270,7 @@ public class CElevatorScreen : CCampScreen
 
         Debug.Log("[ElevatorScreen] 출발: " + floor + "층");
         CCombatManager.SetPendingFloorIndex(floor);
-        CSoundControllerUI.Instance.PlayUISound(EUISound.Elevator);
+        CSoundControllerUI.Instance.PlaySound(EUISound.Elevator);
         CSceneManager.Instance.LoadScene(ESceneName.Stage);
     }
 

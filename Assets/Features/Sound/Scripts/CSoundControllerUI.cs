@@ -1,11 +1,3 @@
-
-using Cysharp.Threading.Tasks;
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using UnityEngine;
-
 public enum EUISound
 {
     Hover,
@@ -17,13 +9,12 @@ public enum EUISound
     Reset,
     NewGameConfirm
 }
-public class CSoundControllerUI : CSoundController
+public class CSoundControllerUI : CSoundMiddleContoller<EUISound>
 {
     public static CSoundControllerUI Instance { get; private set; }
 
     #region 내부 변수
-    private CPointerInputHandler _pointInstance;
-    private Dictionary<EUISound, string> _uiSoundDi = new();
+    private CPointerInputHandler _pointInstance; 
     #endregion
      
     #region 이벤트 함수 
@@ -37,9 +28,7 @@ public class CSoundControllerUI : CSoundController
 
         Instance = this;
 
-        base.Awake();
-
-        InitDi();
+        base.Awake(); 
     }
 
     protected override void Start()
@@ -61,76 +50,18 @@ public class CSoundControllerUI : CSoundController
         base.OnDestroy();
     }
 
-    protected override void OnEnable()
-    {
-        base.OnEnable();
-         
-        TrybindPointer();
-         
+    private void OnEnable()
+    { 
+        TrybindPointer(); 
     }
 
-    protected override void OnDisable()
-    {
-        base.OnDisable();
-         
+    private void OnDisable()
+    { 
         TryUnbindPointer();
     }
     #endregion
 
-    #region 퍼블릭 함수
-    
-    public void PlayUISound(EUISound sound)
-    {
-        string name = _uiSoundDi[sound];
-
-        if (!_soundClip.Clips.ContainsKey(name))
-        {
-            Debug.Log("잘못된 키 입력");
-            return;
-        }
-
-        _source.PlayOneShot(_soundClip.Clips[name]);
-    }
-     
-    /// <summary>
-    /// 버튼에 String을 입력하여 연결
-    /// </summary>
-    /// <param name="name"></param>
-    public void PlayUISound(string name)
-    {
-        if (!_soundClip.Clips.ContainsKey(name))
-        {
-            Debug.Log("잘못된 키 입력");
-            return;
-
-        }
-        _source.PlayOneShot(_soundClip.Clips[name]);
-    } 
-
-    public void StopSound()
-    {
-        _source.Stop();
-    }
-    #endregion
- 
-    private void InitDi()
-    {
-        foreach (EUISound key in Enum.GetValues(typeof(EUISound)))
-        {
-            foreach (var clip in _soundClip.Clips)
-            {
-                if (clip.Key == key.ToString())
-                {
-                    _uiSoundDi.Add(key, clip.Key);
-
-                    break;
-                }
-            }
-
-        }
-    }
-
-
+    #region 내부 함수  
     /// <summary>
     /// 포인터가 호버 대상 위로 들어갈때만 사운드 출력
     /// </summary> 
@@ -138,7 +69,7 @@ public class CSoundControllerUI : CSoundController
     {
         if (hoverChanged)
         {
-            PlayUISound(EUISound.Hover);
+            PlaySound(EUISound.Hover);
         }
     }
     /// <summary>
@@ -148,7 +79,7 @@ public class CSoundControllerUI : CSoundController
     {
         if (onClicked)
         {
-            PlayUISound(EUISound.Click); 
+            PlaySound(EUISound.Click); 
         }
     }
 
@@ -165,9 +96,12 @@ public class CSoundControllerUI : CSoundController
     private void TryUnbindPointer()
     {
         if(CPointerInputHandler.Instance != null)
-        { 
+        {
             CPointerInputHandler.Instance.OnHoverChanged -= PlayHoverSound;
             CPointerInputHandler.Instance.OnPressed -= PlayClickSound;
+
+            _pointInstance = null;
         } 
     }
+    #endregion
 }
