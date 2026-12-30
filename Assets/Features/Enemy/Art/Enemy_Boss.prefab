@@ -259,6 +259,143 @@ Transform:
   - {fileID: 1931230414836071868}
   m_Father: {fileID: 6704342181457858436}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1652048040463325615
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7675523848828355384}
+  - component: {fileID: 7413534418613336084}
+  m_Layer: 6
+  m_Name: DistanceMesh
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7675523848828355384
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1652048040463325615}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 342788500015860944}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!137 &7413534418613336084
+SkinnedMeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1652048040463325615}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 3
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 4bfca56793ecad142aa25f279cf17986, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 0
+  m_SkinnedMotionVectors: 0
+  m_Mesh: {fileID: 4300000, guid: 36b3eac9a2fe23c41aa9548f67e8d30f, type: 2}
+  m_Bones:
+  - {fileID: 2125324068978536006}
+  - {fileID: 5136189584423616518}
+  - {fileID: 8479142911233550478}
+  - {fileID: 37021496576545500}
+  - {fileID: 2712246568208452344}
+  - {fileID: 2030987363481885896}
+  - {fileID: 6704342181457858436}
+  - {fileID: 2055401216868546111}
+  - {fileID: 1931230414836071868}
+  - {fileID: 5523760970195146082}
+  - {fileID: 1802042407968784194}
+  - {fileID: 4262209942805774421}
+  - {fileID: 2122136419053960455}
+  - {fileID: 3400059041000683017}
+  - {fileID: 6314856571876693851}
+  - {fileID: 7860270324088775232}
+  - {fileID: 8683358443467741197}
+  - {fileID: 8304576781504724495}
+  - {fileID: 6943300128265613167}
+  - {fileID: 6798413996970136689}
+  - {fileID: 8699783439315977419}
+  - {fileID: 7268947126889880493}
+  - {fileID: 2423226286159688605}
+  - {fileID: 1754245515693276813}
+  - {fileID: 8433326970763163208}
+  - {fileID: 6744066783766670734}
+  - {fileID: 7629048282440221270}
+  - {fileID: 7012130942769613950}
+  - {fileID: 3923134449606247027}
+  - {fileID: 6051564436534381212}
+  - {fileID: 1121905168333972874}
+  - {fileID: 6852863943874816494}
+  - {fileID: 6714740533410704482}
+  - {fileID: 2852132523013756999}
+  - {fileID: 758817517473856884}
+  - {fileID: 3730619138700782982}
+  - {fileID: 3340606794387375358}
+  - {fileID: 3527734076502844711}
+  - {fileID: 4655113476872047394}
+  - {fileID: 119287690046676488}
+  - {fileID: 8730934097625115710}
+  - {fileID: 8776418365638095514}
+  - {fileID: 9046810468489052537}
+  - {fileID: 8458760709655073104}
+  - {fileID: 6952444462959462697}
+  - {fileID: 6257245836907439581}
+  - {fileID: 4889200112698261042}
+  - {fileID: 5630219076805600755}
+  - {fileID: 6565385774827755198}
+  - {fileID: 4614806686306181026}
+  - {fileID: 5783176469614489726}
+  - {fileID: 6892263312097960061}
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 2125324068978536006}
+  m_AABB:
+    m_Center: {x: -0.1627053, y: -0.08828604, z: 0.24628943}
+    m_Extent: {x: 1.192783, y: 1.1176553, z: 1.0886514}
+  m_DirtyAABB: 0
 --- !u!1 &1674020089975349593
 GameObject:
   m_ObjectHideFlags: 0
@@ -523,6 +660,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3414680209800008260}
   - component: {fileID: 4929547719292449027}
+  - component: {fileID: 3650288319296896592}
   m_Layer: 6
   m_Name: Boss
   m_TagString: Untagged
@@ -567,6 +705,29 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!205 &3650288319296896592
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3215218638162505139}
+  serializedVersion: 2
+  m_LocalReferencePoint: {x: 0, y: 1, z: 0}
+  m_Size: 2
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.34
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 1352404542006951198}
+  - screenRelativeHeight: 0
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 7413534418613336084}
+  m_Enabled: 1
 --- !u!1 &4343201431071246446
 GameObject:
   m_ObjectHideFlags: 0
@@ -627,6 +788,7 @@ MonoBehaviour:
   _firstAttackDelay: 0.15
   _animSpeedMin: 0.85
   _animSpeedMax: 1.15
+  _useGroggyAnimOnStun: 1
 --- !u!136 &2683233878761223452
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -962,7 +1124,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 7675523848828355384}
   m_Father: {fileID: 4579255224022855110}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1352404542006951198
