@@ -86,7 +86,7 @@ public class CElevatorScreen : CCampScreen
     }
     #endregion
 
-    #region 열기·닫기
+    #region 열기, 닫기
     protected override void OnOpened()
     {
         SubscribeInput();
@@ -254,7 +254,8 @@ public class CElevatorScreen : CCampScreen
     /// </summary>
     private void Depart()
     {
-        if (_chosen == null)
+        // 이미 출발해 화면이 어두워지는 중이면 층을 바꾸지 않음
+        if (_chosen == null || CSceneFadeCover.IsFading)
         {
             return;
         }

@@ -16,7 +16,7 @@ using Cysharp.Threading.Tasks;
   같은 시간 동안 줄들의 투명도(CanvasGroup.alpha)와 화살표 각도도 함께 바꿔, 접힐 때 줄이 흐려지며 들어가고 화살표가 돌아간다.
 - 접힌 동안에는 CanvasGroup으로 줄들을 막는다. 막지 않으면 패드 방향키가 숨은 줄로 들어간다.
   접을 때 숨는 줄이 선택돼 있었으면 선택을 토글 버튼으로 옮긴다.
-- 펼친 상태에서 줄이 추가·제거되면(구역 해금) 창 높이를 매 프레임 줄 전체 높이에 맞춘다.
+- 펼친 상태에서 줄이 추가, 제거되면(구역 해금) 창 높이를 매 프레임 줄 전체 높이에 맞춘다.
 
 캠프에서는 메뉴 입력(Menu/Pause)이 이 목록을 접고 편다. 전투에서 같은 키가 일시정지 창을 여는 것과 같은 자리다.
 - 키로 펼치면 줄 하나를 바로 선택해 방향 입력으로 곧장 움직일 수 있게 한다. (마지막으로 골랐던 줄, 없으면 첫 줄)
@@ -60,11 +60,6 @@ public class CSideMenu : CUIWindow
     public bool IsExpanded => _isExpanded;
     #endregion
 
-    #region 이벤트
-    // 접힘·펼침이 바뀔 때 (true = 펼침)
-    public event Action<bool> OnExpandedChanged;
-    #endregion
-
     #region 이벤트 함수
     private void Awake()
     {
@@ -86,8 +81,6 @@ public class CSideMenu : CUIWindow
         _isExpanded = _startExpanded;
         ApplyState();
         SetFoldAmount(_isExpanded ? 1.0f : 0.0f, GetItemsHeight());
-        // 처음 상태도 알림 (접기 버튼 모습 등이 따라오도록)
-        OnExpandedChanged?.Invoke(_isExpanded);
 
         _isStarted = true;
     }
@@ -180,8 +173,6 @@ public class CSideMenu : CUIWindow
         _foldCts = new CancellationTokenSource();
         float target = isExpanded ? 1.0f : 0.0f;
         FoldAsync(target, _foldCts.Token, this.GetCancellationTokenOnDestroy()).Forget();
-
-        OnExpandedChanged?.Invoke(isExpanded);
     }
 
     /// <summary>
@@ -204,7 +195,7 @@ public class CSideMenu : CUIWindow
         {
             while (time < _foldTime)
             {
-                // Time.timeScale이 바뀌어도(배속·멈춤) UI는 같은 속도로 움직이도록 unscaledDeltaTime
+                // Time.timeScale이 바뀌어도(배속, 멈춤) UI는 같은 속도로 움직이도록 unscaledDeltaTime
                 time += Time.unscaledDeltaTime;
                 SetFoldAmount(Mathf.Lerp(from, target, time / _foldTime), GetItemsHeight());
                 await UniTask.Yield(PlayerLoopTiming.Update, token);
