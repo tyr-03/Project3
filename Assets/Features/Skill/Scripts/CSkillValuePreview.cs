@@ -179,8 +179,9 @@ public static class CSkillValuePreview
             case SkillEffectType.Lightning:              return "연쇄 번개";
             case SkillEffectType.SkillPowerUp:           return "스킬 피해 증가";
             case SkillEffectType.GoldGainUp:             return "물질 획득량 증가";
-            case SkillEffectType.DropRateUp:             return "드롭 확률 증가";
+            case SkillEffectType.MaxHpUp:                return "최대 체력 증가";
             case SkillEffectType.AttackUp:               return "공격력 증가";
+            case SkillEffectType.AttackSpeedUp:          return "공격 속도 증가";
             case SkillEffectType.Bombardment:            return "대폭격";
             default:                                     return type.ToString();
         }
@@ -251,8 +252,9 @@ public static class CSkillValuePreview
 
             case SkillEffectType.SkillPowerUp:
             case SkillEffectType.GoldGainUp:
-            case SkillEffectType.DropRateUp:
+            case SkillEffectType.MaxHpUp:
             case SkillEffectType.AttackUp:
+            case SkillEffectType.AttackSpeedUp:
                 // 버프 비율은 성장 배율 미적용 (CBuffEffect, CSkillPowerUpEffect와 동일)
                 Set(ref v, "증가율", SkillValueKind.Percent, raw);
                 break;

@@ -33,11 +33,14 @@ public enum SkillEffectType
     // 딜러 (Arrow는 기존 Damage 자리. 에셋에 정수로 저장되므로 순서 유지)
     Arrow, Fireball, WindField, Lightning, SkillPowerUp,
 
-    // 오퍼레이터
-    GoldGainUp, DropRateUp, AttackUp,
+    // 오퍼레이터 (MaxHpUp은 기존 DropRateUp 자리)
+    GoldGainUp, MaxHpUp, AttackUp,
 
     // 튜토리얼 존 전용 (에셋에 정수로 저장되므로 새 효과는 항상 맨 뒤에 추가)
-    Bombardment
+    Bombardment,
+
+    // 오퍼레이터 (주인공 전용)
+    AttackSpeedUp
 }
 
 // [CM-02] 주인공 / 장비 공통 스탯

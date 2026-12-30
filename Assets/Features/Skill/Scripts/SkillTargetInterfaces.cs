@@ -21,6 +21,11 @@ public interface IHealable
 /// </summary>
 public interface IDebuffable
 {
+    /// <summary>
+    /// 지금 지울 디버프가 있는지. 없으면 힐러 ★2는 디버프 제거 대신 회복을 시전
+    /// </summary>
+    bool HasDebuff { get; }
+
     void CleanseDebuffs();
 }
 
