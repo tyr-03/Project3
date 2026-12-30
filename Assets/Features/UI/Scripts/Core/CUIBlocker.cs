@@ -15,7 +15,7 @@ using UnityEngine;
 */
 #endregion
 /// <summary>
-/// 막는 쪽이 하나라도 있으면 CanvasGroup을 막아 두는 부품 (메뉴·화면이 겹쳐 열려도 안전하게)
+/// 막는 쪽이 하나라도 있으면 CanvasGroup을 막아 두는 부품 (메뉴, 화면이 겹쳐 열려도 안전하게)
 /// 사용 방법
 ///  - 막을 UI 루트(CanvasGroup이 있는 곳)에 붙인다.
 ///  - 막을 때 AddBlock(this), 풀 때 RemoveBlock(this). 같은 쪽이 여러 번 Add해도 한 번으로 친다.

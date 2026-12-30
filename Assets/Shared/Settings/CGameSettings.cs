@@ -10,12 +10,12 @@ PlayerPrefs.SetXxx()는 값을 메모리에 "기록"만 하고, 실제 디스크
 (static 클래스라 오브젝트 없이 CGameSettings.SetMasterVolume(0.5f)처럼 바로 부른다)
 
 - 저장된 값이 없으면 프로젝트 기본 설정을 그대로 사용한다.
-- 전체 음량은 AudioListener, 배경음·효과음은 CSoundManager의 믹서에 적용한다. 믹서의 Master는 쓰지 않는다.
+- 전체 음량은 AudioListener, 배경음과 효과음은 CSoundManager의 믹서에 적용한다. 믹서의 Master는 쓰지 않는다.
   (둘 다 줄이면 전체 음량이 두 번 적용된다)
 */
 #endregion
 /// <summary>
-/// 게임 설정(오디오 음량, 해상도·전체 화면·수직 동기화·프레임 제한) 값을 기록하고 게임에 적용한다.
+/// 게임 설정(오디오 음량, 해상도, 전체 화면, 수직 동기화, 프레임 제한) 값을 기록하고 게임에 적용한다.
 /// 사용 방법
 ///  - 값 읽기는 프로퍼티(예: MasterVolume, Fullscreen), 값 바꾸기는 Set 메서드. Set은 기록과 동시에 바로 적용한다.
 ///  - 디스크 저장은 Save(). 게임 시작 때 ApplySavedSettings()로 저장값을 적용한다. (CSettingsLoader가 부름)
@@ -81,7 +81,7 @@ public static class CGameSettings
     {
         get
         {
-            // 가로·세로 둘 다 저장돼 있을 때만 저장값 사용
+            // 가로, 세로 둘 다 저장돼 있을 때만 저장값 사용
             if (PlayerPrefs.HasKey(ResolutionWidthKey) && PlayerPrefs.HasKey(ResolutionHeightKey))
             {
                 return new Vector2Int(PlayerPrefs.GetInt(ResolutionWidthKey), PlayerPrefs.GetInt(ResolutionHeightKey));
@@ -139,7 +139,7 @@ public static class CGameSettings
     }
 
     /// <summary>
-    /// 기록된 배경음·효과음 볼륨을 사운드 매니저에 적용한다. 매니저가 없으면 넘어간다.
+    /// 기록된 배경음, 효과음 볼륨을 사운드 매니저에 적용한다. 매니저가 없으면 넘어간다.
     /// </summary>
     public static void ApplyMixerVolumes()
     {

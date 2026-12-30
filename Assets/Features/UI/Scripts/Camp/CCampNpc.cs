@@ -12,7 +12,7 @@ using UnityEngine;
 */
 #endregion
 /// <summary>
-/// 캠프 구역 NPC의 대기·대화 동작 전환 용도
+/// 캠프 구역 NPC의 대기, 대화 동작 전환 용도
 /// 사용 방법
 ///  - 씬에 배치한 NPC(Animator가 있는 오브젝트)에 붙이고, 짝인 구역 줄(CCampSlot)의 _npc에 연결한다.
 ///  - 애니메이터 컨트롤러에 IsTalking(bool)과 Dialogue 상태가 있어야 한다.

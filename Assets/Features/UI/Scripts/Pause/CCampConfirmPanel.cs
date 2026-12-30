@@ -8,7 +8,7 @@ using TMPro;
 - 뒤로가기: 메뉴로 돌아가기. CPauseMenu가 받아 이 창을 닫는다.
 - 계속 전투: 일시정지를 닫고 전투로 (OnContinueRequested)
 - 캠프로 돌아가기: 길게 눌러야 복귀 요청 (OnReturnRequested). 실수로 한 번 눌러 전투를 끝내지 않게 하려고
-  길게 누르는 버튼 부품(CHoldButton 확정 모드 + CHoldGauge)을 쓴다. 마우스·터치, 선택 후 확인 입력을 누르고 있기 모두 된다.
+  길게 누르는 버튼 부품(CHoldButton 확정 모드 + CHoldGauge)을 쓴다. 마우스, 터치, 선택 후 확인 입력을 누르고 있기 모두 된다.
 - 캠프 복귀 실제 처리(씬 전환)는 현재 CPauseMenu에서 맡는다.
 - 획득 재화는 CPauseMenu가 Open에 넘겨 준 값을 그대로 표시한다. 코어는 0이면 숨긴다.
 - 복귀할 수 없으면 획득 재화 대신 안내 문구를 보여 준다.
@@ -30,7 +30,7 @@ public class CCampConfirmPanel : MonoBehaviour
 
     #region 인스펙터
     [SerializeField] private Button _continueButton;
-    [SerializeField] private Button _returnButton;            // 막기(interactable)·선택 표시용
+    [SerializeField] private Button _returnButton;            // 막기(interactable), 선택 표시용
     [SerializeField] private CHoldButton _returnHoldButton;   // 같은 버튼의 길게 누르기
     [SerializeField] private TMP_Text _messageLabel;        // "획득한 자원" 또는 복귀할 수 없다는 안내
     [SerializeField] private GameObject _matterReward;      // 물질 아이콘과 수

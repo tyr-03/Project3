@@ -13,7 +13,7 @@ using TMPro;
 */
 #endregion
 /// <summary>
-/// 동료·총기 카드의 그림과 글자를 채운다.
+/// 동료, 총기 카드의 그림과 글자를 채운다.
 /// 사용 방법
 ///  - UIItemCard, UIFormationSlot 프리팹에 있다. 카드를 쓰는 쪽이 Draw(값)를 부른다.
 ///  - 고름, 커서, 어두움 표시는 같은 오브젝트의 CUICellView가 맡는다. (Cell)

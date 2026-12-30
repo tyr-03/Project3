@@ -5,7 +5,7 @@ using TMPro;
 /// <summary>
 /// 복제 코어를 쓰는 소환 버튼. 횟수 글자와 가격을 그리고, 코어가 모자라면 누를 수 없게 한다.
 /// 사용 방법
-///  - UIGacha 프리팹의 1회·10회 소환 버튼과 결과 창의 다시 소환 버튼에 있다.
+///  - UIGacha 프리팹의 1회, 10회 소환 버튼과 결과 창의 다시 소환 버튼에 있다.
 ///  - 여는 쪽이 Draw(글자, 가격, 살 수 있는지)를 부르고, 누름은 Button.onClick으로 받는다.
 /// </summary>
 public class CGachaPullButton : MonoBehaviour
