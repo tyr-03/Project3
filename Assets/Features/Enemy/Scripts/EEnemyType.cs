@@ -6,5 +6,6 @@ public enum EEnemyType
     Runner,
     Tank,
     // TODO
-    Ranged
+    Ranged,
+    Boss
 }
