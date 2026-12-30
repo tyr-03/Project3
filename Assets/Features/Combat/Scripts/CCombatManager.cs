@@ -81,8 +81,6 @@ public class CCombatManager : MonoBehaviour
     private readonly List<float> _sortedHordeTriggers = new List<float>(4);
     private int _nextHordeIndex;
     private readonly List<bool> _scriptedWaveTriggered = new List<bool>(8);
-    private bool _isBoss;
-    private bool _isElite;
     #endregion
 
     #region Properties
@@ -102,8 +100,6 @@ public class CCombatManager : MonoBehaviour
         : Mathf.Clamp01((float)_killedCount / _currentStage.TargetKillCount);
     public CEnemyController PriorityTarget => _priorityTarget;
     public bool HasPriorityTarget => _priorityTarget != null && _priorityTarget.IsAlive;
-    public bool IsBoss => _isBoss;
-    public bool IsElite => _isElite;
     public int AliveRequiredTargetCount => _aliveRequiredTargets.Count;
     public bool IsKillGoalReached => _currentStage != null && _killedCount >= _currentStage.TargetKillCount;
     #endregion
@@ -128,6 +124,10 @@ public class CCombatManager : MonoBehaviour
 
     // UI에서 남은 보스 엘리트 표시용
     public event Action<int> OnRequiredTargetsChanged;
+
+    // 사운드 관련
+    public event Action OnEliteSpawned;
+    public event Action OnBossSpawned;
     #endregion
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -936,6 +936,9 @@ public class CCombatManager : MonoBehaviour
             modifier
         );
 
+        GetCorridorBounds(out float minZ, out float maxZ, out float minX, out float maxX);
+        enemy.SetCorridorBounds(minZ, maxZ, minX, maxX);
+
         enemy.OnEnemyDied += HandleEnemyDied;
         enemy.OnReadyToReturnPool += HandleEnemyReadyToReturnPool;
         _activeEnemies.Add(enemy);
@@ -983,6 +986,9 @@ public class CCombatManager : MonoBehaviour
         forwardToPlayer.y = 0.0f;
         forwardToPlayer = forwardToPlayer.sqrMagnitude > 0.0001f ? forwardToPlayer.normalized : Vector3.right;
 
+        bool spawnedEliteInWave = false;
+        bool spawnedBossInWave = false;
+
         Debug.Log($"[CombatManager] 특수 대형 웨이브 발동: {wave.WaveName}");
 
         for (int u = 0; u < wave.Units.Count; u++)
@@ -992,6 +998,16 @@ public class CCombatManager : MonoBehaviour
             {
                 continue;
             }
+
+            if (unit.EnemyData.EnemyType == EEnemyType.Boss)
+            {
+                spawnedBossInWave = true;
+            }
+            else if (unit.IsEliteUnit)
+            {
+                spawnedEliteInWave = true;
+            }
+            
 
             for (int i = 0; i <unit.Count; i++)
             {
@@ -1007,10 +1023,19 @@ public class CCombatManager : MonoBehaviour
                 float clampedBackOffset = Mathf.Min(unit.DepthOffset + extraBackOffset, Mathf.Max(0.0f, _maxBackSpawnOffset));
                 Vector3 spawnPos = _spawnPoint.position;
                 spawnPos.z += zOffset;
-                spawnPos -= forwardToPlayer * (unit.DepthOffset + extraBackOffset);
+                spawnPos -= forwardToPlayer * clampedBackOffset;
 
                 SpawnEnemy(unit.EnemyData, spawnPos, unit.ToModifier(zOffset));
             }
+        }
+
+        if (spawnedBossInWave)
+        {
+            OnBossSpawned?.Invoke();
+        }
+        else if (spawnedEliteInWave)
+        {
+            OnEliteSpawned?.Invoke();
         }
     }
 
@@ -1259,8 +1284,8 @@ public class CCombatManager : MonoBehaviour
 
     private void CompleteStageClear()
     {
+        EndHordeIfActive();
         _state = ECombatState.Clear;
-        _hordeRemainingTime = 0.0f;
         SetAllShootersCanFire(false);
         ReturnAllActiveProjectiles();
         ReturnAllActiveEnemies();
@@ -1343,12 +1368,12 @@ public class CCombatManager : MonoBehaviour
             }
         }
 
+        ClearPriorityTarget();
+        _cachedNearestEnemy = null;
         _returnBuffer.Clear();
         _activeEnemies.Clear();
         _activeEnemyPoolMap.Clear();
         _nonPooledEnemies.Clear();
-        _cachedNearestEnemy = null;
-        ClearPriorityTarget();
 
         if (_aliveRequiredTargets.Count > 0)
         {
@@ -1472,5 +1497,15 @@ public class CCombatManager : MonoBehaviour
         maxX = Mathf.Max(playerX, backLimitX);
     }
 
+    private void EndHordeIfActive()
+    {
+        bool wasHorde = _state == ECombatState.Horde;
+        _hordeRemainingTime = 0.0f;
 
+        if (wasHorde)
+        {
+            OnHordeEnded?.Invoke();
+            _flowEvents.RaiseHordeEnded();
+        }
+    }
 }
