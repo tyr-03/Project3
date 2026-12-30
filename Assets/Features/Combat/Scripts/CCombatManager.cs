@@ -767,23 +767,24 @@ public class CCombatManager : MonoBehaviour
 
         int delaySeconds = _isAutoAdvance ? _autoAdvanceDelaySeconds : 0;
         int earnedCore = 0;
+        int earnedGold = GetEarnedGoldWithBonus();
 
         OnDefeatConfirmRequested?.Invoke
         (
             CurrentFloorIndex,
-            _earnedGoldInSession,
+            earnedGold,
             earnedCore,
             delaySeconds
         );
         _flowEvents?.RaiseDefeatConfirmRequested
         (
             CurrentFloorIndex, 
-            _earnedGoldInSession, 
+            earnedGold, 
             earnedCore, 
             delaySeconds
         );
 
-        Debug.Log($"[CombatManager] 패배 확인 창 요청 (층: {CurrentFloorIndex}, 골드: {_earnedGoldInSession}, 코어: {earnedCore}, 대기: {delaySeconds}초)");
+        Debug.Log($"[CombatManager] 패배 확인 창 요청 (층: {CurrentFloorIndex}, 골드: {earnedGold}, 코어: {earnedCore}, 대기: {delaySeconds}초)");
     }
 
     private void SetAllShootersCanFire(bool canFire)
@@ -1434,13 +1435,27 @@ public class CCombatManager : MonoBehaviour
         {
             ResultType = resultType,
             FloorIndex = _currentStage.FloorIndex,
-            EarnedGold = _earnedGoldInSession,
+            EarnedGold = GetEarnedGoldWithBonus(),
             ClearCoreReward = isClear ? _currentStage.ClearCoreReward : 0,
             ClearTicketReward = isClear ? _currentStage.ClearTicketReward : 0,
             UnlockFeatureId = isClear ? _currentStage.UnlockFeatureId : string.Empty
         };
 
         _flowEvents.RaiseStageResult(result);
+    }
+
+    /// <summary>
+    /// 결과 창에 보여 줄 골드. 오퍼레이터의 재화 획득량 증가를 적용한 실제 지급액
+    /// 지급은 CCurrencyControllerStage가 하므로 계산식(배율을 곱하고 소수점 버림)을 같게 유지
+    /// </summary>
+    private int GetEarnedGoldWithBonus()
+    {
+        if (CSkillSystem.Instance == null)
+        {
+            return _earnedGoldInSession;
+        }
+
+        return Mathf.FloorToInt(_earnedGoldInSession * CSkillSystem.Instance.Buffs.GetMultiplier(SkillEffectType.GoldGainUp));
     }
 
     private void InitializeStageWaveTrackers(CStageDataSO stageData)
