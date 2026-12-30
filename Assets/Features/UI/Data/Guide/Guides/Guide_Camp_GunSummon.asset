@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46bc6e40d16b368408719e408174cfe5, type: 3}
+  m_Name: Guide_Camp_GunSummon
+  m_EditorClassIdentifier: 
+  _id: camp_gun_summon
+  _place: 0
+  _showMode: 0
+  _startConditions:
+    _match: 0
+    _conditions:
+    - rid: 4495788261394612254
+    - rid: 4495788261394612255
+  _steps:
+  - rid: 4495788261394612256
+  - rid: 4495788261394612306
+  - rid: 4495788261394612308
+  references:
+    version: 2
+    RefIds:
+    - rid: 4495788261394612254
+      type: {class: CGuideUnlockCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _featureId: unlock_weapon_gacha
+        _isJustUnlocked: 0
+    - rid: 4495788261394612255
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: e6d959f217cf9e84dbf66f2a40831e9e, type: 2}
+        _isVisible: 1
+    - rid: 4495788261394612256
+      type: {class: CGuideBubbleStep, ns: , asm: Assembly-CSharp}
+      data:
+        _speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+        _expression: 0
+        _text: "\uC18C\uD658 \uC7A5\uCE58\uB85C \uAC00\uC11C \uCD1D\uAE30 \uC18C\uD658\uC744
+          \uC5F4\uC5B4\uB77C."
+        _target: {fileID: 11400000, guid: 8ab2c6afc896c6141b25299517d6d88b, type: 2}
+        _pointsAtEnemy: 0
+        _canConfirm: 1
+        _extraAction: 
+        _isPausing: 1
+        _offsetX: 0
+        _offsetY: 0
+        _waitLimit: 0
+        _endConditions:
+          _match: 0
+          _conditions:
+          - rid: 4495788261394612257
+    - rid: 4495788261394612257
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: f55e49c96b22d2441969ca7bf10e42d9, type: 2}
+        _isVisible: 1
+    - rid: 4495788261394612306
+      type: {class: CGuideBubbleStep, ns: , asm: Assembly-CSharp}
+      data:
+        _speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+        _expression: 0
+        _text: "\uCD1D\uAE30 \uD0ED\uC73C\uB85C \uB118\uACA8\uB77C."
+        _target: {fileID: 11400000, guid: d17ec9ccff05d324a94bf07ece4764c5, type: 2}
+        _pointsAtEnemy: 0
+        _canConfirm: 1
+        _extraAction: Gameplay/Auto
+        _isPausing: 1
+        _offsetX: 0
+        _offsetY: 0
+        _waitLimit: 0
+        _endConditions:
+          _match: 0
+          _conditions:
+          - rid: 4495788261394612307
+    - rid: 4495788261394612307
+      type: {class: CGuideTargetPressedCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: d17ec9ccff05d324a94bf07ece4764c5, type: 2}
+    - rid: 4495788261394612308
+      type: {class: CGuideTopicStep, ns: , asm: Assembly-CSharp}
+      data:
+        _topic: {fileID: 11400000, guid: 35cb9a9584db072438a4dbb0c991d197, type: 2}
