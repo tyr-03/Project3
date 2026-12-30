@@ -42,6 +42,7 @@ public class CWeaponShooter : MonoBehaviour
 	public FirePattern CurrentFirePattern => _firePattern;
 	public float FireRateMultiplier => _fireRateMultiplier;
 	public float ProjectileSpeed => _projectileSpeed;
+	public GunType AmmoType => _ammoType;	// [총알 경직] 적이 총 종류별 경직 시간을 고를 때 읽는다
 	#endregion
 
 	public event Action OnFired;
