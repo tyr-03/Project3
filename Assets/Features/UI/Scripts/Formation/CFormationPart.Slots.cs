@@ -256,7 +256,7 @@ public partial class CFormationPart
         if (!IsCursorAlive())
         {
             GameObject card = Screen.ListPanel.FindCard(previousId);
-            Select(card != null ? card : _slots[slot].Button.gameObject);
+            CUISelection.Select(card != null ? card : _slots[slot].Button.gameObject);
         }
     }
 

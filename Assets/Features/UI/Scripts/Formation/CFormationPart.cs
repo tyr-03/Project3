@@ -22,9 +22,9 @@ using TMPro;
 [조작 규칙] 클릭, 확인 입력, 번호 입력, 끌기가 모두 같은 규칙을 쓴다.
 1. 같은 것을 한 번 더 누르면 다음 단계로 간다. 취소는 뒤로가기로만 한다.
 2. 확인은 많아야 한 번이다.
-   · 빈 슬롯이나 총기가 없는 동료에게는 바로 들어간다.
-   · 누군가 밀려나면 슬롯 위의 교체하기를 한 번 누른다. 끌어다 놓기는 놓는 것이 확인이다.
-   · 편성하지 않은 동료의 총기는 교체하기 대신 확인 창으로 묻는다.
+   - 빈 슬롯이나 총기가 없는 동료에게는 바로 들어간다.
+   - 누군가 밀려나면 슬롯 위의 교체하기를 한 번 누른다. 끌어다 놓기는 놓는 것이 확인이다.
+   - 편성하지 않은 동료의 총기는 교체하기 대신 확인 창으로 묻는다.
 3. 지금 누를 수 있는 것만 밝다. 목록을 쓰는 동안에는 고른 슬롯만 밝다.
 4. 끝나면 처음 상태로 돌아간다. 빈 슬롯이 있으면 그 슬롯을 고르고, 없으면 아무 슬롯도 고르지 않는다.
 
@@ -40,7 +40,7 @@ using TMPro;
 */
 #endregion
 /// <summary>
-/// 연구실·무기고 공통 화면의 편성 탭 (동료 편성, 총기 편성, 스킬 변경, 대상 설정)
+/// 연구실, 무기고 공통 화면의 편성 탭 (동료 편성, 총기 편성, 스킬 변경, 대상 설정)
 /// 사용 방법
 ///  - UICampManage 프리팹의 FormationPart(UIFormationPart 프리팹)에 있다. 공통 화면(CCampManageScreen)의 구역별 parts에 연결한다.
 ///  - _slots에 슬롯 4칸을 순서대로, _dragCard에 꺼 둔 카드(UIItemCard) 하나를 연결한다.
@@ -296,7 +296,7 @@ public partial class CFormationPart : CCampManagePart
         string question = IsGunMode
             ? AutoGunQuestion
             : string.Format(AutoCompanionQuestionFormat, CFormationBulkEdit.GetAutoFillCount());
-        Screen.ConfirmDialog.SetStyle(IsGunMode ? AutoGunTitle : AutoCompanionTitle, EConfirmTone.Info)
+        Screen.ConfirmDialog.SetTitle(IsGunMode ? AutoGunTitle : AutoCompanionTitle)
             .Open(question, ApplyText, CancelText, AutoFill, null);
     }
 
@@ -306,19 +306,24 @@ public partial class CFormationPart : CCampManagePart
         string title = IsGunMode ? ClearGunTitle : ClearCompanionTitle;
         string question = IsGunMode ? ClearGunQuestion : ClearCompanionQuestion;
         string confirm = IsGunMode ? ClearGunText : ClearCompanionConfirmText;
-        Screen.ConfirmDialog.SetStyle(title, EConfirmTone.Caution)
+        Screen.ConfirmDialog.SetTitle(title)
             .Open(question, confirm, CancelText, ClearAll, null);
     }
 
     private void AutoFill()
     {
+        // 칸마다 오는 알림에 화면을 다시 그리지 않고, 끝난 뒤 한 번만 그림
+        Unsubscribe();
         CFormationBulkEdit.AutoFill(IsGunMode);
+        Subscribe();
         FinishBulkEdit();
     }
 
     private void ClearAll()
     {
+        Unsubscribe();
         CFormationBulkEdit.ClearAll(IsGunMode);
+        Subscribe();
         FinishBulkEdit();
     }
 
@@ -327,7 +332,7 @@ public partial class CFormationPart : CCampManagePart
         Screen.ListPanel.ResetOrder();
         _selectedSlot = FindOpenSlot();
         Screen.Refresh();
-        Select(GetFirstSelected());
+        CUISelection.Select(GetFirstSelected());
     }
     #endregion
 
@@ -434,18 +439,13 @@ public partial class CFormationPart : CCampManagePart
     private void RefreshAndSelect(GameObject target)
     {
         Screen.Refresh();
-        Select(target);
+        CUISelection.Select(target);
     }
 
     // 고른 슬롯, 없으면 첫 슬롯
     private GameObject GetSlotObject()
     {
         return _slots[Mathf.Max(0, _selectedSlot)].Button.gameObject;
-    }
-
-    private static void Select(GameObject target)
-    {
-        CUISelection.Select(target);
     }
 
     // 커서가 목록 카드에 있는지. 선택이 비어 있으면 마지막 상태를 유지한다.
