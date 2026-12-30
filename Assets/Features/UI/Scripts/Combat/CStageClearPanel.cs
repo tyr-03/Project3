@@ -3,13 +3,13 @@ using UnityEngine;
 
 #region 상세 설명
 /*
-- 승리 후 어떻게 할지(자동 진행 꺼짐·즉시·반복 모드)는 전투 쪽 CCombatManager가 정한다.
+- 승리 후 어떻게 할지(자동 진행 꺼짐, 즉시, 반복 모드)는 전투 쪽 CCombatManager가 정한다.
   확인 창이 필요할 때만 OnVictoryConfirmRequested(대기 초)를 보내고, CCombatUIBinder가 받아 ShowVictory(전투 결과, 다음 층이 있는지, 대기 초)를 부른다.
 - 내용: 제목 "승리"와 이번 전투에서 획득한 복제 물질, 복제 코어
 - 확인 또는 시간 끝 → 다음 스테이지(OnNextRequested), 취소(뒤로가기) → 현재 스테이지 반복(OnRepeatRequested)
 - 다음 층이 없으면(마지막 층) "현재 층 반복"만 보여 주고, 시간이 끝나도 반복한다.
 - 반복 모드 여부도 전투 쪽이 갖는다. (CCombatManager.IsRepeating / OnRepeatModeChanged)
-- 확인 창의 전투 키 막기·일시정지 처리는 부모 CCombatResultPanel이 맡는다.
+- 확인 창의 전투 키 막기, 일시정지 처리는 부모 CCombatResultPanel이 맡는다.
 */
 #endregion
 /// <summary>
@@ -40,18 +40,18 @@ public class CStageClearPanel : CCombatResultPanel
     public void ShowVictory(StageResultData result, bool hasNextFloor, int delaySeconds)
     {
         SetRewards(result.EarnedGold, result.ClearCoreReward);
-        Dialog.SetStyle(VictoryTitle, EConfirmTone.Info);
-        OpenDialog(hasNextFloor ? NextText : null, RepeatText, OnNextConfirmed, OnRepeatSelected, delaySeconds);
+        Dialog.SetTitle(VictoryTitle);
+        OpenDialog(hasNextFloor ? NextText : null, RepeatText, HandleNextConfirmed, HandleRepeatSelected, delaySeconds);
     }
 
     // 다음 스테이지를 골랐거나 시간이 끝났을 때
-    private void OnNextConfirmed()
+    private void HandleNextConfirmed()
     {
         OnNextRequested?.Invoke();
     }
 
     // 현재 스테이지 반복을 골랐을 때 (전투 쪽이 반복 모드를 켠다)
-    private void OnRepeatSelected()
+    private void HandleRepeatSelected()
     {
         OnRepeatRequested?.Invoke();
     }

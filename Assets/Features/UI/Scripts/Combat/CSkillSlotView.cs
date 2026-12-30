@@ -4,7 +4,7 @@ using TMPro;
 
 #region 상세 설명
 /*
-- 동료가 있으면 초상화, 이름·레벨, 쿨타임을 보여 준다.
+- 동료가 있으면 초상화와 쿨타임을 보여 준다.
 - 빈 슬롯이면 _emptyRoot("빈 슬롯")를 보여 주고, 칸 전체를 흐리게 하고 버튼을 꺼서 쓸 수 없는 칸임을 나타낸다.
   (파티 편성은 캠프에서 하므로 전투 중 빈 칸은 누를 일이 없다)
 - 상시 효과 동료(오퍼레이터)는 쿨타임 대신 "상시"를 보여 준다.
@@ -18,7 +18,7 @@ using TMPro;
 */
 #endregion
 /// <summary>
-/// 스킬 칸 1개의 표시(초상화, 스킬 그림, 이름·레벨, 쿨타임, 준비 강조, 빈 칸).
+/// 스킬 칸 1개의 표시(초상화, 스킬 그림, 쿨타임, 준비 강조, 빈 칸).
 /// 사용 방법
 ///  - CSkillSlotBar가 SetSlot(칸 정보, 스킬 그림) / SetCooldown(남은 비율, 남은 초) / SetAuto(AUTO 켜짐)로 값을 넣어 준다.
 ///  - 클릭은 같은 오브젝트의 Button으로 받고, 무엇을 할지는 CSkillSlotBar가 정한다.
@@ -27,8 +27,6 @@ public class CSkillSlotView : MonoBehaviour
 {
     #region 상수
     private const string PassiveText = "상시";
-    private const string EmptyNameText = "-";
-    private const string NameFormat = "{0} <size=14><color=#BAD0E0>Lv.{1}</color></size>";
     private const string CooldownFormat = "{0:0.0}";   // TMP SetText 서식: 소수점 한 자리 (3.24 → "3.2")
     #endregion
 
@@ -42,7 +40,6 @@ public class CSkillSlotView : MonoBehaviour
     [SerializeField] private Image _cooldownFill;        // 쿨타임 막 (Image Type: Filled, Vertical, 아래에서부터)
     [SerializeField] private GameObject _cooldownBack;   // 남은 초 뒤의 어두운 판
     [SerializeField] private TMP_Text _cooldownLabel;    // 남은 초 "3.2" 또는 "상시"
-    [SerializeField] private TMP_Text _nameLabel;        // "[동료 이름] Lv.00"
 
     [Header("스킬 그림")]
     [SerializeField] private GameObject _skillTile;      // 그림 뒤의 어두운 칸
@@ -97,7 +94,7 @@ public class CSkillSlotView : MonoBehaviour
     {
         #region NullCheck
         if (_button == null || _canvasGroup == null || _filledRoot == null || _emptyRoot == null || _portrait == null
-            || _cooldownFill == null || _cooldownBack == null || _cooldownLabel == null || _nameLabel == null
+            || _cooldownFill == null || _cooldownBack == null || _cooldownLabel == null
             || _frame == null || _keyIcon == null || _autoCastRing == null
             || _frameInner == null || _skillTile == null || _skillIcon == null || _passiveIcon == null)
         {
@@ -121,10 +118,8 @@ public class CSkillSlotView : MonoBehaviour
         _emptyRoot.SetActive(info.IsEmpty);
 
         // 빈 칸은 흐리게, 누를 수 없게
-        float alpha = info.IsEmpty ? _emptyAlpha : 1.0f;
-        _canvasGroup.alpha = alpha;
+        _canvasGroup.alpha = info.IsEmpty ? _emptyAlpha : 1.0f;
         _button.interactable = !info.IsEmpty;
-        _nameLabel.alpha = alpha;
 
         _isEmpty = info.IsEmpty;
         _isPassive = info.IsPassive;
@@ -136,15 +131,12 @@ public class CSkillSlotView : MonoBehaviour
 
         if (info.IsEmpty)
         {
-            _nameLabel.text = EmptyNameText;
             return;
         }
 
         // 아이콘이 없는 동료는 흰 사각형 대신 빈칸
-        _portrait.sprite = info.Companion.hudIcon != null ? info.Companion.hudIcon : info.Companion.icon;
+        _portrait.sprite = CFormationReader.GetFace(info.Companion);
         _portrait.enabled = _portrait.sprite != null;
-        // 레벨은 작고 흐리게. "00": 두 자리 (5 → "05")
-        _nameLabel.text = string.Format(NameFormat, info.Companion.displayName, info.Level.ToString("00"));
 
         // 상시 효과는 쿨타임 대신 "상시" 고정 (상시 표가 있으면 그 표로 보여 줌)
         if (info.IsPassive)
@@ -186,7 +178,7 @@ public class CSkillSlotView : MonoBehaviour
         icon.sprite = skillIcon;
     }
 
-    // 쿨타임, AUTO에 맞춰 쿨타임 막·테두리·키 표시를 바꾼다
+    // 쿨타임, AUTO에 맞춰 쿨타임 막, 테두리, 키 표시를 바꾼다
     private void ApplyState()
     {
         // 직접 눌러 쓸 수 있는 칸
@@ -209,16 +201,9 @@ public class CSkillSlotView : MonoBehaviour
         // 도는 빛이 켜지면 얇은 테두리는 빛에 가려지므로 끈다
         _frame.enabled = !isAutoCast;
         _frameInner.SetActive(isReady || isAutoCast);
-        SetAlpha(_skillIcon, _isCooling ? _coolingIconAlpha : 1.0f);
+        CUIColors.SetAlpha(_skillIcon, _isCooling ? _coolingIconAlpha : 1.0f);
         _cooldownBack.SetActive(_isCooling);
         _cooldownFill.enabled = _isCooling;
-    }
-
-    private static void SetAlpha(Graphic graphic, float alpha)
-    {
-        Color color = graphic.color;
-        color.a = alpha;
-        graphic.color = color;
     }
 
     /// <summary>
