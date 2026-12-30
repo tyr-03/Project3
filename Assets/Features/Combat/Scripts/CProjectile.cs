@@ -12,6 +12,8 @@ public class CProjectile : MonoBehaviour, IPoolable
 	[SerializeField] private float _speed = 30.0f;
 	[SerializeField] private float _maxLifeTime = 3.0f;
 	[SerializeField] private float _hitRadius = 0.15f;
+	[Tooltip("적을 한 명 관통할 때마다 피해에 곱하는 배율 (0.7 = 이전 피해의 70%)")]
+	[SerializeField, Range(0.0f, 1.0f)] private float _pierceDamageRatio = 0.7f;
 	[SerializeField] private LayerMask _targetLayerMask;
 	#endregion
 
@@ -158,7 +160,7 @@ public class CProjectile : MonoBehaviour, IPoolable
 			hitContext.HitPoint = _hitBuffer[i].point;
 			_pipeline.Execute(ref hitContext);
 
-			if (_isActive)
+			if (!_isActive)
 			{
 				return true;
 			}
@@ -170,6 +172,7 @@ public class CProjectile : MonoBehaviour, IPoolable
 			}
 
 			_remainingPenetration--;
+			_baseContext.DamageMultiplier *= _pierceDamageRatio;	// 관통 후 피해 감소 (다음 Launch 때 초기화)
 		}
 
 		return false;
