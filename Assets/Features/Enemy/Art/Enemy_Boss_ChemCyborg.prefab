@@ -233,6 +233,7 @@ MonoBehaviour:
   _firstAttackDelay: 0.15
   _animSpeedMin: 0.85
   _animSpeedMax: 1.15
+  _useGroggyAnimOnStun: 1
 --- !u!136 &5450642655710610206
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -652,7 +653,7 @@ Animator:
   m_GameObject: {fileID: 3860779215090940614}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 22100000, guid: 02918581f01add1408c2955a57c8c1b9, type: 2}
+  m_Controller: {fileID: 9100000, guid: 362c5e54596a19740b2a18b3668e28fc, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
   m_ApplyRootMotion: 0

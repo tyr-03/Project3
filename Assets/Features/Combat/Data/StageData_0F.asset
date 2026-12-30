@@ -17,6 +17,7 @@ MonoBehaviour:
   _maxActiveEnemies: 25
   _enemyStatMultiplier: 0.4
   _baseSpawnInterval: 2.1
+  _stopNormalSpawnAfterKillGoal: 0
   _hordeTriggerProgress: 0.75
   _hordeTriggerProgresses: []
   _hordeSpawnInterval: 0.4
@@ -44,6 +45,7 @@ MonoBehaviour:
       ArmorDamageReduction: 0.3
       BreakDuration: 2
       BreakDamageMultiplier: 1.5
+      ClearTargetRule: 1
   _clearCoreReward: 200
   _clearTicketReward: 0
   _unlockFeatureId: unlock_companion_gacha
