@@ -202,7 +202,7 @@ public static class CGameSettings
     }
 
     /// <summary>
-    /// 고를 수 있는 해상도. 정해 둔 목록 중 모니터보다 크지 않은 것만 담는다.
+    /// 고를 수 있는 해상도. 정해 둔 목록 중 모니터 안에 창 전체가 들어가는 것만 담는다.
     /// 받은 List를 비우고 채운다. (설정 창을 열 때마다 new List를 만들지 않으려고)
     /// </summary>
     /// <param name="result">결과를 담을 리스트. 안을 비우고 다시 채운다.</param>
@@ -214,17 +214,17 @@ public static class CGameSettings
 
         for (int i = 0; i < Resolutions.Length; i++)
         {
-            // 모니터보다 큰 창은 제외
-            if (Resolutions[i].x <= monitor.x && Resolutions[i].y <= monitor.y)
+            // 세로가 모니터와 같으면 제목 표시줄과 작업 표시줄에 화면이 가려지므로 더 작은 것만
+            if (Resolutions[i].x <= monitor.x && Resolutions[i].y < monitor.y)
             {
                 result.Add(Resolutions[i]);
             }
         }
 
-        // 모니터가 목록의 가장 작은 해상도보다도 작으면 목록을 그대로 쓴다
+        // 들어가는 것이 없는 작은 모니터면 가장 작은 해상도만 담는다
         if (result.Count == 0)
         {
-            result.AddRange(Resolutions);
+            result.Add(Resolutions[0]);
         }
     }
 
