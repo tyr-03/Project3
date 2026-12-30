@@ -6,7 +6,7 @@ using UnityEngine.UI;
 [전투 일시정지 메뉴(CPauseMenu)와 다른 점]
 캠프는 전투처럼 멈출 게임 진행이 없으므로 "일시정지"도, 가운데 메뉴 창도 없다.
 왼쪽 구역 목록(CSideMenu, 메뉴 키로 접고 폄)의 맨 아래 두 줄이 메뉴 역할을 한다.
-같은 것은 설정 화면이다. 게임 설정 · 키 설정은 공용 CSettingsMenu를 그대로 쓴다.
+같은 것은 설정 화면이다. 게임 설정, 키 설정은 공용 CSettingsMenu를 그대로 쓴다.
 
 - [게임 설정] 줄 → 설정 화면, [게임 종료] 줄 → 확인 창. 둘 다 닫히면 바로 목록으로 돌아온다.
 - 열려 있는 동안 CBackKeyStack에 올라간다. 설정 화면과 확인 창은 그 위에 올라가 뒤로가기를 먼저 받는다.
@@ -17,7 +17,7 @@ using UnityEngine.UI;
 */
 #endregion
 /// <summary>
-/// 캠프 구역 목록의 [게임 설정] · [게임 종료] 줄을 눌렀을 때 설정 화면과 종료 확인 창을 연다. 게임을 멈추지는 않는다.
+/// 캠프 구역 목록의 [게임 설정], [게임 종료] 줄을 눌렀을 때 설정 화면과 종료 확인 창을 연다. 게임을 멈추지는 않는다.
 /// 사용 방법
 ///  - CampMenuUI 프리팹에 있다. _settingsButton과 _quitButton은 구역 목록의 줄이라 CampUI 프리팹에서 연결한다.
 ///  - 캠프 화면 UI의 CUIBlocker를 _blockWhileOpen에 연결한다. (없어도 동작)
@@ -26,8 +26,8 @@ public class CCampMenu : CUIWindow
 {
     #region 인스펙터
     [Header("창")]
-    [SerializeField] private GameObject _overlay;          // 창 뒤를 어둡게 덮는 배경 (설정 화면·확인 창의 부모)
-    [SerializeField] private CSettingsMenu _settingsMenu;   // 게임 설정 · 키 설정 (전투와 공용)
+    [SerializeField] private GameObject _overlay;          // 창 뒤를 어둡게 덮는 배경 (설정 화면, 확인 창의 부모)
+    [SerializeField] private CSettingsMenu _settingsMenu;   // 게임 설정, 키 설정 (전투와 공용)
     [SerializeField] private CConfirmDialog _confirmDialog;
 
     [Header("구역 목록의 줄")]
@@ -55,7 +55,7 @@ public class CCampMenu : CUIWindow
         #endregion
 
         #region BindEvents
-        // 같은 캠프 UI 안의 버튼·창이라 처음 한 번만 등록
+        // 같은 캠프 UI 안의 버튼, 창이라 처음 한 번만 등록
         _settingsButton.onClick.AddListener(OnClickSettings);
         _quitButton.onClick.AddListener(OnClickQuit);
 
@@ -89,7 +89,7 @@ public class CCampMenu : CUIWindow
     {
         if (Open())
         {
-            _confirmDialog.SetStyle(CGameQuit.Title, EConfirmTone.Danger)
+            _confirmDialog.SetTitle(CGameQuit.Title)
                 .Open(string.Empty, CGameQuit.ConfirmText, CGameQuit.CancelText, CGameQuit.Quit, Close);
         }
     }
@@ -100,7 +100,7 @@ public class CCampMenu : CUIWindow
     /// <returns>새로 열렸으면 true, 이미 열려 있었으면 false</returns>
     private bool Open()
     {
-        // 닫을 때 되돌릴 선택(누른 줄)을 기억하고 뒤로가기 목록에 올림. 첫 선택은 설정 화면·확인 창이 정함
+        // 닫을 때 되돌릴 선택(누른 줄)을 기억하고 뒤로가기 목록에 올림. 첫 선택은 설정 화면, 확인 창이 정함
         if (!OpenWindow(null))
         {
             return false;
@@ -118,7 +118,7 @@ public class CCampMenu : CUIWindow
     }
 
     /// <summary>
-    /// 설정·확인 창을 닫고 목록으로 돌아간다. 열려 있지 않으면 아무것도 하지 않는다.
+    /// 설정, 확인 창을 닫고 목록으로 돌아간다. 열려 있지 않으면 아무것도 하지 않는다.
     /// </summary>
     public void Close()
     {
@@ -149,7 +149,7 @@ public class CCampMenu : CUIWindow
     }
 
     /// <summary>
-    /// 뒤로가기. 창을 닫고 목록으로 돌아간다. (설정 화면·확인 창은 위에서 먼저 받음)
+    /// 뒤로가기. 창을 닫고 목록으로 돌아간다. (설정 화면, 확인 창은 위에서 먼저 받음)
     /// </summary>
     public override bool HandleBack()
     {

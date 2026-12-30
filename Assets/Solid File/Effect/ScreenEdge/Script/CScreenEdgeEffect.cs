@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /*
 [켜는 방법 두 가지]
 - Show(초)   : 치료처럼 정해진 시간만 켠다. 이미 켜져 있으면 남은 시간이 더 긴 쪽을 따른다.
-- Begin(켠 쪽) / End(켠 쪽) : 버프처럼 시작·끝이 있는 효과. 켠 쪽을 목록에 기록해 두고,
+- Begin(켠 쪽) / End(켠 쪽) : 버프처럼 시작, 끝이 있는 효과. 켠 쪽을 목록에 기록해 두고,
   목록이 비고 남은 시간도 없을 때만 사라진다. (버프 두 개 중 하나가 끝나도 남은 버프 동안 유지)
   CCombatInputHandler의 AddInputBlock / RemoveInputBlock과 같은 방식
 - "켠 쪽"을 object로 받는 이유: 버프 효과(CBuffEffect)처럼 MonoBehaviour가 아닌 클래스도 켤 수 있어야 해서다.
@@ -19,10 +19,10 @@ using UnityEngine.UI;
 */
 #endregion
 /// <summary>
-/// 치료·버프 같은 화면 테두리 효과를 켜고 끈다.
+/// 치료, 버프 같은 화면 테두리 효과를 켜고 끈다.
 /// 사용 방법
 ///  - Prefab 폴더의 HealEdge / BuffEdge를 Canvas 아래에 넣는다.
-///  - 정해진 시간은 Show(초), 시작·끝이 있는 효과는 Begin(this) / End(this). Hide()는 모두 끈다.
+///  - 정해진 시간은 Show(초), 시작과 끝이 있는 효과는 Begin(this) / End(this). Hide()는 모두 끈다.
 ///  - 인스펙터 컴포넌트 메뉴(점 세 개)의 "테스트: 3초 보이기"로 이벤트 없이 확인할 수 있다.
 /// </summary>
 public class CScreenEdgeEffect : MonoBehaviour
@@ -35,7 +35,7 @@ public class CScreenEdgeEffect : MonoBehaviour
     [SerializeField] [Range(0.0f, 1.0f)] private float _minAlpha = 0.5f;
     [SerializeField] private float _pulseSpeed = 3.0f;     // 일렁이는 속도
 
-    [Header("나타남 · 사라짐")]
+    [Header("나타남, 사라짐")]
     [SerializeField] private float _fadeInSpeed = 4.0f;    // 초당 늘어나는 세기
     [SerializeField] private float _fadeOutSpeed = 2.0f;   // 초당 줄어드는 세기
 
@@ -48,7 +48,7 @@ public class CScreenEdgeEffect : MonoBehaviour
     #region 내부 변수
     // Begin으로 켠 쪽 목록 (End로 빠짐)
     private readonly List<object> _sources = new List<object>();
-    private float _strength;      // 나타남·사라짐 진행 정도 (0 ~ 1)
+    private float _strength;      // 나타남, 사라짐 진행 정도 (0 ~ 1)
     private float _remainTime;    // Show(초)로 남은 유지 시간
     private float _flickerValue = 1.0f;
     private float _flickerTimer;

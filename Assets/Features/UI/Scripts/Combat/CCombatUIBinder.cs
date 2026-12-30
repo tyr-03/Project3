@@ -10,22 +10,24 @@ using UnityEngine;
 
 - 씬 참조(전투 매니저, 플레이어, 자동 시전)는 여기에만 연결한다. Awake에서 HUD 부품들에 Bind(...)로 넘겨 준다.
   그래서 다른 전투 씬에 CombatUI를 놓아도 이 컴포넌트의 세 칸만 연결하면 된다.
-- [DefaultExecutionOrder(-100)]: 숫자가 작을수록 먼저 실행된다. 이 Binder의 Awake가 HUD 부품들의 Awake·OnEnable보다
+- [DefaultExecutionOrder(-100)]: 숫자가 작을수록 먼저 실행된다. 이 Binder의 Awake가 HUD 부품들의 Awake, OnEnable보다
   먼저 불려야, 부품이 OnEnable에서 받은 참조를 구독할 수 있다. (부품의 Bind는 참조만 저장)
-[승리·패배 후 흐름] (전투 쪽 API 연결)
-승리·패배 후 무엇을 할지(자동 진행, 반복 모드, 층 이동)는 전투 쪽 CCombatManager가 정한다. UI는 창만 보여 준다.
+[승리, 패배 후 흐름] (전투 쪽 API 연결)
+승리, 패배 후 무엇을 할지(자동 진행, 반복 모드, 층 이동)는 전투 쪽 CCombatManager가 정한다. UI는 창만 보여 준다.
 - 확인 창이 필요할 때만 전투 쪽이 요청한다.
   OnVictoryConfirmRequested(대기 초) → 승리 창 ShowVictory, OnDefeatConfirmRequested(층, 물질, 코어, 대기 초) → 패배 창 ShowDefeat
 - 승리 창에 보여 줄 물질과 코어 수는, 요청보다 먼저 오는 전투 결과(CStageFlowEventChannelSO.OnStageResult)를 받아 두었다가 그대로 넘긴다.
 - 갈 층이 없으면(마지막 층 승리, 첫 층 패배) 창에 그 버튼을 보이지 않게 층이 있는지도 함께 넘긴다.
 - 창에서 고른 결과는 SelectNextStage / SelectRepeatStage / SelectRetryStage / SelectPreviousStage로 넘긴다.
 - "다음 층 도전"(반복 모드에서만 보임)은 ChallengeNextFloor로 넘긴다.
-- 전투 설정(자동 진행, 대기 시간)은 켜질 때 한 번, 바뀔 때마다(CCombatSettings.OnChanged) SetAutoAdvance·SetAutoAdvanceDelay로 넘긴다.
+- 전투 설정(자동 진행, 대기 시간)은 켜질 때 한 번, 바뀔 때마다(CCombatSettings.OnChanged) SetAutoAdvance, SetAutoAdvanceDelay로 넘긴다.
+- 승리한 순간에 나오는 안내가 있으면(CGuideSceneLink.IsVictoryHeld) 승리 창을 열지 않는다.
+  그동안 온 요청은 들고 있다가, 안내가 캠프로 돌아가지 않고 끝나면(OnVictoryReleased) 전투 설정을 되돌리고 그대로 승리 창을 연다.
 - 패배 창의 코어 수는 전투 쪽이 넘기는 값을 그대로 쓴다. (지금은 코어를 주는 로직이 없어 항상 0)
 */
 #endregion
 /// <summary>
-/// 전투 쪽의 승리·패배 확인 요청을 받아 결과 창을 열고, 창에서 고른 다음 행동을 전투 매니저에 넘긴다.
+/// 전투 쪽의 승리, 패배 확인 요청을 받아 결과 창을 열고, 창에서 고른 다음 행동을 전투 매니저에 넘긴다.
 /// 사용 방법
 ///  - CombatUI 프리팹 루트에 있다. 전투 씬에서 Combat Manager, Player, Auto Caster 세 칸만 연결하면 된다.
 /// </summary>
@@ -53,6 +55,9 @@ public class CCombatUIBinder : MonoBehaviour
     [SerializeField] private CStageProgressBar _stageProgressBar;
     [SerializeField] private CWaveBanner _waveBanner;
     [SerializeField] private CCombatControlBar _controlBar;
+
+    [Header("안내")]
+    [SerializeField] private CGuideSceneLink _guideScene;
     #endregion
 
     #region 상수
@@ -61,6 +66,7 @@ public class CCombatUIBinder : MonoBehaviour
 
     #region 내부 변수
     private StageResultData _lastResult;    // 가장 최근 전투 결과 (승리 창에 넘김)
+    private int _heldVictoryDelay;          // 승리 안내 동안 들고 있는 승리 창 요청의 대기 시간(초). 0이면 없음
     #endregion
 
     #region 이벤트 함수
@@ -69,7 +75,8 @@ public class CCombatUIBinder : MonoBehaviour
         #region NullCheck
         if (_combatManager == null || _player == null || _autoCaster == null || _flowEvents == null
             || _stageClearPanel == null || _stageFailPanel == null || _nextFloorPanel == null
-            || _hpBar == null || _hitVignette == null || _stageProgressBar == null || _waveBanner == null || _controlBar == null)
+            || _hpBar == null || _hitVignette == null || _stageProgressBar == null || _waveBanner == null || _controlBar == null
+            || _guideScene == null)
         {
             Debug.LogError("[CombatUIBinder] 인스펙터에 연결되지 않은 참조가 있습니다.", this);
             enabled = false;
@@ -84,6 +91,7 @@ public class CCombatUIBinder : MonoBehaviour
         _waveBanner.Bind(_combatManager);
         _nextFloorPanel.Bind(_combatManager);
         _controlBar.Bind(_autoCaster);
+        _guideScene.Bind(_combatManager);
     }
 
     private void OnEnable()
@@ -96,6 +104,7 @@ public class CCombatUIBinder : MonoBehaviour
         _stageFailPanel.OnRetryRequested += HandleRetryRequested;
         _stageFailPanel.OnPreviousRequested += HandlePreviousRequested;
         _nextFloorPanel.OnNextFloorRequested += HandleNextFloorRequested;
+        _guideScene.OnVictoryReleased += HandleVictoryReleased;
 
         // 전투 설정: 지금 값을 한 번 넘기고, 바뀔 때마다 다시 넘김
         CCombatSettings.OnChanged += HandleCombatSettingsChanged;
@@ -112,6 +121,7 @@ public class CCombatUIBinder : MonoBehaviour
         _stageFailPanel.OnRetryRequested -= HandleRetryRequested;
         _stageFailPanel.OnPreviousRequested -= HandlePreviousRequested;
         _nextFloorPanel.OnNextFloorRequested -= HandleNextFloorRequested;
+        _guideScene.OnVictoryReleased -= HandleVictoryReleased;
 
         // static 이벤트라 꼭 해제 (씬이 바뀌어도 남아 있음)
         CCombatSettings.OnChanged -= HandleCombatSettingsChanged;
@@ -129,6 +139,12 @@ public class CCombatUIBinder : MonoBehaviour
     /// </summary>
     private void ApplyCombatSettings()
     {
+        // 승리 안내가 나오는 동안은 다음 층이 바로 시작되지 않게 그대로 둠
+        if (_guideScene.IsVictoryHeld)
+        {
+            return;
+        }
+
         _combatManager.SetAutoAdvance(CCombatSettings.AutoAdvance);
         _combatManager.SetAutoAdvanceDelay(CCombatSettings.AutoAdvanceDelay);
     }
@@ -144,8 +160,30 @@ public class CCombatUIBinder : MonoBehaviour
     /// </summary>
     private void HandleVictoryConfirmRequested(int delaySeconds)
     {
+        if (_guideScene.IsVictoryHeld)
+        {
+            _heldVictoryDelay = delaySeconds;
+            return;
+        }
+
         Debug.Log("[CombatUIBinder] 승리 확인 창 (대기 " + delaySeconds + "초)");
         _stageClearPanel.ShowVictory(_lastResult, _combatManager.HasNextStage, delaySeconds);
+    }
+
+    /// <summary>
+    /// 승리 안내가 끝나면 들고 있던 요청으로 승리 창을 연다.
+    /// </summary>
+    private void HandleVictoryReleased()
+    {
+        // 안내 동안 바꿔 둔 자동 진행 설정을 되돌림
+        ApplyCombatSettings();
+
+        if (_heldVictoryDelay > 0)
+        {
+            int delaySeconds = _heldVictoryDelay;
+            _heldVictoryDelay = 0;
+            HandleVictoryConfirmRequested(delaySeconds);
+        }
     }
 
     /// <summary>
@@ -164,7 +202,7 @@ public class CCombatUIBinder : MonoBehaviour
         return floorIndex > FirstFloor && _combatManager.GetStageByFloor(floorIndex - 1) != null;
     }
 
-    // 창에서 고른 결과를 전투 매니저에 넘김 (층 이동·반복 모드는 전투 쪽이 처리)
+    // 창에서 고른 결과를 전투 매니저에 넘김 (층 이동, 반복 모드는 전투 쪽이 처리)
     private void HandleNextRequested()
     {
         _combatManager.SelectNextStage();

@@ -1,18 +1,18 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 #region 상세 설명
 /*
 [UI에서만 쓰는 색을 모아 둔 곳]
 - 색을 바꿀 때는 여기 값만 고친다. 새 색은 EUIColor에 이름을 추가하고 Get에 값을 적는다.
-- 색이 늘 같은 그래픽은 CUIColorSetter를 붙이고, 상태에 따라 바뀌는 색은 코드에서 Get으로 가져온다.
+- 색이 늘 같은 그래픽은 프리팹에서 정하고, 상태에 따라 바뀌는 색은 코드에서 Get으로 가져온다.
 - 등급 글자와 선의 색은 여기에 없다. CGradeColors에서 가져온다.
-- 카드 배경은 그 위의 그림이 잘 보이도록 등급 글자보다 어둡고 흐린 색을 쓴다. 동료와 총기가 같은 색을 쓴다.
 */
 #endregion
 /// <summary>
-/// UI 전용 색 (바탕, 글자, 선택 상태, 전투 표시, 등급별 카드 배경)
+/// UI 전용 색 (바탕, 글자, 선택 상태, 전투 표시)
 /// 사용 방법
-///  - CUIColors.Get(EUIColor.Focused), CUIColors.GetCardBackground(등급)처럼 부른다. static이라 따로 붙이거나 만들 필요가 없다.
+///  - CUIColors.Get(EUIColor.Focused)처럼 부른다. 투명도만 바꿀 때는 CUIColors.SetAlpha(그래픽, 투명도). static이라 따로 붙이거나 만들 필요가 없다.
 /// </summary>
 public static class CUIColors
 {
@@ -77,23 +77,12 @@ public static class CUIColors
     }
 
     /// <summary>
-    /// 동료와 총기 카드에서 그림 뒤에 깔리는 등급별 배경색
+    /// 색은 그대로 두고 투명도만 바꾼다.
     /// </summary>
-    public static Color32 GetCardBackground(Grade grade)
+    public static void SetAlpha(Graphic graphic, float alpha)
     {
-        switch (grade)
-        {
-            case Grade.R:
-                return new Color32(0x70, 0x90, 0x7E, 0xFF);
-
-            case Grade.SR:
-                return new Color32(0x75, 0x8F, 0xB2, 0xFF);
-
-            case Grade.SSR:
-                return new Color32(0x8E, 0x7F, 0xA8, 0xFF);
-
-            default:
-                return new Color32(0x84, 0x86, 0x85, 0xFF);
-        }
+        Color color = graphic.color;
+        color.a = alpha;
+        graphic.color = color;
     }
 }

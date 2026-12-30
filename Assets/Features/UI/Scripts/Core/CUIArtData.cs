@@ -7,7 +7,7 @@ using UnityEngine;
 그림을 바꿀 때는 이 에셋의 칸만 바꾸면 모든 화면에 반영된다. 배열 순서는 enum 순서와 같다.
 
 [총기 그림과 아이콘]
-- 카드의 큰 그림은 이 에셋의 종류·등급별 그림 (_gunPictures). 튜토리얼 권총은 _revolverPicture
+- 카드의 큰 그림은 이 에셋의 종류, 등급별 그림 (_gunPictures). 튜토리얼 권총은 _revolverPicture
 - 이름 옆의 하얀색 아이콘은 총기 데이터(CEquipmentData)의 icon. 없으면 이 에셋의 종류별 아이콘 (_gunIcons)
 
 [스킬 그림을 고르는 순서]
@@ -17,7 +17,7 @@ using UnityEngine;
 */
 #endregion
 /// <summary>
-/// 여러 화면이 같이 쓰는 그림 모음 (등급 배경, 역할·총기·능력치·스킬 아이콘, 총기 그림)
+/// 여러 화면이 같이 쓰는 그림 모음 (등급 배경과 총기 그림, 역할, 총기, 능력치, 스킬 아이콘)
 /// 사용 방법
 ///  - Assets/Features/UI/Data/UIArtData.asset 하나를 만들어 두고, 그림이 필요한 컴포넌트의 _art에 연결한다.
 ///  - GetGradeBackground(등급)처럼 불러 그림을 받는다.
@@ -56,6 +56,8 @@ public class CUIArtData : ScriptableObject
     #region 프로퍼티
     // 총기를 들지 않은 동료가 쓰는 기본 총기 그림
     public Sprite DefaultGunPicture => _revolverPicture;
+    // 총기를 들지 않은 동료가 쓰는 기본 총기의 하얀색 아이콘
+    public Sprite DefaultGunIcon => _revolverIcon;
     #endregion
 
     #region 이벤트 함수

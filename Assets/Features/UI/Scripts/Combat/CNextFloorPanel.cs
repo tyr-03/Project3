@@ -1,11 +1,12 @@
 using System;
 using UnityEngine;
+using TMPro;
 
 #region 상세 설명
 /*
 - 반복 모드는 전투 쪽 CCombatManager가 갖는다. OnRepeatModeChanged를 받아 패널을 보이거나 숨긴다.
 - 다음 층이 없으면(마지막 층) 반복 중이어도 숨긴다. 반복 모드가 켜진 뒤에 층이 바뀔 수 있어 스테이지 시작 때도 다시 확인한다.
-- 버튼은 길게 누르는 버튼 부품(UIHoldButton: CHoldButton + CHoldGauge)이다. 마우스·터치로 끝까지 누르면 OnHoldCompleted가 온다.
+- 버튼은 길게 누르는 버튼 부품(UIHoldButton: CHoldButton + CHoldGauge)이다. 마우스, 터치로 끝까지 누르면 OnHoldCompleted가 온다.
 - NextFloor 입력(길게 누르기)은 버튼이 선택되지 않아도 동작해야 하므로 입력 액션의 Hold(1.2초)가 처리한다. (CCombatInputHandler.OnNextFloor)
   키를 누르는 정도는 게이지의 ExternalProgress로 넘겨 같은 게이지에 보여 준다. (이름 칸이 왼쪽부터 주황으로 차오름)
 */
@@ -24,7 +25,7 @@ public class CNextFloorPanel : MonoBehaviour
     [SerializeField] private CHoldGauge _holdGauge;     // 이름 칸을 채우는 게이지
 
     [Header("도전 확정 표시 (없어도 됨)")]
-    [SerializeField] private TMPro.TMP_Text _buttonLabel;
+    [SerializeField] private TMP_Text _buttonLabel;
     [SerializeField] private GameObject _confirmedFrame;    // 확정되면 켜지는 밝은 테두리
     #endregion
 
@@ -56,7 +57,6 @@ public class CNextFloorPanel : MonoBehaviour
         // 자식 버튼이라 한 번만 등록
         _holdButton.OnHoldCompleted += HandleNextFloor;
     }
-
 
     private void OnEnable()
     {

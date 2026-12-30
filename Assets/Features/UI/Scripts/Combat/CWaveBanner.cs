@@ -14,49 +14,41 @@ using Cysharp.Threading.Tasks;
 (두 토큰은 CreateLinkedTokenSource로 하나로 합친다. 예제 CPauseUIBinder_UniTask와 같은 방식)
 
 - 전투 쪽 CCombatManager.OnHordeStarted(호드 지속 초)가 오면 배너를 띄운다. 지속 시간은 배너에 쓰지 않는다.
+- 배너를 보여 주는 중에 호드가 끝나면(OnHordeEnded) 남은 깜빡임을 건너뛰고 사라진다.
 - 전투가 끝나거나 새 스테이지가 시작되면 보여 주는 중이어도 바로 숨긴다. (결과 창이나 다음 층에 남지 않게)
-- 글자는 그대로 두고 경고 아이콘만 _blinkCount번 깜빡인다.
-- 시간은 Time.deltaTime 기준이다. 배속이면 같이 빨라지고, 일시정지면 멈춘다. (CCombatTimeScale)
-
-TODO: [요청 · 전투 담당 · CCombatManager.cs] 보스가 나타날 때 알려 주는 이벤트
-      예: public event Action<string> OnBossAppeared;   // 보스 이름
-      연결: Subscribe에서 구독하고 ShowBoss()를 부른다.
-TODO: [요청 · 사운드 담당 · CSoundManager.cs] 웨이브와 보스 접근 경고음
-      예: UI 효과음을 이름으로 재생하는 함수
-      연결: Play에서 배너를 띄울 때 함께 부른다.
+- 글자는 그대로 두고 경고 아이콘만 _blinkCount번 깜빡이고, 머무르는 동안 한 번 더 밝게 남는다.
+- 시간은 실제 시간(unscaled)이다. 경고음이 배속과 일시정지에 상관없이 실제 시간으로 나오므로 배너도 같은 시간을 쓴다.
+- 기본값은 경고음(8.3초, 세 번 울림)에 맞춘 값이다. 울리는 때는 0.4초, 3.1초, 5.7초쯤이고 한 번에 약 1.3초 울린다.
 */
 #endregion
 /// <summary>
 /// 웨이브가 시작될 때 화면 가운데 위에 "WAVE 접근" 배너를 잠깐 보여 준다.
 /// 사용 방법
-///  - CombatHUD 프리팹에 있다. 호드(웨이브)가 시작되면 자동으로 뜨고, 직접 띄우려면 Show()를 부른다. 보스는 ShowBoss().
+///  - CombatHUD 프리팹에 있다. 호드(웨이브)가 시작되면 자동으로 뜨고, 직접 띄우려면 Show()를 부른다.
 ///  - 전투 매니저는 CCombatUIBinder가 Bind(전투 매니저)로 넘겨 준다.
 /// </summary>
 public class CWaveBanner : MonoBehaviour
 {
     #region 상수
     private const string WaveText = "WAVE 접근";
-    private const string BossText = "BOSS 접근";
     #endregion
 
     #region 인스펙터
     [SerializeField] private CanvasGroup _banner;   // alpha로 나타나고 사라지게 한다
     [SerializeField] private TMP_Text _label;       // "WAVE 접근"
     [SerializeField] private Image _icon;           // 글자 왼쪽 경고 아이콘
-    [SerializeField] private Color _waveColor = new Color32(228, 118, 11, 255);  // 웨이브 아이콘 색
-    [SerializeField] private Color _bossColor = new Color32(228, 67, 58, 255);   // 보스 아이콘 색
 
-    [Header("시간")]
-    [SerializeField] private int _blinkCount = 3;               // 아이콘이 깜빡이는 횟수
-    [SerializeField] private float _blinkOnTime = 0.5f;         // 한 번 깜빡일 때 밝은 시간(초)
-    [SerializeField] private float _blinkOffTime = 0.3f;        // 한 번 깜빡일 때 흐린 시간(초)
+    [Header("시간 (실제 시간)")]
+    [SerializeField] private int _blinkCount = 2;               // 아이콘이 깜빡이는 횟수
+    [SerializeField] private float _blinkOnTime = 1.3f;         // 한 번 깜빡일 때 밝은 시간(초)
+    [SerializeField] private float _blinkOffTime = 1.35f;       // 한 번 깜빡일 때 흐린 시간(초)
     [SerializeField, Range(0.0f, 1.0f)] private float _blinkAlpha = 0.3f;   // 흐릴 때의 투명도
-    [SerializeField] private float _showTime = 1.5f;    // 깜빡임이 끝난 뒤 머무는 시간(초)
-    [SerializeField] private float _fadeTime = 0.3f;    // 나타나기·사라지기에 걸리는 시간(초)
+    [SerializeField] private float _showTime = 1.3f;    // 깜빡임이 끝난 뒤 머무는 시간(초)
+    [SerializeField] private float _fadeTime = 0.4f;    // 나타나기, 사라지기에 걸리는 시간(초)
     #endregion
 
     #region 내부 변수
-    private CCombatManager _combatManager;  // Binder가 넘겨 줌 (호드 시작 이벤트를 구독)
+    private CCombatManager _combatManager;  // Binder가 넘겨 줌 (호드 시작, 종료 이벤트를 구독)
     // 지금 보여 주는 흐름을 끊을 때 사용 (없으면 null)
     private CancellationTokenSource _showCts;
     #endregion
@@ -110,6 +102,8 @@ public class CWaveBanner : MonoBehaviour
         // 중복 방지 -= 후 +=
         _combatManager.OnHordeStarted -= HandleHordeStarted;
         _combatManager.OnHordeStarted += HandleHordeStarted;
+        _combatManager.OnHordeEnded -= HandleHordeEnded;
+        _combatManager.OnHordeEnded += HandleHordeEnded;
         _combatManager.OnStageStarted -= HandleStageStarted;
         _combatManager.OnStageStarted += HandleStageStarted;
         _combatManager.OnStageCleared -= HandleStageEnded;
@@ -126,6 +120,7 @@ public class CWaveBanner : MonoBehaviour
         }
 
         _combatManager.OnHordeStarted -= HandleHordeStarted;
+        _combatManager.OnHordeEnded -= HandleHordeEnded;
         _combatManager.OnStageStarted -= HandleStageStarted;
         _combatManager.OnStageCleared -= HandleStageEnded;
         _combatManager.OnStageFailed -= HandleStageEnded;
@@ -149,24 +144,23 @@ public class CWaveBanner : MonoBehaviour
         Show();
     }
 
+    // 보여 주는 중이면 남은 연출을 건너뛰고 사라지게 함
+    private void HandleHordeEnded()
+    {
+        if (_showCts == null)
+        {
+            return;
+        }
+
+        CancelShow();
+        _showCts = new CancellationTokenSource();
+        FadeOutAsync(_showCts.Token, this.GetCancellationTokenOnDestroy()).Forget();
+    }
+
     /// <summary>
     /// 웨이브 배너를 보여 준다. 보여 주는 중에 또 부르면 처음부터 다시
     /// </summary>
     public void Show()
-    {
-        Play(WaveText, _waveColor);
-    }
-
-    /// <summary>
-    /// 보스 배너를 보여 준다. 보여 주는 중에 또 부르면 처음부터 다시
-    /// </summary>
-    public void ShowBoss()
-    {
-        Play(BossText, _bossColor);
-    }
-
-    // 글자와 아이콘 색을 정하고 처음부터 보여 줌
-    private void Play(string text, Color iconColor)
     {
         if (!isActiveAndEnabled)
         {
@@ -175,10 +169,9 @@ public class CWaveBanner : MonoBehaviour
 
         CancelShow();
         _showCts = new CancellationTokenSource();
-        _label.text = text;
-        _icon.color = iconColor;
+        _label.text = WaveText;
 
-        Debug.Log("[WaveBanner] 배너 표시: " + text);
+        Debug.Log("[WaveBanner] 배너 표시: " + WaveText);
         // 기다리지 않고 실행만 (Forget). 이번 표시용 토큰 + 오브젝트 파괴 시 토큰을 함께 넘김
         ShowAsync(_showCts.Token, this.GetCancellationTokenOnDestroy()).Forget();
     }
@@ -208,14 +201,32 @@ public class CWaveBanner : MonoBehaviour
             _banner.gameObject.SetActive(true);
             await FadeAsync(0.0f, 1.0f, token);
             await BlinkAsync(token);
-            await UniTask.Delay(TimeSpan.FromSeconds(_showTime), cancellationToken: token);
+            await UniTask.Delay(TimeSpan.FromSeconds(_showTime), ignoreTimeScale: true, cancellationToken: token);
             await FadeAsync(1.0f, 0.0f, token);
 
-            HideImmediate();
+            Hide();
         }
         catch (OperationCanceledException)
         {
             // 끊긴 경우: 다시 시작했거나 꺼졌거나 파괴된 것이라 여기서 할 일은 없음
+        }
+    }
+
+    /// <summary>
+    /// 지금 보이는 정도에서 사라지기만 한다. (토큰은 ShowAsync와 같음)
+    /// </summary>
+    private async UniTask FadeOutAsync(CancellationToken localToken, CancellationToken destroyToken)
+    {
+        using CancellationTokenSource linkedCts = CancellationTokenSource.CreateLinkedTokenSource(localToken, destroyToken);
+
+        try
+        {
+            await FadeAsync(_banner.alpha, 0.0f, linkedCts.Token);
+            Hide();
+        }
+        catch (OperationCanceledException)
+        {
+            // 다시 시작했거나 꺼졌거나 파괴된 것이라 여기서 할 일은 없음
         }
     }
 
@@ -228,7 +239,7 @@ public class CWaveBanner : MonoBehaviour
 
         while (time < _fadeTime)
         {
-            time += Time.deltaTime;
+            time += Time.unscaledDeltaTime;
             _banner.alpha = Mathf.Lerp(from, to, time / _fadeTime);
             // 다음 프레임까지 대기
             await UniTask.Yield(PlayerLoopTiming.Update, token);
@@ -243,20 +254,13 @@ public class CWaveBanner : MonoBehaviour
     {
         for (int i = 0; i < _blinkCount; i++)
         {
-            SetIconAlpha(1.0f);
-            await UniTask.Delay(TimeSpan.FromSeconds(_blinkOnTime), cancellationToken: token);
-            SetIconAlpha(_blinkAlpha);
-            await UniTask.Delay(TimeSpan.FromSeconds(_blinkOffTime), cancellationToken: token);
+            CUIColors.SetAlpha(_icon, 1.0f);
+            await UniTask.Delay(TimeSpan.FromSeconds(_blinkOnTime), ignoreTimeScale: true, cancellationToken: token);
+            CUIColors.SetAlpha(_icon, _blinkAlpha);
+            await UniTask.Delay(TimeSpan.FromSeconds(_blinkOffTime), ignoreTimeScale: true, cancellationToken: token);
         }
 
-        SetIconAlpha(1.0f);
-    }
-
-    private void SetIconAlpha(float alpha)
-    {
-        Color color = _icon.color;
-        color.a = alpha;
-        _icon.color = color;
+        CUIColors.SetAlpha(_icon, 1.0f);
     }
 
     // 진행 중인 흐름이 있으면 끊고 토큰 정리
@@ -294,18 +298,6 @@ public class CWaveBanner : MonoBehaviour
         }
 
         Show();
-    }
-
-    [ContextMenu("보스 배너 테스트")]
-    private void TestShowBoss()
-    {
-        if (!Application.isPlaying)
-        {
-            Debug.LogWarning("[WaveBanner] 배너 테스트는 플레이 중에만 쓸 수 있습니다.", this);
-            return;
-        }
-
-        ShowBoss();
     }
 #endif
 }

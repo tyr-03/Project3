@@ -4,13 +4,13 @@ using UnityEngine;
 /*
 [3D 묶음을 화면의 사각 테두리로 감싸기]
 1. 묶음 아래 콜라이더(없으면 렌더러)들의 범위(Bounds)를 하나로 합친다.
-2. 범위 상자의 꼭짓점 8개를 카메라로 화면 좌표로 바꾼다.
-3. 화면 좌표의 최솟값·최댓값으로 테두리 이미지의 위치와 크기를 정한다.
+2. 그 범위가 화면에서 차지하는 사각형을 구한다. (CScreenRect)
+3. 사각형을 캔버스 좌표로 바꿔 테두리 이미지의 위치와 크기를 정한다.
 
 - 보이는 동안 LateUpdate에서 다시 맞춘다. → 카메라나 오브젝트가 움직여도 따라간다.
 - 범위는 월드 축 기준 상자라 회전한 오브젝트는 실제보다 조금 크게 감싼다.
 - 테두리 모양은 이미지(9-slice 스프라이트)로 정한다. 디자인이 바뀌면 스프라이트만 바꾼다.
-- 왜 콜라이더 기준인가: 실제 맵의 구역에는 바닥·파티클·큰 메시가 섞일 수 있어 렌더러를 다 합치면 테두리가 지나치게 커진다.
+- 왜 콜라이더 기준인가: 실제 맵의 구역에는 바닥, 파티클, 큰 메시가 섞일 수 있어 렌더러를 다 합치면 테두리가 지나치게 커진다.
   구역마다 마우스 판정용 콜라이더(CHoverZone)를 어차피 두므로, 그 크기를 맵에서 조절하면 테두리 크기도 같이 정해진다.
   콜라이더가 하나도 없으면 렌더러 범위를 쓴다.
 */
@@ -54,7 +54,7 @@ public class CFrameOutlineView : COutlineView
 
         _parent = (RectTransform)_frame.parent;
 
-        // 가운데 기준으로 위치·크기를 넣기 위해
+        // 가운데 기준으로 위치, 크기를 넣기 위해
         _frame.anchorMin = new Vector2(0.5f, 0.5f);
         _frame.anchorMax = new Vector2(0.5f, 0.5f);
         _frame.pivot = new Vector2(0.5f, 0.5f);
@@ -124,37 +124,14 @@ public class CFrameOutlineView : COutlineView
     /// </summary>
     private void UpdateFrame()
     {
-        if (!TryGetBounds(out Bounds bounds))
+        if (!TryGetBounds(out Bounds bounds) || !CScreenRect.TryGet(bounds, _camera, out Rect screenRect))
         {
             _frame.gameObject.SetActive(false);
             return;
         }
 
-        Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
-        Vector2 max = new Vector2(float.MinValue, float.MinValue);
-
-        for (int i = 0; i < 8; i++)
-        {
-            Vector3 corner = new Vector3(
-                (i & 1) == 0 ? bounds.min.x : bounds.max.x,
-                (i & 2) == 0 ? bounds.min.y : bounds.max.y,
-                (i & 4) == 0 ? bounds.min.z : bounds.max.z);
-
-            Vector3 screen = _camera.WorldToScreenPoint(corner);
-
-            // z가 음수면 카메라 뒤
-            if (screen.z < 0f)
-            {
-                _frame.gameObject.SetActive(false);
-                return;
-            }
-
-            min = Vector2.Min(min, screen);
-            max = Vector2.Max(max, screen);
-        }
-
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(_parent, min, _canvasCamera, out Vector2 localMin);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(_parent, max, _canvasCamera, out Vector2 localMax);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(_parent, screenRect.min, _canvasCamera, out Vector2 localMin);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(_parent, screenRect.max, _canvasCamera, out Vector2 localMax);
 
         _frame.localPosition = (localMin + localMax) * 0.5f;
         _frame.sizeDelta = (localMax - localMin) + Vector2.one * (_padding * 2f);

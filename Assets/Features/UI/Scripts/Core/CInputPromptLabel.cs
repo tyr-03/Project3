@@ -86,7 +86,7 @@ public class CInputPromptLabel : MonoBehaviour
     }
 
     /// <summary>
-    /// _format 문장을 글자·아이콘 조각으로 나눠 자식으로 만든다. (기존 조각은 지움)
+    /// _format 문장을 글자, 아이콘 조각으로 나눠 자식으로 만든다. (기존 조각은 지움)
     /// </summary>
     private void Build()
     {

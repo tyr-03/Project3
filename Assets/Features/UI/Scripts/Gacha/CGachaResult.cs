@@ -7,7 +7,7 @@ using UnityEngine;
 /// </summary>
 public class CGachaResult
 {
-    public Sprite portrait;     // 카드 그림 (동료·총기 모두 목록 카드와 같은 그림)
+    public Sprite portrait;     // 카드 그림 (동료, 총기 모두 목록 카드와 같은 그림)
     public Sprite illust;       // 1회 결과의 큰 그림. 동료는 전신 그림 (없으면 portrait)
     public bool isGun;          // 총기 결과면 true (그림 칸이 다름)
     public string displayName;

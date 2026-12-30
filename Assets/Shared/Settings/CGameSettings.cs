@@ -10,12 +10,12 @@ PlayerPrefs.SetXxx()는 값을 메모리에 "기록"만 하고, 실제 디스크
 (static 클래스라 오브젝트 없이 CGameSettings.SetMasterVolume(0.5f)처럼 바로 부른다)
 
 - 저장된 값이 없으면 프로젝트 기본 설정을 그대로 사용한다.
-- 전체 음량은 AudioListener, 배경음·효과음은 CSoundManager의 믹서에 적용한다. 믹서의 Master는 쓰지 않는다.
+- 전체 음량은 AudioListener, 배경음과 효과음은 CSoundManager의 믹서에 적용한다. 믹서의 Master는 쓰지 않는다.
   (둘 다 줄이면 전체 음량이 두 번 적용된다)
 */
 #endregion
 /// <summary>
-/// 게임 설정(오디오 음량, 해상도·전체 화면·수직 동기화·프레임 제한) 값을 기록하고 게임에 적용한다.
+/// 게임 설정(오디오 음량, 해상도, 전체 화면, 수직 동기화, 프레임 제한) 값을 기록하고 게임에 적용한다.
 /// 사용 방법
 ///  - 값 읽기는 프로퍼티(예: MasterVolume, Fullscreen), 값 바꾸기는 Set 메서드. Set은 기록과 동시에 바로 적용한다.
 ///  - 디스크 저장은 Save(). 게임 시작 때 ApplySavedSettings()로 저장값을 적용한다. (CSettingsLoader가 부름)
@@ -81,7 +81,7 @@ public static class CGameSettings
     {
         get
         {
-            // 가로·세로 둘 다 저장돼 있을 때만 저장값 사용
+            // 가로, 세로 둘 다 저장돼 있을 때만 저장값 사용
             if (PlayerPrefs.HasKey(ResolutionWidthKey) && PlayerPrefs.HasKey(ResolutionHeightKey))
             {
                 return new Vector2Int(PlayerPrefs.GetInt(ResolutionWidthKey), PlayerPrefs.GetInt(ResolutionHeightKey));
@@ -139,7 +139,7 @@ public static class CGameSettings
     }
 
     /// <summary>
-    /// 기록된 배경음·효과음 볼륨을 사운드 매니저에 적용한다. 매니저가 없으면 넘어간다.
+    /// 기록된 배경음, 효과음 볼륨을 사운드 매니저에 적용한다. 매니저가 없으면 넘어간다.
     /// </summary>
     public static void ApplyMixerVolumes()
     {
@@ -202,7 +202,7 @@ public static class CGameSettings
     }
 
     /// <summary>
-    /// 고를 수 있는 해상도. 정해 둔 목록 중 모니터보다 크지 않은 것만 담는다.
+    /// 고를 수 있는 해상도. 정해 둔 목록 중 모니터 안에 창 전체가 들어가는 것만 담는다.
     /// 받은 List를 비우고 채운다. (설정 창을 열 때마다 new List를 만들지 않으려고)
     /// </summary>
     /// <param name="result">결과를 담을 리스트. 안을 비우고 다시 채운다.</param>
@@ -214,17 +214,17 @@ public static class CGameSettings
 
         for (int i = 0; i < Resolutions.Length; i++)
         {
-            // 모니터보다 큰 창은 제외
-            if (Resolutions[i].x <= monitor.x && Resolutions[i].y <= monitor.y)
+            // 세로가 모니터와 같으면 제목 표시줄과 작업 표시줄에 화면이 가려지므로 더 작은 것만
+            if (Resolutions[i].x <= monitor.x && Resolutions[i].y < monitor.y)
             {
                 result.Add(Resolutions[i]);
             }
         }
 
-        // 모니터가 목록의 가장 작은 해상도보다도 작으면 목록을 그대로 쓴다
+        // 들어가는 것이 없는 작은 모니터면 가장 작은 해상도만 담는다
         if (result.Count == 0)
         {
-            result.AddRange(Resolutions);
+            result.Add(Resolutions[0]);
         }
     }
 

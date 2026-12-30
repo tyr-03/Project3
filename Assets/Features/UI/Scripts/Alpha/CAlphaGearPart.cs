@@ -117,7 +117,7 @@ public class CAlphaGearPart : CCampManagePart
 
         GameObject card = Screen.ListPanel.FindCard(_heldId);
         ReleaseHeld();
-        Select(card);
+        CUISelection.Select(card);
         return true;
     }
 
@@ -195,7 +195,7 @@ public class CAlphaGearPart : CCampManagePart
 
         _heldId = gunId;
         Refresh();
-        Select(_swapButton.gameObject);
+        CUISelection.Select(_swapButton.gameObject);
     }
 
     private void HandleCardEntered(string gunId)
@@ -267,7 +267,7 @@ public class CAlphaGearPart : CCampManagePart
         _focusedId = previousId;
         equipment.Equip(gunId);
         Screen.Refresh();
-        Select(GetFirstSelected());
+        CUISelection.Select(GetFirstSelected());
     }
     #endregion
 
@@ -288,7 +288,7 @@ public class CAlphaGearPart : CCampManagePart
     private void OnClickAuto()
     {
         ReleaseHeld();
-        Screen.ConfirmDialog.SetStyle(AutoTitle, EConfirmTone.Info)
+        Screen.ConfirmDialog.SetTitle(AutoTitle)
             .Open(AutoQuestion, ApplyText, CancelText, EquipBest, null);
     }
 
@@ -323,10 +323,6 @@ public class CAlphaGearPart : CCampManagePart
         _swapButton.navigation = CUINavigation.Make(null, _compareButton, null, right);
     }
 
-    private static void Select(GameObject target)
-    {
-        CUISelection.Select(target);
-    }
     #endregion
 
     #region 팀원 데이터 읽기

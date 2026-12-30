@@ -1,0 +1,150 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46bc6e40d16b368408719e408174cfe5, type: 3}
+  m_Name: Guide_Camp_Formation
+  m_EditorClassIdentifier: 
+  _id: camp_formation
+  _place: 0
+  _showMode: 0
+  _startConditions:
+    _match: 0
+    _conditions:
+    - rid: 4495788261394612226
+    - rid: 4495788261394612227
+    - rid: 4495788261394612228
+    - rid: 4495788261394612229
+  _steps:
+  - rid: 4495788261394612230
+  - rid: 4495788261394612231
+  - rid: 4495788261394612232
+  - rid: 4495788261394612233
+  - rid: 4495788261394612234
+  references:
+    version: 2
+    RefIds:
+    - rid: 4495788261394612226
+      type: {class: CGuideClearedCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _floor: 0
+        _isCleared: 1
+    - rid: 4495788261394612227
+      type: {class: CGuideCompanionCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _check: 0
+        _hasAny: 1
+    - rid: 4495788261394612228
+      type: {class: CGuideCompanionCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _check: 1
+        _hasAny: 0
+    - rid: 4495788261394612229
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: e6d959f217cf9e84dbf66f2a40831e9e, type: 2}
+        _isVisible: 1
+    - rid: 4495788261394612230
+      type: {class: CGuideBubbleStep, ns: , asm: Assembly-CSharp}
+      data:
+        _speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+        _expression: 0
+        _text: "\uC5F0\uAD6C\uC2E4\uC5D0\uC11C \uD568\uAED8 \uB0B4\uB824\uAC08 \uB3D9\uB8CC\uB97C
+          \uC815\uD574\uB77C."
+        _target: {fileID: 11400000, guid: 923431bbc1386e44aa32fba44a491acc, type: 2}
+        _pointsAtEnemy: 0
+        _canConfirm: 1
+        _extraAction: 
+        _isPausing: 1
+        _offsetX: 0
+        _offsetY: 0
+        _waitLimit: 0
+        _endConditions:
+          _match: 0
+          _conditions:
+          - rid: 4495788261394612236
+    - rid: 4495788261394612231
+      type: {class: CGuideBubbleStep, ns: , asm: Assembly-CSharp}
+      data:
+        _speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+        _expression: 0
+        _text: "\uBD80\uB300 \uD3B8\uC131\uC740 \uC774\uACF3\uC5D0\uC11C \uC9C4\uD589\uD55C\uB2E4."
+        _target: {fileID: 11400000, guid: 03ea9657339248147be3e87c5a705901, type: 2}
+        _pointsAtEnemy: 0
+        _canConfirm: 1
+        _extraAction: Gameplay/Speed
+        _isPausing: 1
+        _offsetX: 0
+        _offsetY: 0
+        _waitLimit: 0
+        _endConditions:
+          _match: 0
+          _conditions:
+          - rid: 4495788261394612237
+    - rid: 4495788261394612232
+      type: {class: CGuideBubbleStep, ns: , asm: Assembly-CSharp}
+      data:
+        _speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+        _expression: 0
+        _text: "\uC774 \uB3D9\uB8CC\uB97C \uACE8\uB77C \uBD80\uB300\uC5D0 \uB123\uC5B4\uB77C."
+        _target: {fileID: 11400000, guid: cdf9c6031b63ebc4ab23bddae2cd7320, type: 2}
+        _pointsAtEnemy: 0
+        _canConfirm: 1
+        _extraAction: 
+        _isPausing: 1
+        _offsetX: 0
+        _offsetY: 0
+        _waitLimit: 0
+        _endConditions:
+          _match: 0
+          _conditions:
+          - rid: 4495788261394612238
+    - rid: 4495788261394612233
+      type: {class: CGuideTopicStep, ns: , asm: Assembly-CSharp}
+      data:
+        _topic: {fileID: 11400000, guid: 9d03dfff323f7da478441e3129730b42, type: 2}
+    - rid: 4495788261394612234
+      type: {class: CGuideBubbleStep, ns: , asm: Assembly-CSharp}
+      data:
+        _speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+        _expression: 0
+        _text: "\uC900\uBE44\uB410\uC73C\uBA74 \uCEA0\uD504\uB85C \uB3CC\uC544\uC640\uB77C."
+        _target: {fileID: 11400000, guid: 342d91cf02207094881c9cad3b73af99, type: 2}
+        _pointsAtEnemy: 0
+        _canConfirm: 1
+        _extraAction: 
+        _isPausing: 1
+        _offsetX: 0
+        _offsetY: 0
+        _waitLimit: 0
+        _endConditions:
+          _match: 0
+          _conditions:
+          - rid: 4495788261394612239
+    - rid: 4495788261394612236
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: 432c967f54f02a04d9b51ef567392e70, type: 2}
+        _isVisible: 1
+    - rid: 4495788261394612237
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: 67273b72abd69c64d97f68419c391de9, type: 2}
+        _isVisible: 1
+    - rid: 4495788261394612238
+      type: {class: CGuideCompanionCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _check: 1
+        _hasAny: 1
+    - rid: 4495788261394612239
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: e6d959f217cf9e84dbf66f2a40831e9e, type: 2}
+        _isVisible: 1

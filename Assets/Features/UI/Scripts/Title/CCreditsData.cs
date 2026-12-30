@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 크레딧 화면에 보여 줄 내용 (부문 제목과 역할·이름 줄). 화면 모양은 프리팹, 내용은 이 에셋에서 바꾼다.
+/// 크레딧 화면에 보여 줄 내용 (부문 제목과 역할, 이름 줄). 화면 모양은 프리팹, 내용은 이 에셋에서 바꾼다.
 /// </summary>
 [CreateAssetMenu(fileName = "CreditsData", menuName = "ScriptableObjects/UI/Credits Data")]
 public class CCreditsData : ScriptableObject

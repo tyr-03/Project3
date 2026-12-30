@@ -5,7 +5,7 @@ using UnityEngine;
 /*
 - 편성이 바뀌면(OnSlotsChanged) 칸을 다시 그리고, 쿨타임은 매 프레임 GetCooldownRatio와 GetCooldownRemaining으로 그린다.
 - 칸 클릭과 Gameplay 맵의 Slot1~4 입력은 모두 RequestCast(번호)로 보낸다.
-- 동료는 1~4명이라 빈 칸이 생길 수 있다. 빈 칸은 흐리게 그리고(CSkillSlotView), 클릭·키 입력은 무시한다.
+- 동료는 1~4명이라 빈 칸이 생길 수 있다. 빈 칸은 흐리게 그리고(CSkillSlotView), 클릭과 키 입력은 무시한다.
   파티 편성은 캠프에서 하므로 전투 중 빈 칸을 눌러 편성 화면을 열지는 않는다.
 - CSkillSlotController에 레거시 Input 단축키 처리(_useHotkeys)가 따로 있어 Slot1~4 입력과 겹친다.
   _disableLegacyHotkeys를 켜 두면 UseHotkeys를 꺼서 입력을 이 스크립트 한 곳에서만 처리한다.
@@ -14,7 +14,7 @@ using UnityEngine;
 */
 #endregion
 /// <summary>
-/// 전투 HUD 왼쪽 아래 스킬 칸 4개를 팀원의 CSkillSlotController와 이어 준다. (표시, 클릭·키 입력 → 스킬 사용)
+/// 전투 HUD 왼쪽 아래 스킬 칸 4개를 팀원의 CSkillSlotController와 이어 준다. (표시, 클릭과 키 입력 → 스킬 사용)
 /// 사용 방법
 ///  - CombatHUD 프리팹에 있고 칸 4개(CSkillSlotView)를 연결한다. 스킬 쪽은 CSkillSlotController.Instance를 스스로 찾는다.
 ///  - 다른 코드에서 부를 것은 없다. 스킬 사용은 CSkillSlotController.RequestCast로 보낸다.
@@ -117,7 +117,7 @@ public class CSkillSlotBar : MonoBehaviour
     /// </summary>
     private void Subscribe()
     {
-        var input = CCombatInputHandler.Instance;
+        CCombatInputHandler input = CCombatInputHandler.Instance;
 
         // 중복 방지 -= 후 +=
         if (input != null)
@@ -140,7 +140,6 @@ public class CSkillSlotBar : MonoBehaviour
         }
 
         _controller.OnSlotsChanged += HandleSlotsChanged;
-        _controller.OnSlotReady += HandleSlotReady;
 
         // 구독한 시점의 편성을 바로 그림
         RefreshSlots();
@@ -151,7 +150,7 @@ public class CSkillSlotBar : MonoBehaviour
     /// </summary>
     private void Unsubscribe()
     {
-        var input = CCombatInputHandler.Instance;
+        CCombatInputHandler input = CCombatInputHandler.Instance;
 
         if (input != null)
         {
@@ -164,7 +163,6 @@ public class CSkillSlotBar : MonoBehaviour
         }
 
         _controller.OnSlotsChanged -= HandleSlotsChanged;
-        _controller.OnSlotReady -= HandleSlotReady;
         _controller = null;
     }
 
@@ -220,20 +218,13 @@ public class CSkillSlotBar : MonoBehaviour
             return;
         }
 
-        // 빈 칸은 무시
-        if (_controller.GetSlot(index).IsEmpty)
+        // 빈 칸과 누를 수 없는 칸(안내가 감춤)은 무시
+        if (_controller.GetSlot(index).IsEmpty || !_slotViews[index].Button.IsInteractable())
         {
             return;
         }
 
         ESkillSlotCastResult result = _controller.RequestCast(index);
         Debug.Log($"[SkillSlotBar] 스킬 {index + 1} 시전 요청: {result}");
-    }
-
-    private void HandleSlotReady(int index)
-    {
-        // TODO: [요청 · 사운드 담당 · CSoundManager] 쿨타임이 끝났을 때 효과음
-        //       UI 효과음을 이름으로 부를 수 있는 진입점(CSoundManager.Instance에서 UI 사운드 컨트롤러 등)과 클립이 생기면 여기서 부른다.
-        //       지금은 SoundManager 프리팹이 씬에 없고, UI 사운드 SO에는 임시 클립 하나만 있다.
     }
 }

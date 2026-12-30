@@ -3060,9 +3060,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8176178283712228586}
     m_Modifications:
+    - target: {fileID: 2629836209869812594, guid: 3e06394ffb315684e9a3ea7c562ca9ce, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7928314918471352907, guid: 3e06394ffb315684e9a3ea7c562ca9ce, type: 3}
       propertyPath: m_Name
       value: UISettingsBundle
+      objectReference: {fileID: 0}
+    - target: {fileID: 8144767786647616342, guid: 3e06394ffb315684e9a3ea7c562ca9ce, type: 3}
+      propertyPath: _tutorialButton
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 8789809412703913980, guid: 3e06394ffb315684e9a3ea7c562ca9ce, type: 3}
       propertyPath: m_Pivot.x
@@ -3290,7 +3298,7 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8176178283712228586}
     m_Modifications:
-    - target: {fileID: 3917699634726039207, guid: 871e0cf90d9e31b499c82f364e094d79, type: 3}
+    - target: {fileID: 667524218484744579, guid: 871e0cf90d9e31b499c82f364e094d79, type: 3}
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 563ec62a067c32e458e5824d6368fd73, type: 3}

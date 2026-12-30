@@ -11,7 +11,7 @@ CGameSettings와 CKeyBindingSettings는 static 클래스라 스스로 "게임 �
 - UISystems 프리팹이 여러 씬에 있으면 씬을 넘어갈 때 중복 오브젝트의 Awake도 한 번 불린다.
   (중복 오브젝트는 CMenuInputHandler가 지우지만, 지워지는 것은 프레임 끝이다)
   그래서 static 값(_isLoaded)으로 게임 실행 중 한 번만 불러온다.
-- 배경음·효과음 음량은 믹서가 준비된 뒤라야 적용되므로 Start와 씬 로드 때 적용한다.
+- 배경음, 효과음 음량은 믹서가 준비된 뒤라야 적용되므로 Start와 씬 로드 때 적용한다.
 */
 #endregion
 /// <summary>

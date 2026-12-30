@@ -9,7 +9,7 @@ using UnityEngine.UI;
 RawImage가 그 텍스처를 보여 준다. 메인 화면과 섞이지 않게 생성 위치는 맵에서 멀리 두고,
 전용 카메라는 미리보기 레이어만 찍는다.
 
-- RenderTexture는 Awake에서 이 부품마다 따로 만든다. → 가챠·장비 창이 동시에 떠도 서로 덮어쓰지 않는다.
+- RenderTexture는 Awake에서 이 부품마다 따로 만든다. → 가챠, 장비 창이 동시에 떠도 서로 덮어쓰지 않는다.
 - 배경은 알파 0 단색이라 RawImage 뒤의 UI가 비쳐 보인다. 전용 카메라의 Post Processing은 꺼 둔다. (켜면 배경이 검게 나올 수 있음)
 - 모델이 없을 때는 카메라와 RawImage를 꺼서 찍는 비용을 없앤다.
 - 끌어 돌리기: RawImage에 CModelPreviewDrag를 붙이면 마우스 왼쪽으로 좌우로 끌어 모델을 Y축으로 돌린다.
@@ -23,7 +23,7 @@ RawImage가 그 텍스처를 보여 준다. 메인 화면과 섞이지 않게 �
 /// <summary>
 /// 3D 모델을 전용 카메라로 찍어 RawImage에 보여 주는 부품 (가챠, 장비 세팅 등)
 /// 사용 방법
-///  - 생성 위치, 전용 카메라, RawImage를 연결하고 Show(프리팹) / Hide()를 부른다. 생성 위치·카메라는 UIPreviewStage 프리팹을 씬에 두고 연결한다.
+///  - 생성 위치, 전용 카메라, RawImage를 연결하고 Show(프리팹) / Hide()를 부른다. 생성 위치, 카메라는 UIPreviewStage 프리팹을 씬에 두고 연결한다.
 ///  - 생성 위치는 맵에서 멀리 두고, 카메라는 그 위치를 바라보게 배치한다.
 /// </summary>
 public class CModelPreview : MonoBehaviour
