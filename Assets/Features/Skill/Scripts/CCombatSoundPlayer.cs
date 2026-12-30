@@ -126,21 +126,8 @@ public class CCombatSoundPlayer : MonoBehaviour
 
     private void HandleSkillCast(int slotIndex, CSkillData skill)
     {
-        CPartyManager party = CPartyManager.Instance;
-
-        if (party == null || skill == null || !party.Party.IsValidSlot(slotIndex))
-        {
-            return;
-        }
-
-        string id = party.Party.GetSlot(slotIndex);
-        OwnedCompanion owned = string.IsNullOrEmpty(id) ? null : party.Inventory.Get(id);
-
-        // 실제로 시전된 효과 = 캠프에서 고른 성급의 효과 (CSkillSystem.TryCastSlot과 같은 기준)
-        if (owned != null && skill.TryGetSelectedUnlock(owned.Star, owned.selectedSkillStar, out StarUnlock unlock))
-        {
-            PlaySkill(unlock.effect);
-        }
+        // 실제로 시전된 효과. 고른 성급과 다를 수 있음 (힐러 ★2는 지울 디버프가 없으면 회복)
+        PlaySkill(_skillSystem.LastCastUnlock.effect);
     }
 
     private void HandleRevived()
