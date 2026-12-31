@@ -3,28 +3,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-[화면 구성]
-  맨 위  : 돌아가기
-  그 아래: 가장 새 층. 목록을 내려도 항상 보인다. 아직 깨지 않은 다음 층, 다 깼으면 가장 깊은 층이다.
-  나머지 : 클리어한 층. 깊은 층부터 놓고 스크롤한다.
-- 고른 줄은 그 자리에서 펼쳐진다(CElevatorFloorRow). 한 번에 하나만 펼친다.
-- 열면 가장 깊이 클리어한 층이 펼쳐져 있다. 클리어한 층이 없으면 다음 층이다.
-- 0층은 아직 클리어하지 않았을 때만 다음 층으로 보인다. 클리어한 층 목록에는 넣지 않는다. (FirstFloor부터)
-- 특징 칸에 커서가 오면 목록 오른쪽에 설명 창(CElevatorTraitPopup)을 띄운다.
-
-[출발]
-고른 층으로 전투 씬에 들어간다. 씬 전환은 CSceneManager(SceneLoadManager 프리팹)가 맡는다.
-씬에 없으면 이동하지 않고 경고만 남긴다.
-출발은 줄의 확인 입력과 더블클릭, 출발 버튼, 게임 단축키 NextFloor(CCampInputHandler)로 한다.
-
-[데이터]
-UI는 매니저가 주는 값만 보여 준다.
-- 층 목록: CStageProgressManager.Stages
-- 최고 클리어 층: CStageProgressManager.HighestClearedFloor
-*/
-#endregion
 /// <summary>
 /// 캠프 엘리베이터 구역에서 여는 층 선택 화면. 층 목록을 보여 주고 고른 층으로 출발한다.
 /// 사용 방법

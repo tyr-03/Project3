@@ -2,18 +2,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-[최고 클리어, 다음 도전]
-캠프 오른쪽 아래 패널. 스테이지 진행 매니저(CStageProgressManager)의 최고 클리어 층을 읽어 그린다.
-- 최고 클리어: 깬 층이 없거나 0층만 깼으면 "없음"
-- 다음 도전: 최고 클리어 + 1층. 깬 층이 없으면 0층.다음 층 데이터가 없으면(마지막 층까지 깸) 다음 도전 칸을 숨긴다.
-- 층 이름은 엘리베이터 화면과 같은 형식(CElevatorScreen.FloorFormat)을 쓴다.
-- 매니저의 최고 층 변경 알림(OnHighestClearedFloorChanged)을 받아 다시 그린다.
-- 다음 도전 칸은 버튼이다. 누르면 왼쪽 목록의 엘리베이터 줄을 누른 것과 같이 허브(CCampHub.Open)로 엘리베이터 구역을 연다.
-  선택 표시는 칸의 CUIRowStateView가 맡는다.
-*/
-#endregion
 /// <summary>
 /// 캠프 화면의 최고 클리어 층과 다음 도전 층 표시
 /// 사용 방법

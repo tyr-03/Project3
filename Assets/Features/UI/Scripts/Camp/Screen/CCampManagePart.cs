@@ -1,19 +1,6 @@
 using System;
 using UnityEngine;
 
-#region 상세 설명
-/*
-연구실, 무기고의 탭은 위쪽 버튼과 열고 닫기가 똑같다. 그 공통 부분은 CCampManageScreen이 갖고,
-탭마다 다른 부분(왼쪽 아래 줄들, 아래 줄 버튼, 그 파트만의 단축키)만 이 부품을 상속한 파트(CFormationPart, CUpgradePart 등)가 갖는다.
-- 왼쪽 상세와 오른쪽 보유 목록은 Screen이 빌려준다. 쓰지 않는 파트는 UsesDetail, UsesList를 false로 덮어쓰고 자기 배치를 직접 가진다.
-- 같은 파트를 여러 구역(연구실, 무기고)이 같이 쓸 수 있다. 동료/총기 구분은 Screen.IsGunMode로 읽는다.
-Screen(CCampManageScreen)은 지금 파트만 켜 두고(Enter) 나머지는 꺼 둔다(Exit). 전환해도 Screen은 그대로라 열고 닫는 순서 문제가 없다.
-
-- 파트 오브젝트는 처음에 꺼져 있을 수 있어 Awake가 늦게 불린다. 그래서 준비(버튼 연결 등)는 Awake 대신
-  Screen이 Awake에서 불러 주는 OnSetup에서 한다.
-- 다른 파트로 넘어가거나 화면을 닫기 전에 RequestLeave를 부른다. 편성처럼 적용하지 않은 변경이 있으면 묻고, 괜찮을 때 leave를 실행한다.
-*/
-#endregion
 /// <summary>
 /// 캠프 연구실, 무기고 공통 화면(CCampManageScreen) 안에서 탭마다 갈아 끼우는 파트의 부모 클래스
 /// 사용 방법

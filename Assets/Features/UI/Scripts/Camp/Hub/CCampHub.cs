@@ -4,26 +4,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-#region 상세 설명
-/*
-[구역 열기] 구역 줄(CCampSlot)에 연결된 화면을 연다. 엘리베이터도 화면(CElevatorScreen)이 있고, 전투 씬 이동은 그 화면이 한다.
-      화면이 없는 구역은 OnSlotOpened 알림만 보낸다.
-[방치 보상] UICampHub 프리팹의 AFKReward 칸은 CAFKRewardView가 그리고, 누르면 보상을 받는다.
-      값과 수령은 방치 보상 컨트롤러(CAFKRewardController)가 맡는다.
-
-[해금]
-- 구역 줄(CCampSlot)마다 해금 id를 적어 두고, 스테이지 진행 매니저(CStageProgressManager)에 열렸는지 묻는다.
-  id가 비어 있으면 처음부터 열린 구역이다. 결과는 구역(CHoverZone.SetInteractable)에 넣고 줄을 목록에 넣고 뺀다.
-- 매니저의 해금 알림(OnFeatureUnlocked)을 받으면 다시 읽는다.
-- 매니저는 저장된 진행을 자기 Start에서 불러오고 알림을 보내지 않는다. Start끼리는 순서가 정해져 있지 않아,
-  허브는 Start에서 한 번 읽고 한 프레임 뒤에 한 번 더 읽는다.
-- 매니저가 없는 씬(UI 테스트 등)에서는 각 구역 인스펙터의 잠김 값을 그대로 쓴다.
-
-[화면을 닫은 뒤]
-- 화면이 알려 준 구역(돌아갈 구역)을 고른다. 목록이 펼쳐져 있으면 그 줄을 선택하고, 접혀 있으면 강조, 윤곽선만 옮긴다.
-- 같은 화면을 여러 줄이 함께 쓰면 알림이 여러 번 오지만, 같은 구역을 다시 고르는 것이라 결과는 같다.
-*/
-#endregion
 /// <summary>
 /// 캠프 화면에서 3D 구역(CHoverZone)과 구역 목록 줄(CCampSlot)을 묶어 윤곽선, 강조, 열기를 한곳에서 처리한다.
 /// 사용 방법

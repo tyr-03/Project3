@@ -4,20 +4,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-[목록 한 줄 = 3D 구역 하나]
-캠프 화면 왼쪽 구역 목록(CSideMenu)의 한 줄은 맵의 구역 하나(CHoverZone)와 짝을 이룬다.
-3D 구역은 마우스로만 고를 수 있으므로, 키보드와 패드는 이 목록을 방향키로 옮겨 다니며 같은 구역을 고른다.
-
-- 선택(패드), 마우스 올림을 OnHighlightChanged로 알린다. 윤곽선을 띄우는 일은 CCampHub가 한다.
-- 잠긴 구역의 줄도 목록에 보이며, 자물쇠를 띄우고 누를 수 없게 한다.
-  _hideWhenLocked를 켜면 잠긴 줄을 목록에서 뺀다(오브젝트를 끔). 목록은 VerticalLayoutGroup이라 꺼진 줄의 자리는 자동으로 메워진다.
-- 줄의 색(보통, 강조, 잠김)은 _stateView(CUIRowStateView)가 칠한다.
-- 잠김 여부는 짝인 구역의 IsInteractable을 그대로 따른다. 허브가 _unlockFeatureId로 해금 정보를 읽어 구역에 적용한다.
-  (해금 판단은 스테이지 진행 매니저 몫이고, 이 줄은 어떤 해금 id를 볼지만 가진다)
-*/
-#endregion
 /// <summary>
 /// 캠프 구역 목록의 한 줄. 짝인 3D 구역과 같은 일을 하도록 선택, 클릭을 알리고, 잠긴 구역이면 자물쇠를 띄우고 누를 수 없게 한다.
 /// 사용 방법
