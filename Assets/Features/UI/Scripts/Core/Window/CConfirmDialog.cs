@@ -102,7 +102,8 @@ public class CConfirmDialog : CUIWindow
 
     private void Update()
     {
-        if (!IsOpen || !_hasCountdown || _isPaused)
+        // 위에 다른 창(튜토리얼 안내 등)이 떠 있는 동안에는 시간을 세지 않는다
+        if (!IsOpen || !_hasCountdown || _isPaused || !CBackKeyStack.IsTop(this))
         {
             return;
         }

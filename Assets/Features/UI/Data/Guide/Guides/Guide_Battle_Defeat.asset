@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46bc6e40d16b368408719e408174cfe5, type: 3}
+  m_Name: Guide_Battle_Defeat
+  m_EditorClassIdentifier: 
+  _id: battle_defeat
+  _place: 1
+  _showMode: 0
+  _startConditions:
+    _match: 0
+    _conditions:
+    - rid: 4495788300000000101
+    - rid: 4495788300000000102
+  _steps:
+  - rid: 4495788300000000103
+  - rid: 4495788300000000104
+  - rid: 4495788300000000105
+  references:
+    version: 2
+    RefIds:
+    - rid: 4495788300000000101
+      type: {class: CGuideClearedCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _floor: 0
+        _isCleared: 1
+    - rid: 4495788300000000102
+      type: {class: CGuideTargetVisibleCondition, ns: , asm: Assembly-CSharp}
+      data:
+        _target: {fileID: 11400000, guid: 38ced927593c44169a6be28e4ef6fb47, type: 2}
+        _isVisible: 1
+    - rid: 4495788300000000103
+      type: {class: CGuideDialogueStep, ns: , asm: Assembly-CSharp}
+      data:
+        _dialogue: {fileID: 11400000, guid: ae0c0ecb4b0840d9944afd304f1ab48e, type: 2}
+    - rid: 4495788300000000104
+      type: {class: CGuideTopicStep, ns: , asm: Assembly-CSharp}
+      data:
+        _topic: {fileID: 11400000, guid: 891ccf08ef3c48b9a1c2ff571dcb7f4f, type: 2}
+    - rid: 4495788300000000105
+      type: {class: CGuideReturnToCampStep, ns: , asm: Assembly-CSharp}
+      data: 
