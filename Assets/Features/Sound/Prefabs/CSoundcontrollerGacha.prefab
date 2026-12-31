@@ -47,12 +47,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _source: {fileID: 5083177136269817825}
   _soundClip: {fileID: 11400000, guid: e4ed21255b3e5a644b803346cc1db9fb, type: 2}
-  _rTimeOffset: 0.1
-  _srTimeOffset: 0.55
-  _ssrTimeOffset: 0.2
-  _rDelayOffset: 0.1
-  _srDelayOffset: 0.15
-  _ssrDelayOffset: 0.1
+  _offsetList:
+  - _grade: C
+    _timeOffset: 0
+    _delayOffset: 0
+  - _grade: R
+    _timeOffset: 0.1
+    _delayOffset: 0.1
+  - _grade: SR
+    _timeOffset: 0.55
+    _delayOffset: 0.15
+  - _grade: SSR
+    _timeOffset: 0.2
+    _delayOffset: 0.1
 --- !u!82 &5083177136269817825
 AudioSource:
   m_ObjectHideFlags: 0

@@ -1,4 +1,5 @@
- 
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -8,16 +9,12 @@ public class CSoundcontrollerGacha : CSoundController
 {
     public static CSoundcontrollerGacha Instance { get; private set; }
 
-    [Header("재생 위치")]
-    [SerializeField] private float _rTimeOffset;
-    [SerializeField] private float _srTimeOffset;
-    [SerializeField] private float _ssrTimeOffset;
+    [Header("등급, 재생 위치, 재생 딜레이")]
+    [SerializeField] private List<Offset> _offsetList = new();
 
-    [Header("재생 딜레이")]
-    [SerializeField] private float _rDelayOffset;
-    [SerializeField] private float _srDelayOffset;
-    [SerializeField] private float _ssrDelayOffset;
+    private Dictionary<Grade, Offset> _offsetDi = new();
      
+    #region 이벤트 함수 
     protected override void Awake()
     {
         if (Instance != null && Instance != this)
@@ -30,10 +27,11 @@ public class CSoundcontrollerGacha : CSoundController
 
         base.Awake();
 
+        SetOffsetDi();
     }
 
     protected override void OnDestroy()
-    {  
+    {
         if (Instance != null && Instance == this)
         {
             Instance = null;
@@ -42,50 +40,81 @@ public class CSoundcontrollerGacha : CSoundController
         base.OnDestroy();
     }
 
+    private void OnValidate()
+    {
+        SetOffsetDi();
+    }
+    #endregion
+
+    #region 퍼블릭 함수
     public void PlayGachaSound(Grade grade)
     {
         //C등급은 소리 안나오게
-        if(grade == Grade.C)
+        if (grade == Grade.C)
         {
             return;
         }
 
-        StopPlaying();
+        StopSound();
 
-        switch (grade)
-        {  
-            case Grade.R:
-                PlayGradeSound("R", _rTimeOffset, _rDelayOffset);
-                break;
-            case Grade.SR:
-                PlayGradeSound("SR", _srTimeOffset, _srDelayOffset);
-                break;
-            case Grade.SSR: 
-                PlayGradeSound("SSR", _ssrTimeOffset, _ssrDelayOffset);
-                break;
-            default:
-                break;
-        }
-     
-    }
-    public void StopPlaying()
-    { 
-        _source.Stop();
-    }
+        Offset offset = _offsetDi[grade];
 
-    private void PlayGradeSound(string key, float time,float delay)
+        PlayGradeSound(offset);
+    }
+    #endregion
+
+    #region 내부 함수 
+    private void PlayGradeSound(Offset offset)
     {
-        AudioClip clip = _soundClip.Clips[key];
+        AudioClip clip = _soundClip.Clips[offset.Grade];
 
         _source.clip = clip;
-        _source.time = Mathf.Clamp(time, 0f, clip.length - 0.01f);
-        _source.PlayDelayed(Mathf.Max(0f, delay));
+        _source.time = Mathf.Clamp(offset.TimeOffset, 0f, clip.length - 0.01f);
+        _source.PlayDelayed(Mathf.Max(0f, offset.DelayOffset));
     }
 
-    private void PlayOneShot(string key)
-    { 
-        _source.PlayOneShot(_soundClip.Clips[key]);
-    }
-     
-   
+    private void SetOffsetDi()
+    {
+        Grade[] grades = Enum.GetValues(typeof(Grade)) as Grade[];
+         
+        if (_offsetList.Count > grades.Length)
+        {
+            _offsetList.RemoveRange(grades.Length, _offsetList.Count - grades.Length);
+        }
+
+        while (_offsetList.Count < grades.Length)
+        {
+            _offsetList.Add(new Offset());
+        }
+
+        _offsetDi.Clear();
+
+        for (int i = 0; i < grades.Length; i++)
+        {
+            _offsetList[i].SetGrade(grades[i].ToString());
+            _offsetDi.Add(grades[i], _offsetList[i]);
+        } 
+    } 
+    #endregion
+
 }
+[Serializable]
+public class Offset
+{
+    [Tooltip("등급")]
+    [SerializeField] private string _grade;
+    [Tooltip("재생 위치")]
+    [SerializeField] private float _timeOffset;
+    [Tooltip("재생 딜레이")]
+    [SerializeField] private float _delayOffset;
+ 
+    public string Grade => _grade;
+    public float TimeOffset => _timeOffset;
+    public float DelayOffset => _delayOffset;
+
+    public void SetGrade(string grade)
+    {
+        _grade = grade;
+    } 
+}
+

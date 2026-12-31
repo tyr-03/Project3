@@ -319,7 +319,7 @@ public class CGachaResultPanel : CUIWindow
     {
         if (CSoundcontrollerGacha.Instance != null)
         {
-            CSoundcontrollerGacha.Instance.StopPlaying();
+            CSoundcontrollerGacha.Instance.StopSound();
         }
     }
 
