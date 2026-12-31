@@ -61,8 +61,7 @@ public abstract class CDataStorage<TGameData, TSaveData>
 
 [Serializable]
 public class CPlayerSaveData : CDataStorage<CPlayerStat, CPlayerSaveData>
-{ 
-    //최종 스텟이 아니라 강화 정도를 저장해야 한다
+{  
     [SerializeField] private CombatStatData _statData = new CombatStatData();
      
     public CombatStatData StatData => _statData;
@@ -88,7 +87,7 @@ public class CPlayerSaveData : CDataStorage<CPlayerStat, CPlayerSaveData>
     
     public override void InjectData(CPlayerSaveData data)
     { 
-        //_data.ApplyData(_statData);
+         
     }
 }
   

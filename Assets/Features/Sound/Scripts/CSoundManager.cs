@@ -41,7 +41,7 @@ public class CSoundManager : MonoBehaviour
 
         DontDestroyOnLoad(gameObject);
 
-        InitDi();
+        InitSoundDi();
     }
      
     private void OnDestroy()
@@ -66,7 +66,7 @@ public class CSoundManager : MonoBehaviour
         InitPosition();
     }
 
-    private void InitDi()
+    private void InitSoundDi()
     {
         foreach (ESoundName key in Enum.GetValues(typeof(ESoundName)))
         {
