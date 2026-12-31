@@ -5,16 +5,6 @@ using UnityEngine.UI;
 using TMPro;
 using Cysharp.Threading.Tasks;
 
-#region 상세 설명
-/*
-[큰 화면 공개 연출]
-뒤 등급 글자가 한 자씩 찍힘(S → SS → SSR) → 그림이 내려앉고 뒤 글자가 흐려짐 → 등급, 이름, NEW가 나타남
-
-- 1회 SR, SSR과 10회의 신규, SR 이상이 같은 연출을 쓴다.
-- 게임이 멈춰 있어도 움직이도록 unscaled 시간을 쓴다.
-- 중간에 멈추는 쪽은 토큰을 끊은 뒤 Finish로 끝 모습을 맞춘다.
-*/
-#endregion
 /// <summary>
 /// 소환 결과 하나를 크게 보여 주는 연출. 등급 글자, 그림, 정보의 모양을 시간에 맞춰 바꾼다.
 /// 사용 방법

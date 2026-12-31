@@ -2,13 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-#region 상세 설명
-/*
-구멍의 가장자리를 기준으로 화면을 바둑판처럼 나누고, 구멍 안에 드는 칸만 빼고 그린다.
-이미지 여러 장을 겹치지 않으므로 구멍이 둘이어도 어두움이 두 번 겹치지 않는다.
-ICanvasRaycastFilter: UI가 마우스를 받을지 되묻는 인터페이스. 구멍 안이면 받지 않아 아래의 버튼, 3D 구역, 적이 눌린다.
-*/
-#endregion
 /// <summary>
 /// 가리키는 것만 밝게 남기고 나머지를 어둡게 덮는 판. 밝은 곳만 마우스가 통과한다.
 /// 사용 방법

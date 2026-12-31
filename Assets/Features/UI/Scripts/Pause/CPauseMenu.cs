@@ -3,28 +3,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-#region 상세 설명
-/*
-[화면 전환 구조]
-왼쪽 메뉴 열은 일시정지 내내 켜 두고, 고른 줄의 화면(전투 설정, 오디오, 화면, 조작 설정, 캠프 확인)을 오른쪽이나 위에 연다.
-지금 어떤 화면인지는 _view(EPauseView) 하나로만 기억하고, 화면을 바꿀 때는 항상 ShowView()를 거친다.
-이렇게 한곳에서만 켜고 끄면 "두 패널이 동시에 켜지는" 실수가 생기지 않는다.
-패널들은 자기가 뒤로 가고 싶다는 사실만 이벤트(OnBackRequested 등)로 알리고,
-어디로 갈지는 이 메뉴가 정한다. 그래서 패널은 서로를 몰라도 된다.
-
-- 들어간 줄 표시와, 메뉴로 돌아올 때 그 줄로 선택을 되돌리는 일은 CMenuColumn이 맡는다.
-- 처음 선택할 버튼은 각 패널의 CSelectOnEnable이 정한다.
-- 열려 있는 동안 CBackKeyStack에 올라가 뒤로가기를 받는다. 설정 화면(CSettingsMenu)과 확인 창은 그 위에 올라가 먼저 받는다.
-- 오디오, 화면, 조작 흐름은 캠프, 타이틀과 같이 쓰도록 공용 CSettingsMenu가 맡는다. 메뉴 열의 그 세 줄도 CSettingsMenu가 받고,
-  열렸다는 알림(OnSectionOpened)을 받으면 이 메뉴가 다른 화면을 닫는다.
-- 열려 있는 동안 전투 키를 막는다. (CCombatInputHandler.AddInputBlock)
-- 캠프 복귀는 일시정지를 풀고, 전투 이탈을 알린 뒤(이번 전투에서 번 재화 정산) CSceneManager로 Camp 씬을 불러온다.
-  CSceneManager가 없으면 복귀 버튼이 막힌다.
-- 캠프 확인 창과 종료 확인 창의 획득 재화는 CCombatEarnings가 전투 흐름 채널에서 받아 기억한다. 창을 열 때 그 값을 넘긴다.
-- 게임 종료는 메뉴 위에 공용 확인 창(CConfirmDialog)을 띄워 한 번 더 묻는다. 확인하면 캠프 복귀와 같은 방법으로
-  이번 전투에서 번 재화를 정산한 뒤 게임을 끈다. 전투 중이면 층 기록 안내를, 결과가 이미 나왔으면 획득한 재화를 보여 준다.
-*/
-#endregion
 /// <summary>
 /// 전투 중 일시정지 메뉴. 일시정지 상태와 어떤 패널을 보여 줄지(화면 전환)를 맡는다.
 /// 사용 방법

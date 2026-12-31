@@ -4,17 +4,6 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-[키 설정 칸의 모양]
-- 키가 있는 칸: 키 아이콘
-- 빈 칸: "-" (_mainEmpty / _subEmpty)
-- 입력을 기다리는 칸: 칸이 밝은 주황이 되고 키 그림이 깜빡인다. CKeyBindingPanel이 SetWaiting으로 켠다.
-- 넣을 수 없는 입력을 받은 칸: 잠깐 붉게 표시한다. CKeyBindingPanel이 ShowRejected로 켠다.
-- 기다리거나 붉게 표시하는 동안에는 칸이 눈에 띄도록 줄 바탕(_busyBar)을 어두운 주황으로 덮는다.
-- 고른 줄과 고른 칸의 색은 CUIRowStateView가 칠한다.
-*/
-#endregion
 /// <summary>
 /// 키 설정 목록의 한 줄 (항목 이름 + 주 조작키 버튼 + 보조 조작키 버튼). 모양은 프리팹 UIKeyBindingRow에서 정한다.
 /// 사용 방법

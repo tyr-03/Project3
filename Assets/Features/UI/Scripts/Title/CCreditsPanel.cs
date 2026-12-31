@@ -3,18 +3,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-타이틀 메뉴에서 여는 크레딧 화면 (가운데 자동 롤링).
-
-- 내용은 CCreditsData 에셋에서 읽어 처음 한 번 줄을 만든다. (부문 제목 _sectionTemplate, 역할과 이름 줄 _rowTemplate 복제)
-- 열면 맨 위에서 _startDelay초 기다린 뒤 초당 _scrollSpeed 픽셀로 올라간다. 끝에 닿으면 멈추고 안내가 "다시 보기"가 된다.
-- 일시정지, 재생은 메뉴 입력의 일시정지(Menu/Pause) 액션. 안내 줄도 그 액션의 실제 아이콘을 쓴다.
-  끝난 뒤 다시 누르면 처음부터 다시 본다. 마우스 휠, 끌기로 직접 움직이면 일시정지된다.
-- 열면 [돌아가기] 버튼을 먼저 선택한다. [돌아가기]와 뒤로가기는 같은 일을 한다. 창 오브젝트를 끄고 OnClosed로 알린다.
-- 창 닫기 등록은 OnDisable의 CloseWindow(false)가 하고, 선택은 알림을 받은 CTitleMenu가 메뉴 버튼으로 옮긴다.
-*/
-#endregion
 /// <summary>
 /// 크레딧 창. 내용 채우기, 자동 롤링, 열고 닫기와 뒤로가기를 맡는다.
 /// 사용 방법

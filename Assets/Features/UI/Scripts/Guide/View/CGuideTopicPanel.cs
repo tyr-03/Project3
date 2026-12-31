@@ -1,12 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
-#region 상세 설명
-/*
-목록은 게임에서 한 번 본 가이드만, 데이터베이스에 적힌 순서로 보인다. 켜질 때마다 다시 만든다.
-줄에 커서가 오면 오른쪽 내용이 바뀐다. 누를 필요는 없다.
-*/
-#endregion
 /// <summary>
 /// 설정의 튜토리얼 화면. 본 가이드를 다시 보여 준다.
 /// 사용 방법
@@ -68,6 +63,7 @@ public class CGuideTopicPanel : MonoBehaviour
             _rows[i].gameObject.SetActive(false);
         }
 
+        LinkRows(count);
         _topicView.gameObject.SetActive(count > 0);
 
         if (count > 0)
@@ -86,6 +82,17 @@ public class CGuideTopicPanel : MonoBehaviour
 
         _rows[index].gameObject.SetActive(true);
         return _rows[index];
+    }
+
+    // 방향 입력으로 보이는 줄 사이를 위아래로 옮겨 다니게 잇는다
+    private void LinkRows(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Selectable up = i > 0 ? _rows[i - 1].Button : null;
+            Selectable down = i < count - 1 ? _rows[i + 1].Button : null;
+            _rows[i].Button.navigation = CUINavigation.Make(up, down, null, null);
+        }
     }
 
     private void HandleRowChosen(CGuideTopicRow chosen)

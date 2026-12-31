@@ -2,17 +2,6 @@ using System;
 using UnityEngine;
 using UnityEditor;
 
-#region 상세 설명
-/*
-[조건과 단계를 골라 붙이는 인스펙터]
-SerializeReference 목록은 유니티 기본 인스펙터로는 어떤 자식 클래스를 넣을지 고를 수 없다.
-그래서 추가 버튼을 누르면 CGuideCondition(또는 CGuideStep)을 상속한 클래스를 모두 찾아 메뉴로 보여 준다.
-새 클래스를 만들면 이 스크립트를 고치지 않아도 메뉴에 나온다. 메뉴 글자는 클래스의 MenuName이다.
-
-- TypeCache.GetTypesDerivedFrom: 그 클래스를 상속한 클래스를 빠르게 찾는 에디터 전용 함수
-- 단계 안에 조건 묶음(CGuideConditionList)이 있으면 그 자리에 같은 방식의 목록을 그린다.
-*/
-#endregion
 /// <summary>
 /// CGuideData의 인스펙터. 시작 조건과 단계를 추가하고, 순서를 바꾸고, 지운다.
 /// </summary>

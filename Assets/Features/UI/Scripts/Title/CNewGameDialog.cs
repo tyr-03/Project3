@@ -3,20 +3,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-진행 기록이 있을 때 새 게임을 시작하면 기록이 지워지고 되돌릴 수 없다.
-실수로 누르지 않도록, 정해진 확인 문구를 입력해야 [새 게임 시작] 버튼이 켜진다.
-
-- 입력칸이 비어 있으면 입력할 문구가 흐리게 보인다.
-- 문구는 입력칸에 직접 치거나, 글자 버튼(_letterButtons)과 지우기 버튼으로 입력한다.
-  글자 버튼은 버튼 안 글자를 그대로 입력한다.
-- 대소문자와 앞뒤 공백은 구분하지 않는다.
-- 이 창은 결과(OnConfirmed / OnCancelled)만 알린다. 기록을 지우고 캠프로 가는 일은 CTitleMenu가 한다.
-- 확인, 취소 때는 창 오브젝트만 끈다. 창 닫기 등록은 OnDisable의 CloseWindow(false)가 하고,
-  선택은 결과를 받은 CTitleMenu가 메뉴 버튼으로 옮긴다.
-*/
-#endregion
 /// <summary>
 /// 새 게임 확인 창. 확인 문구를 입력해야 [새 게임 시작]이 켜지고, 고른 결과만 이벤트로 알린다.
 /// 사용 방법

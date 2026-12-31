@@ -2,15 +2,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-#region 상세 설명
-/*
-- 켜져 있는 동안만 목록(CGuideTargetList)에 올라간다. 꺼진 화면의 대상은 없는 것으로 본다.
-- 보이는지는 부모까지의 CanvasGroup 투명도도 함께 본다. 화면이 바뀌는 중이라 반투명하면 아직 보이지 않는 것이다.
-- 캠프 구역 줄이면 _slot을 연결한다. 줄과 짝인 3D 구역도 함께 밝아지고, 어느 쪽을 눌러도 된다.
-- 실행 중에 만드는 목록(카드 등)은 목록에 붙이고 _usesFirstButton을 켠다. 첫 번째 버튼을 가리킨다.
-- 감추기는 이 오브젝트의 CanvasGroup으로 한다. 자리를 그대로 두어 옆 버튼이 밀리지 않는다.
-*/
-#endregion
 /// <summary>
 /// 안내가 가리키거나 감출 버튼, 화면에 붙이는 이름표
 /// 사용 방법

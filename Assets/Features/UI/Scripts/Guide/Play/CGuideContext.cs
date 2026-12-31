@@ -3,13 +3,6 @@ using System.Threading;
 using UnityEngine;
 using Cysharp.Threading.Tasks;
 
-#region 상세 설명
-/*
-안내 에셋은 여러 번 다시 쓰이므로 진행 중에 바뀌는 값은 에셋이 아니라 여기에 둔다. 안내마다 하나씩 있다.
-- 기다린 시간과 스킬 횟수는 단계가 시작될 때(BeginWait)부터 센다. 그래서 같은 조건을 여러 단계에 써도 섞이지 않는다.
-- 감춘 버튼과 고정한 소환 배너는 여기서 기억하고, 안내가 어떻게 끝나든 Restore에서 되돌린다.
-*/
-#endregion
 /// <summary>
 /// 안내 하나의 진행 상태. 조건과 단계가 이것을 받아 값을 읽고 화면을 쓴다.
 /// 사용 방법

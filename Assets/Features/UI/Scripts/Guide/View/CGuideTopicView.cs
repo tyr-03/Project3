@@ -4,12 +4,6 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using TMPro;
 
-#region 상세 설명
-/*
-- 키 이름이 있는 줄은 지금 쓰는 장치의 키를 보여 준다. 장치나 키 설정이 바뀌면 다시 그린다.
-- 그 장치에 키가 없으면(패드에는 마우스 클릭이 없다) 같은 줄의 그림을 대신 보여 준다.
-*/
-#endregion
 /// <summary>
 /// 가이드의 그림과 설명 줄. 가이드 창과 설정의 튜토리얼 화면이 같이 쓴다.
 /// 사용 방법

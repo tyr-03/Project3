@@ -3,19 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-#region 상세 설명
-/*
-[전투 코드를 아는 곳]
-안내 쪽에서 전투와 스킬 상황을 읽는 곳은 여기 하나다. 조건과 단계는 이 클래스의 값만 본다.
-전투 매니저는 CCombatUIBinder가 Bind로 넘겨 준다. 캠프에서는 넘겨받지 않으므로 Combat이 null이다.
-
-[승리한 순간]
-전투 쪽은 승리하면 바로 승리 창을 요청하거나, 설정에 따라 같은 층이나 다음 층을 그 자리에서 시작한다.
-승리에 나올 안내가 있으면(HoldVictory) 전투 쪽이 다음 층을 시작하지 않고 승리 창을 요청하도록 설정을 잠시 바꾸고 시간을 멈춘다.
-CCombatUIBinder는 IsVictoryHeld인 동안 받은 요청을 들고 있다가, 안내가 끝나면(OnVictoryReleased) 그대로 승리 창을 연다.
-승리 알림은 층 기록과 해금보다 먼저 오므로, 그 순간 아직 해금되지 않은 id가 곧 새로 열릴 기능이다.
-*/
-#endregion
 /// <summary>
 /// 지금 씬의 상황(전투, 처치 수, 스킬 사용, 승리)을 안내에 알려 주고, 캠프 복귀 같은 요청을 대신 전한다.
 /// 사용 방법
