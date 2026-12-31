@@ -1,18 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-#region 상세 설명
-/*
-[팀원 코드에서 읽는 곳]
-- 보유 목록과 정렬: CEquipmentManager.GetGunList (레벨, 등급 정렬은 팀원 정렬을 그대로 씀)
-  획득순: 팀원 보유 목록(Inventory.owned)은 새로 얻을 때마다 맨 뒤에 붙으므로, 들어온 순서의 반대로 정렬한다.
-  총기 종류: 종류마다 등급순 목록을 받아 이어 붙인다.
-- 표시 값: GunListItem(레벨, 성급, 장착한 동료) + CEquipmentUpgradeService.GetLevelCap / GetLevelUpCost / GetStarUpCost / GetPieces / GetGold
-- 능력치: CStatCalculator.GetEquipmentStat
-- 판정과 실행: CEquipmentUpgradeService.CheckLevelUp / TryLevelUp / CheckStarUp / TryStarUp
-- 바뀜 알림: CEquipmentUpgradeService.OnUpgraded, Inventory.OnChanged
-*/
-#endregion
 /// <summary>
 /// 총기 강화 제공자. 보유 총기 목록과 레벨업, 성급 강화를 강화 화면에 연결한다.
 /// 사용 방법

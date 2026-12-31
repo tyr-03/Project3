@@ -1,17 +1,3 @@
-#region 상세 설명
-/*
-[동료 강화와 총기 강화를 화면 하나로 그리는 방법]
-동료 강화와 총기 강화는 조작이 같고, 이름, 능력치 종류와 데이터를 가져오는 곳만 다르다.
-그래서 강화 파트(CUpgradePart)는 이 부모 타입만 알고, 데이터는 "제공자"가 팀원 코드에서 읽어 CUpgradeEntry와 CStatValues로 넘긴다.
-목록, 정렬, 바뀜 알림은 부모 CListSource에 있고, 여기에는 강화에 필요한 것(사유, 실행, 능력치)만 있다.
-  - CCompanionUpgradeSource: CPartyManager + CCompanionUpgradeService
-  - CGunUpgradeSource: CEquipmentManager + CEquipmentUpgradeService
-방어구 등 새 강화 대상이 생기면 제공자만 하나 더 만들어 화면에 연결하면 된다. (윤곽선 COutlineView와 같은 갈아 끼우는 구조)
-
-- 강화 판정, 재화 차감, 저장 요청과 능력치 계산은 팀원 코드가 한다. 제공자는 결과를 화면 값으로 바꾸는 일만 한다.
-- 그래프의 바깥 테두리(GetMaxStats)는 게임에 있는 모든 대상을 끝까지 강화했을 때의 가장 높은 값이다. 바뀌지 않으므로 처음 한 번만 구한다.
-*/
-#endregion
 /// <summary>
 /// 보유 목록(CListSource)에 더해 강화를 실행하는 제공자의 부모 클래스 (동료, 총기 등)
 /// 사용 방법

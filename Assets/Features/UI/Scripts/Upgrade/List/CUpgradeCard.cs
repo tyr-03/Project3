@@ -3,20 +3,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-#region 상세 설명
-/*
-[카드는 그리기만 한다]
-카드는 받은 CUpgradeEntry를 그리고(CItemCardView), 커서가 오거나 눌리면 id만 알린다. 무엇을 할지는 화면(파트)이 정한다.
-화면은 목록이 바뀔 때마다 카드를 새로 만들지 않고, 있는 카드를 Setup으로 다시 채운다. (패드 선택이 끊기지 않게)
-
-[입력별로 하는 일]
-- 커서가 옴 (마우스 올림, 방향 입력): onFocused. 고른 카드는 바뀌지 않는다.
-- 누름 (클릭, 확인 입력): onClicked. 한 번만 누르면 된다.
-- 끌어다 놓기: 놓은 곳(IDropHandler)이 카드의 Id를 읽어 처리한다. 끄는 동안은 카드 사본이 마우스를 따라온다.
-  목록 부품이 허락할 때만(CanDrag) 된다.
-- Button 부품은 방향 이동용으로만 쓰고 onClick은 쓰지 않는다. (끌기와 클릭을 나눠 받기 위해 직접 받음)
-*/
-#endregion
 /// <summary>
 /// 오른쪽 보유 목록의 카드 한 칸
 /// 사용 방법

@@ -1,16 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-#region 상세 설명
-/*
-[편성 파트에서 쓰는 팀원 데이터 읽기 모음]
-편성 화면은 팀원 매니저(CPartyManager, CEquipmentManager, CGameDatabase)를 자주 읽는다.
-읽는 코드가 화면 코드 사이사이에 섞여 있으면 화면 흐름을 읽기 어려워서, "읽기만 하는 함수"를 이 클래스로 모았다.
-- 값을 바꾸는 일(편성, 장착 호출)은 하지 않는다. 읽기만 한다.
-- 매니저가 씬에 없으면 null, -1, 빈 목록을 돌려준다.
-- 팀원 데이터의 빈 칸은 null 또는 빈 문자열일 수 있어서 string.IsNullOrEmpty로 확인한다.
-*/
-#endregion
 /// <summary>
 /// 강화, 편성 화면 코드가 같이 쓰는 팀원 데이터 읽기 함수
 /// 사용 방법

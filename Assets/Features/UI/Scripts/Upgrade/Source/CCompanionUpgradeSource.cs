@@ -1,17 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-#region 상세 설명
-/*
-[팀원 코드에서 읽는 곳]
-- 보유 목록과 정렬: CPartyManager.Inventory.GetList (레벨, 등급 정렬은 팀원 정렬을 그대로 씀)
-  획득순: 팀원 보유 목록(Inventory.owned)은 새로 얻을 때마다 맨 뒤에 붙으므로, 그 순서를 거꾸로 읽으면 최근 것이 앞이다.
-  속성: 팀원 정렬에 없어서 속성마다 등급순 목록을 받아 이어 붙인다.
-- 표시 값(레벨 상한, 비용, 보유 조각과 복제 물질)과 능력치: CCompanionDetailInfo.Build
-- 판정과 실행: CCompanionUpgradeService.CheckLevelUp / TryLevelUp / CheckStarUp / TryStarUp
-- 바뀜 알림: CCompanionUpgradeService.OnUpgraded, Inventory.OnChanged
-*/
-#endregion
 /// <summary>
 /// 동료 강화 제공자. 보유 동료 목록과 레벨업, 성급 강화를 강화 화면에 연결한다.
 /// 사용 방법

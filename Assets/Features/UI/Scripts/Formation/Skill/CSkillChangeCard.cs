@@ -4,13 +4,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-- 고를 수 있는 액티브만 커서가 오면 줄 전체가 주황색이 된다. 패시브와 잠긴 스킬은 테두리만 나오고 눌러도 아무 일이 없다.
-- 체크는 쓰고 있는 액티브와 적용 중인 패시브에 붙는다.
-- 수치가 하나면 크게(_singleValue), 둘이면 두 줄로(_firstValue, _secondValue) 보여 준다.
-*/
-#endregion
 /// <summary>
 /// 스킬 변경 화면의 스킬 한 줄 (성급, 아이콘, 이름, 설명, 수치)
 /// 사용 방법

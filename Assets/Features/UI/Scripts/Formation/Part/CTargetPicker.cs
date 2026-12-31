@@ -4,14 +4,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-동료 한 명이 먼저 노릴 적(가까운, 먼, 강한, 약한 적)을 고르는 칸. 편성 슬롯의 이름 칸 위에 놓인다.
-- 정해진 대상은 고른 칸 색, 커서가 있는 아이콘은 커서 색이다. (CUICellView)
-- 글자는 정해진 대상을 보여 주고, 커서가 이 칸에 있는 동안은 커서가 있는 대상을 보여 준다.
-- 값을 저장하거나 다음 동료로 넘어가는 일은 편성 파트(CFormationPart)가 한다.
-*/
-#endregion
 /// <summary>
 /// 편성 슬롯 위에서 동료의 대상 우선순위를 고르는 칸
 /// 사용 방법

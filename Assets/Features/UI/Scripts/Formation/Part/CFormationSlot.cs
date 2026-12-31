@@ -4,26 +4,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-[슬롯은 그리기와 입력 알림만 한다]
-무엇을 할지는 편성 파트(CFormationPart)가 정한다.
-- 누르기(클릭, 확인 입력) → OnClicked
-- 슬롯 위 버튼 → OnSwapClicked(교체하기), OnRemoveClicked(빼기)
-- 보유 카드나 다른 슬롯이 끌려 올라옴 / 벗어남 / 놓임 → OnDragEntered / OnDragLeft / OnCardDropped, OnSlotDropped
-- 이 슬롯을 끌기 → OnDragStarted, 슬롯 줄 밖으로 나가거나 돌아오면 OnDragOutChanged, 끝나면 OnDragEnded
-  줄 밖에 놓였는지는 OnDragEnded의 두 번째 값으로 알린다. 다른 슬롯에 놓였으면 언제나 false다.
-순서: 놓은 곳의 OnDrop이 끈 쪽의 OnEndDrag보다 먼저 불린다. 그래서 OnDrop에서 "슬롯에 놓였음"을 표시해 두고 OnEndDrag에서 확인한다.
-
-[모양]
-- 동료 편성: 큰 칸에 동료, 그 아래에 총기와 스킬
-- 총기 편성: 큰 칸에 총기, 그 아래에 동료 얼굴. 총기를 들지 않은 동료는 기본 총기를 아주 어둡게 보여 준다
-- 빈 슬롯: 번호와 더하기 표시만
-
-[위에 나오는 버튼]
-교체하기와 빼기는 끌고 있는 카드에도 가려지지 않게 따로 Canvas(덮어쓰기 정렬)에 그린다.
-*/
-#endregion
 /// <summary>
 /// 편성 화면의 전투 슬롯 한 칸 (동료 또는 총기, 아래 칸, 교체하기와 빼기, 대상 설정)
 /// 사용 방법
