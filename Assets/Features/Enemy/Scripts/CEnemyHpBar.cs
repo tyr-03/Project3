@@ -167,7 +167,7 @@ public class CEnemyHpBar : MonoBehaviour
 	{
 		bool isAlive = ratio > 0.0f;
 
-		bool shouldShowBar = isAlive && (!_hideWhenFull || ratio < 0.999f || _hasActiveArmor);
+		bool shouldShowBar = isAlive && (!_hideWhenFull || ratio < 0.999f || _hasActiveArmor || _enemy.MaxArmor > 0.0f);
 
 		if (_barRoot.activeSelf != shouldShowBar)
 		{
