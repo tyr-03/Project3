@@ -714,9 +714,13 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             return;
         }
 
+        float remainingDamage = context.FinalDamage;
+
         if (_currentArmor > 0.0f)
         {
-            _currentArmor = Mathf.Max(0.0f, _currentArmor - context.FinalDamage);
+            float absorbed = Mathf.Min(_currentArmor, remainingDamage);
+            _currentArmor -= absorbed;
+            remainingDamage -= absorbed;
             OnArmorChanged?.Invoke(_currentArmor, _maxArmor);
 
             if (_currentArmor <= 0.0f)
@@ -725,8 +729,11 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             }
         }
 
-        _currentHp = Mathf.Max(0.0f, _currentHp - context.FinalDamage);
-        OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
+        if (remainingDamage > 0.0f)
+        {
+            _currentHp = Mathf.Max(0.0f, _currentHp - remainingDamage);
+            OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
+        }
 
         if(CSpawnSoundEffectEnemy.Instance != null && _currentHp > 0f)
         {
