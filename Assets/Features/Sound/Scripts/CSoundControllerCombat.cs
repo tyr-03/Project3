@@ -1,7 +1,4 @@
-using Cysharp.Threading.Tasks;
-using System;
-using System.Collections;
-using System.Collections.Generic;
+using Cysharp.Threading.Tasks; 
 using System.Threading;
 using UnityEngine;
 
@@ -11,7 +8,7 @@ public enum ECombatSound
     Clear,
     Defeat, 
 }
-public class CSoundControllerCombat : CSoundController
+public class CSoundControllerCombat : CSoundMiddleContoller<ECombatSound>
 {
     #region 인스펙터
     [SerializeField] private CCombatManager _combat;
@@ -19,55 +16,30 @@ public class CSoundControllerCombat : CSoundController
     [SerializeField] private float _fadeSpeed = 1f;
     #endregion
 
-    #region 내부 변수
-    private Dictionary<ECombatSound, string> _combatSoundDi = new();
+    #region 내부 변수 
     private CancellationTokenSource _cts;
     #endregion
 
     #region 이벤트 함수 
-
-    protected override void Awake()
-    {
-        base.Awake();
-
-        InitDi();
-    }
-
+     
     protected override void Start()
     {
         base.Start();
            
         FadeIn(); 
     }
-     
-    protected override void OnEnable()
-    {
-        base.OnEnable();
 
+    private void OnEnable()
+    { 
         BindCombat();
     }
-    protected override void OnDisable()
-    {
-        base.OnDisable();
-
+    private void OnDisable()
+    { 
         UnBindCombat();
     }
     #endregion
 
-    #region 퍼블릭 함수 
-    public void PlayCombatSound(ECombatSound sound)
-    {
-        string name = _combatSoundDi[sound];
-
-        if (!_soundClip.Clips.ContainsKey(name))
-        {
-            Debug.Log("잘못된 키 입력");
-            return;
-        }
-
-        _source.PlayOneShot(_soundClip.Clips[name]);
-    }
-     
+    #region 퍼블릭 함수  
     /// <summary>
     /// 재생하던 음원을 페이드 아웃하면서 멈추는 것
     /// </summary> 
@@ -92,24 +64,7 @@ public class CSoundControllerCombat : CSoundController
     }
     #endregion
 
-    #region 내부 함수  
-    private void InitDi()
-    {
-        foreach (ECombatSound key in Enum.GetValues(typeof(ECombatSound)))
-        {
-            foreach (var clip in _soundClip.Clips)
-            {
-                if (clip.Key == key.ToString())
-                {
-                    _combatSoundDi.Add(key, clip.Key);
-
-                    break;
-                }
-            }
-
-        }
-    }
-
+    #region 내부 함수
     private async UniTask FadeOutSound(CancellationToken token)
     {
 
@@ -124,23 +79,23 @@ public class CSoundControllerCombat : CSoundController
     private void BindCombat()
     {
         
-        _combat.OnHordeStarted += HordeSound;
+        _combat.OnHordeStarted += HordeStart;
         _combat.OnHordeEnded += HordeEnd;
         _combat.OnStageCleared += StageClearSound;
         _combat.OnStageFailed += StageDefeatSound;
     }
     private void UnBindCombat()
     {
-        _combat.OnHordeStarted -= HordeSound;
+        _combat.OnHordeStarted -= HordeStart;
         _combat.OnHordeEnded -= HordeEnd;
         _combat.OnStageCleared -= StageClearSound;
         _combat.OnStageFailed -= StageDefeatSound;
     }
 
     
-    private void HordeSound(float time)
+    private void HordeStart(float time)
     { 
-        PlayCombatSound(ECombatSound.Horde); 
+        PlaySound(ECombatSound.Horde); 
     }
 
     private void HordeEnd()
@@ -153,11 +108,11 @@ public class CSoundControllerCombat : CSoundController
 
     private void StageClearSound(CStageDataSO data, int num)
     {
-        PlayCombatSound(ECombatSound.Clear);
+        PlaySound(ECombatSound.Clear);
     }
     private void StageDefeatSound(CStageDataSO data, int num)
     {
-        PlayCombatSound(ECombatSound.Defeat);
+        PlaySound(ECombatSound.Defeat);
     } 
     #endregion
 }

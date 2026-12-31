@@ -1,13 +1,12 @@
-
-using System; 
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class CSoundControllerBGM : CSoundController
+public class CSoundControllerBGM : CSoundMiddleContoller<ESceneName>
 {
     private AudioClip preClip;
 
     public static CSoundControllerBGM Instance { get; private set; }
+     
     protected override void Awake()
     {
         if (Instance != null && Instance != this)
@@ -18,8 +17,7 @@ public class CSoundControllerBGM : CSoundController
 
         Instance = this;
 
-        base.Awake();
-         
+        base.Awake();  
     }
 
     protected override void Start()
@@ -38,27 +36,25 @@ public class CSoundControllerBGM : CSoundController
 
         base.OnDestroy();
     }
-    protected override void OnEnable()
+    private void OnEnable()
     {
-        base.OnEnable();
-
+        
         SceneManager.sceneLoaded += SceneChanged;
     }
 
-    protected override void OnDisable()
+    private void OnDisable()
     {
-        base.OnDisable();
-
+        
         SceneManager.sceneLoaded -= SceneChanged;
     }
 
     public void SceneChanged(Scene scene, LoadSceneMode loadSceneMode)
     {
-        foreach(ESceneName name in Enum.GetValues(typeof(ESceneName)))
+        foreach(var val in _soundDi)
         {
-            if(scene.name == name.ToString())
-            {
-                PlayOtherBackGround(scene.name);
+            if(scene.name == val.Value)
+            { 
+                PlayOtherBackGround(val.Value);
                 return;
             }
         }

@@ -1,9 +1,8 @@
 using System;
-using Unity.VisualScripting;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 
 public enum ESoundName
@@ -27,6 +26,7 @@ public class CSoundManager : MonoBehaviour
     //오디오 소스를 가진 곳에서 구독
     public Action<bool> MuteAudio;
 
+    private Dictionary<ESoundName, string> _soundNameDi = new();
     private bool _isMute;
 
     private void Awake()
@@ -40,9 +40,10 @@ public class CSoundManager : MonoBehaviour
         Instance = this;
 
         DontDestroyOnLoad(gameObject);
-         
+
+        InitDi();
     }
-    
+     
     private void OnDestroy()
     {
         if (Instance != null && Instance == this)
@@ -65,6 +66,14 @@ public class CSoundManager : MonoBehaviour
         InitPosition();
     }
 
+    private void InitDi()
+    {
+        foreach (ESoundName key in Enum.GetValues(typeof(ESoundName)))
+        {
+            _soundNameDi.Add(key, key.ToString());
+        }
+    }
+
     /// <summary>
     /// 씬이 시작할 때 프리팹의 오디오 소스 위치를 listener에게로 옮긴다
     /// </summary> 
@@ -80,13 +89,13 @@ public class CSoundManager : MonoBehaviour
      
     public void SetVolume(ESoundName name, float amount)
     {
-        _mixer.SetFloat(name.ToString(), amount); 
+        _mixer.SetFloat(_soundNameDi[name], amount); 
     }
 
     public float GetVolume(ESoundName name)
     {
         float amount = 0;
-        _mixer.GetFloat(name.ToString(), out amount);
+        _mixer.GetFloat(_soundNameDi[name], out amount);
 
         return amount;
     }

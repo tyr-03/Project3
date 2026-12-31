@@ -1,4 +1,4 @@
-using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks; 
 using System.Threading;
 using Unity.VisualScripting;
 using UnityEngine; 
@@ -35,26 +35,31 @@ public class CSoundController : MonoBehaviour
     }
     protected virtual void Start()
     {
-        BindMute();
         BindFade();
+        BindMute(); 
     }
-
-    protected virtual void OnEnable()
-    { 
-        BindMute();
-        BindFade();
-    }
-    protected virtual void OnDisable()
-    { 
-        UnBindMute();
-        UnBindFade(); 
-    }
-
+     
     protected virtual void OnDestroy()
     {
+        UnBindFade();
+        UnBindMute();
         TokenCancel();
     }
     #endregion
+
+    #region 퍼블릭 함수
+    public void MuteVolume(bool mute)
+    {
+        _source.mute = mute;
+    }
+    public void StopSound()
+    {
+        _source.Stop();
+    }
+    #endregion
+
+    #region 내부 함수
+    
     /// <summary>
     /// 토큰 취소
     /// </summary>
@@ -69,10 +74,7 @@ public class CSoundController : MonoBehaviour
     }
 
     // 뮤트 관련
-    public void MuteVolume(bool mute)
-    { 
-        _source.mute = mute;
-    }
+   
 
     //바인드
     private void BindMute()
@@ -93,7 +95,8 @@ public class CSoundController : MonoBehaviour
             return;
         }
          
-        CSoundManager.Instance.MuteAudio -= MuteVolume; 
+        CSoundManager.Instance.MuteAudio -= MuteVolume;
+        _soundInstnace = null;
     }
 
     //페이드 관련
@@ -183,6 +186,7 @@ public class CSoundController : MonoBehaviour
 
         CSceneManager.Instance.IsSceneFadeOut -= FadeOut;
         CSceneManager.Instance.IsSceneFadeIn -= FadeIn;
+        _sceneInstance = null;
     }
-    
+    #endregion
 }

@@ -1,6 +1,5 @@
 using Cysharp.Threading.Tasks;
 using System;
-using System.Threading;
 using UnityEngine;
 using UnityEngine.SceneManagement; 
 public enum ESceneName
@@ -24,8 +23,7 @@ public class CSceneManager : MonoBehaviour
     private bool _isLoading = false; 
     #endregion
 
-    #region 이벤트
-    public event Action IsSceneChanged;
+    #region 이벤트 
     public event Action IsSceneFadeOut;
     public event Action IsSceneFadeIn;
     #endregion
@@ -38,9 +36,7 @@ public class CSceneManager : MonoBehaviour
     private void Awake()
     {
         if (Instance != null && Instance != this)
-        {
-            IsSceneChanged?.Invoke();
-
+        { 
             Destroy(gameObject);
             return;
         }
@@ -63,8 +59,7 @@ public class CSceneManager : MonoBehaviour
     public void LoadScene(ESceneName name)
     { 
         if (!_isLoading)
-        {
-            
+        { 
             Loading(name).Forget(); 
         } 
     }
@@ -85,8 +80,10 @@ public class CSceneManager : MonoBehaviour
 
         Time.timeScale = 0;
 
-        AsyncOperation async = SceneManager.LoadSceneAsync(name.ToString());
-         
+        Camera.main.enabled = false;
+
+        AsyncOperation async = SceneManager.LoadSceneAsync(name.ToString()); 
+
         async.allowSceneActivation = false;
         
         while (async.progress < 0.9f)
@@ -120,7 +117,7 @@ public class CSceneManager : MonoBehaviour
          
         while (_time < _fadeInterval)
         {
-            _time += Time.deltaTime;
+            _time += Time.unscaledDeltaTime;
             _panel.alpha = _time / _fadeInterval; 
 
             await UniTask.Yield();
@@ -136,7 +133,7 @@ public class CSceneManager : MonoBehaviour
 
         while (_time > 0f)
         {
-            _time -= Time.deltaTime;
+            _time -= Time.unscaledDeltaTime;
             _panel.alpha = _time / _fadeInterval;
 
             await UniTask.Yield();
