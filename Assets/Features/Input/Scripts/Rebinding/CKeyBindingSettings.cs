@@ -3,22 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-#region 상세 설명
-/*
-[바인딩 용어 정리]
-- 액션(InputAction)   : "뒤로가기", "스킬1" 같은 동작 하나.
-- 바인딩(InputBinding) : 액션에 연결된 키 하나. 한 액션에 여러 개가 있고 번호(index)로 구분한다.
-- path / overridePath / effectivePath :
-    path는 에셋에 적힌 기본 키, overridePath는 사용자가 바꾼 키,
-    effectivePath는 실제로 쓰이는 키(바꿨으면 overridePath, 아니면 path)이다.
-- 그룹(groups) : 바인딩이 어느 장치용인지 표시. "Keyboard&Mouse" 또는 "Gamepad".
-사용자가 바꾼 값은 "변경값(override)"으로만 저장되므로, 기본 키는 에셋에 그대로 남아 있다.
-
-- 변경값은 Input System의 JSON 저장 기능으로 PlayerPrefs 키 하나에 저장한다.
-- 장치 그룹에서 액션의 첫 번째 바인딩이 주 조작키, 두 번째가 보조 조작키이다.
-- UI/Cancel(uGUI 내부용)은 키 설정에 보이지 않고, 항상 Menu/Back의 주 조작키를 따라간다. (SyncCancel)
-*/
-#endregion
 /// <summary>
 /// 키 설정(바인딩 변경값)의 불러오기, 저장, 초기화와 바인딩 규칙(주, 보조 키, 중복 검사)을 맡는다.
 /// 사용 방법

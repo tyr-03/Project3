@@ -1,19 +1,6 @@
 ﻿using System;
 using UnityEngine.InputSystem;
 
-#region 상세 설명
-/*
-[리바인딩 흐름]
-1. Begin()   : 바꿀 액션을 잠시 끄고, "다음에 누르는 키를 기다리는" 작업(RebindingOperation)을 시작한다.
-2. 사용자가 키를 누르면 OnComplete, 뒤로가기 키를 누르거나 Cancel()을 부르면 OnCancel이 불린다.
-3. Finish()  : 중복 검사 → 결과 결정 → 꺼 둔 입력 되돌리기 → 작업 정리 → OnFinished로 결과 알림.
-MonoBehaviour가 아닌 일반 클래스라 new CKeyRebinder()로 만들어 쓴다. (키 설정 화면이 하나 들고 있음)
-
-- 새 입력을 기다리는 동안에는 해당 액션과 메뉴 입력(일시정지, 뒤로가기)을 꺼 둔다.
-- 뒤로가기(Back) 키를 누르면 취소되고, 같은 장치 그룹에서 이미 쓰는 입력이면 원래대로 되돌린다.
-- 키보드 그룹은 키보드 입력만, 게임패드 그룹은 게임패드 입력만 받는다. (마우스 클릭이 잡히지 않게)
-*/
-#endregion
 /// <summary>
 /// 키 하나를 새 입력으로 바꾸는 작업(리바인딩). UI 없이 결과만 이벤트로 알린다.
 /// 사용 방법
@@ -73,12 +60,6 @@ public class CKeyRebinder
         // 받을 장치 입력 지정
         string device = group == CKeyBindingSettings.GamepadGroup ? "<Gamepad>" : "<Keyboard>";
 
-        /*
-        PerformInteractiveRebinding: "다음에 누르는 입력으로 바꾸기" 작업
-        - WithControlsHavingToMatchPath : 지정한 장치 입력만 받음
-        - WithMatchingEventsBeingSuppressed : 새 키 입력이 다른 액션에 전달되지 않게 막음
-        - OnCancel / OnComplete : 취소, 완료 때 부를 함수
-        */
         _operation = action.PerformInteractiveRebinding(bindingIndex)
             .WithControlsHavingToMatchPath(device)
             .WithMatchingEventsBeingSuppressed()

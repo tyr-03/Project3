@@ -5,18 +5,6 @@ using UnityEngine.InputSystem.DualShock;
 using UnityEngine.InputSystem.Switch;
 using UnityEngine.InputSystem.XInput;
 
-#region 상세 설명
-/*
-[왜 static 클래스인가]
-장치 정보는 게임 전체에서 하나만 있으면 되고, 씬이 바뀌어도 유지돼야 한다.
-MonoBehaviour 싱글톤으로 만들면 씬에 오브젝트를 두어야 하지만,
-static 클래스 + RuntimeInitializeOnLoadMethod를 쓰면 오브젝트 없이 게임 시작 때 자동으로 준비된다.
-
-- 액션이 실행될 때(performed) 그 입력이 들어온 장치를 확인한다.
-- 키보드와 마우스는 Keyboard 하나로 본다.
-- GamepadType은 마지막으로 쓴 패드 종류이다. 패드를 한 번도 쓰지 않았으면 Xbox로 본다. (키 설정의 게임패드 탭에서 사용)
-*/
-#endregion
 /// <summary>
 /// 마지막으로 입력한 장치 종류(키보드 / 패드 종류)를 기억하고, 바뀌면 알린다. 씬에 둘 필요 없이 게임 시작 때 자동으로 준비된다.
 /// 사용 방법

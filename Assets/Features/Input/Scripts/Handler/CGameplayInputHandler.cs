@@ -2,19 +2,6 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-#region 상세 설명
-/*
-[게임 단축키 처리기의 공통 부모]
-Gameplay 맵(Auto / Speed / Target / NextFloor / Slot1~4)은 전투와 캠프가 함께 쓰는 게임 단축키 모음이다.
-키를 받아 C# 이벤트로 알리는 일은 두 장면이 같고, 다른 점은 두 가지뿐이다.
-- NextFloor를 읽는 시점: 전투는 길게 누르기가 끝난 순간(performed), 캠프는 누르기 시작한 순간(started)
-- 액션을 켜 두는 조건: 전투는 막는 창이 없을 때만, 캠프는 늘
-
-그래서 공통 부분(액션 연결, 켜고 끄기, 번호 키 구분)은 이 클래스가 하고,
-다른 부분은 BindNextFloor / CanEnableActions를 상속한 클래스가 정한다.
-싱글톤(Instance)은 구독하는 쪽이 장면에 맞는 타입으로 찾도록 상속한 클래스마다 따로 둔다.
-*/
-#endregion
 /// <summary>
 /// 게임 단축키(Gameplay 맵)를 C# 이벤트로 알리는 처리기의 부모 클래스
 /// 사용 방법

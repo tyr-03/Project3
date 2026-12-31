@@ -1,19 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-#region 상세 설명
-/*
-[뒤로가기를 맨 위 창부터 처리하기]
-창이 겹쳐 열리면(일시정지 메뉴 위의 확인 창 등) 뒤로가기는 맨 위 창 하나만 받아야 한다.
-창마다 CMenuInputHandler.OnBack을 따로 구독하면 한 번 눌렀는데 여러 창이 같이 닫힌다.
-그래서 열린 창을 목록에 쌓아 두고, 맨 위 창부터 차례로 물어본다.
-
-- 창은 열릴 때 Push(this), 닫힐 때(OnDisable 포함) Remove(this)를 부른다.
-- 창이 지금 처리할 수 없으면(멈춰 있는 확인 창 등) false를 돌려주고, 바로 아래 창이 받는다.
-- 아무 창도 처리하지 않으면 CMenuInputHandler.OnBack 구독자에게 넘어간다.
-- 씬이 바뀌어도 쓰도록 static 클래스로 둔다. (CKeyBindingSettings와 같은 방식)
-*/
-#endregion
 /// <summary>
 /// 열린 창 목록. 뒤로가기 입력을 맨 위 창부터 넘기는 용도
 /// 사용 방법
