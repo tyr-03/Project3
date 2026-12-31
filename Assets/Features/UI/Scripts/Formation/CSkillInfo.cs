@@ -173,7 +173,8 @@ public class CSkillInfo
         {
             float value = preview.value;
 
-            if (preview.kind == SkillValueKind.Amount)
+            // 밀치기 힘은 전투에서 배율 없이 고정이라 그대로 보여 준다
+            if (preview.kind == SkillValueKind.Amount && unlock.effect != SkillEffectType.Knockback)
             {
                 float previewGrowth = CStatCalculator.GetSkillMultiplier(data.skillGrowthRate, level, unlock.star, data.upgradeTable);
                 value = value / previewGrowth * growth * damageScale;

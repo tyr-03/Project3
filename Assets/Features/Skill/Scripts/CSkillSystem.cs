@@ -438,8 +438,10 @@ public class CSkillSystem : MonoBehaviour
             return false;
         }
 
-        _readyTimes[slotIndex] = Time.time + data.skill.cooldown;
-        _cooldownDurations[slotIndex] = data.skill.cooldown;
+        // 쿨다운은 동료 등급이 높을수록 짧음
+        float cooldown = data.SkillCooldown;
+        _readyTimes[slotIndex] = Time.time + cooldown;
+        _cooldownDurations[slotIndex] = cooldown;
         OnSkillCast?.Invoke(slotIndex, data.skill);
 
         return true;
