@@ -1,26 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-#region 상세 설명
-/*
-[배속과 일시정지를 한 곳에서]
-- 배속과 일시정지는 둘 다 Time.timeScale을 바꾼다. 따로 바꾸면 서로 덮어쓰므로 Time.timeScale은 이 클래스만 바꾼다.
-- 일시정지 중이면 0, 아니면 배속 값이다. 그래서 x2에서 멈췄다 풀면 x2로 돌아간다.
-- 멈추는 곳이 여럿(일시정지 메뉴, 안내 창)이라 누가 멈췄는지 목록으로 센다. 하나라도 남아 있으면 멈춰 있다.
-  그래서 안내로 멈춘 동안 일시정지 메뉴를 열었다 닫아도 게임이 풀리지 않는다.
-- 전투 로직(적, 투사체, 스킬 쿨타임, 애니메이션)은 Time.deltaTime, Time.time 기준이라 같이 빨라진다.
-  결과 창, 확인 창, 일시정지 메뉴는 Time.unscaledDeltaTime 기준이라 실제 시간 그대로다.
-- 효과음은 Time.timeScale의 영향을 받지 않아 원래 속도로 나고, 나는 횟수만 늘어난다.
-
-[씬 전환]
-- 씬 전환(CSceneManager)은 로딩하는 동안 Time.timeScale을 0으로 두었다가 끝나면 1로 되돌린다.
-  그래서 전투 HUD(CCombatControlBar)가 로딩이 끝난 뒤 저장된 배속으로 SetSpeed를 부른다.
-- 캠프로 돌아갈 때는 씬을 부르기 전에 Clear로 보통 속도로 되돌린다. 그래서 페이드가 배속 영향 없이 진행된다.
-- AddPause, RemovePause, Clear는 상태가 바뀔 때만 Time.timeScale을 바꾼다.
-  전투 씬이 내려갈 때 일시정지 해제(CPauseTimeScale)와 Clear(CCombatControlBar)가 다시 불려도,
-  씬 매니저가 로딩 중에 둔 0을 덮어쓰지 않게 하기 위해서다.
-*/
-#endregion
 /// <summary>
 /// 전투의 게임 속도(Time.timeScale)를 배속과 일시정지에 맞춰 정한다.
 /// 사용 방법

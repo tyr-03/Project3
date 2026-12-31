@@ -1,14 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-#region 상세 설명
-/*
-- 이미지는 Screen Damage 에셋(Assets/Solid File/Effect/ScreenDamage)의 Bloody Frame, Radial Blur를 쓴다.
-- 맞으면 테두리가 진하게 나타났다가 사라지고, 블러가 짧게 번쩍인다.
-- 체력이 체력 바의 위험 기준(CHpBar.LowRatio) 이하이면 테두리가 옅게 깜빡이며 계속 남아 있다.
-- 에셋의 ScreenDamage.cs는 자기 체력과 자동 회복을 따로 가져서 쓰지 않고, 이미지만 가져와 플레이어 체력에 맞춘다.
-*/
-#endregion
 /// <summary>
 /// 맞았거나 체력이 낮을 때 화면 가장자리를 붉게 보여 준다.
 /// 사용 방법

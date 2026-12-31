@@ -1,17 +1,6 @@
 using System;
 using UnityEngine;
 
-#region 상세 설명
-/*
-[승리, 패배 창의 공통 부분]
-두 창은 문구와 결과 처리만 다르고, 공용 확인 창(CConfirmDialog)을 띄우는 방식은 같다.
-그래서 같은 부분은 이 부모 클래스에 두고, 자식은 SetRewards(...)와 OpenDialog(...)만 부른다.
-
-- 창이 떠 있는 동안 전투 키를 막고, 닫히면 푼다. (CCombatInputHandler.AddInputBlock)
-- 일시정지 중에는 카운트다운을 멈추고 버튼을 막는다. (CPauseMenu.OnPauseChanged → SetPaused)
-- 뒤로가기는 확인 창이 스스로 취소로 처리한다. (CBackKeyStack)
-*/
-#endregion
 /// <summary>
 /// 전투 결과 창(승리, 패배)의 부모 클래스. 확인 창이 떠 있는 동안 전투 입력과 일시정지를 맞춘다.
 /// 사용 방법

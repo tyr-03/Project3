@@ -1,31 +1,6 @@
 using System;
 using UnityEngine;
 
-#region 상세 설명
-/*
-[Binder(연결자)를 따로 둔 이유]
-승리 창(CStageClearPanel)이나 다음 층 패널(CNextFloorPanel)이 전투 코드를 직접 알면,
-전투 코드가 바뀔 때 UI 여러 곳을 고쳐야 한다.
-그래서 전투 쪽과 UI 쪽을 아는 것은 이 Binder 하나로 모으고, 나머지 UI는 자기 일만 한다.
-
-- 씬 참조(전투 매니저, 플레이어, 자동 시전)는 여기에만 연결한다. Awake에서 HUD 부품들에 Bind(...)로 넘겨 준다.
-  그래서 다른 전투 씬에 CombatUI를 놓아도 이 컴포넌트의 세 칸만 연결하면 된다.
-- [DefaultExecutionOrder(-100)]: 숫자가 작을수록 먼저 실행된다. 이 Binder의 Awake가 HUD 부품들의 Awake, OnEnable보다
-  먼저 불려야, 부품이 OnEnable에서 받은 참조를 구독할 수 있다. (부품의 Bind는 참조만 저장)
-[승리, 패배 후 흐름] (전투 쪽 API 연결)
-승리, 패배 후 무엇을 할지(자동 진행, 반복 모드, 층 이동)는 전투 쪽 CCombatManager가 정한다. UI는 창만 보여 준다.
-- 확인 창이 필요할 때만 전투 쪽이 요청한다.
-  OnVictoryConfirmRequested(대기 초) → 승리 창 ShowVictory, OnDefeatConfirmRequested(층, 물질, 코어, 대기 초) → 패배 창 ShowDefeat
-- 승리 창에 보여 줄 물질과 코어 수는, 요청보다 먼저 오는 전투 결과(CStageFlowEventChannelSO.OnStageResult)를 받아 두었다가 그대로 넘긴다.
-- 갈 층이 없으면(마지막 층 승리, 첫 층 패배) 창에 그 버튼을 보이지 않게 층이 있는지도 함께 넘긴다.
-- 창에서 고른 결과는 SelectNextStage / SelectRepeatStage / SelectRetryStage / SelectPreviousStage로 넘긴다.
-- "다음 층 도전"(반복 모드에서만 보임)은 ChallengeNextFloor로 넘긴다.
-- 전투 설정(자동 진행, 대기 시간)은 켜질 때 한 번, 바뀔 때마다(CCombatSettings.OnChanged) SetAutoAdvance, SetAutoAdvanceDelay로 넘긴다.
-- 승리한 순간에 나오는 안내가 있으면(CGuideSceneLink.IsVictoryHeld) 승리 창을 열지 않는다.
-  그동안 온 요청은 들고 있다가, 안내가 캠프로 돌아가지 않고 끝나면(OnVictoryReleased) 전투 설정을 되돌리고 그대로 승리 창을 연다.
-- 패배 창의 코어 수는 전투 쪽이 넘기는 값을 그대로 쓴다. (지금은 코어를 주는 로직이 없어 항상 0)
-*/
-#endregion
 /// <summary>
 /// 전투 쪽의 승리, 패배 확인 요청을 받아 결과 창을 열고, 창에서 고른 다음 행동을 전투 매니저에 넘긴다.
 /// 사용 방법

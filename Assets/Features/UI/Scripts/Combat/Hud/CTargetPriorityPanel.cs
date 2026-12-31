@@ -2,21 +2,6 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-#region 상세 설명
-/*
-- 열기, 닫기: "대상 설정" 버튼, Gameplay/Target 입력, 뒤로가기
-- 구성: 위 칸은 전체(모두 한 번에 변경)와 되돌리기, 아래 칸은 동료 슬롯별 카드. 파티원이 없는 슬롯은 자리를 비워 둔다.
-- 전체: 동료들의 값이 모두 같으면 그 값을, 서로 다르면 "혼합 대상"을 보여 준다.
-- 전체를 바꾼 뒤에는 동료 카드를 잠근다. 되돌리기를 누르면 풀린다. 전체의 좌우 버튼은 계속 쓸 수 있다.
-- 되돌리기: 전체를 처음 바꾸기 직전의 값으로 모두 되돌린다. 전투 씬에 있는 동안만 기억하고, 되돌릴 것이 없으면 눌리지 않는다.
-- 창이 열려 있어도 전투는 멈추지 않는다.
-- 동료 카드의 총기 아이콘: 장비 매니저에서 동료가 든 총기를 읽는다. (CEquipmentManager.GetCompanionGunData)
-  전투 중에는 총기를 바꿀 수 없어 창을 펼칠 때만 그린다.
-- 동료 카드: 값은 파티 매니저에 동료별로 읽고 쓴다. (CPartyManager.GetTargetPriority / SetTargetPriority)
-  캠프 편성 화면의 대상 설정 팝업과 같은 값이고, 동료 사격(CCompanionCombatSpawner)이 바로 이 값으로 대상을 고른다.
-- 저장: CPartyManager가 파티 저장 데이터(CPartySaveData.targetPriorities)에 함께 저장한다.
-*/
-#endregion
 /// <summary>
 /// 대상 우선순위 창. "대상 설정" 버튼 아래로 펼쳐지고, 동료마다 노릴 적을 고른다.
 /// 사용 방법

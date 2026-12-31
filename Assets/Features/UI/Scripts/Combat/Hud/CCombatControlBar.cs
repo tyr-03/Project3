@@ -4,20 +4,6 @@ using UnityEngine.UI;
 using TMPro;
 using Cysharp.Threading.Tasks;
 
-#region 상세 설명
-/*
-[배속]
-- 실제 게임 속도는 CCombatTimeScale이 바꾼다. 이 바는 버튼 표시와 저장(CCombatSettings.BattleSpeed)을 맡는다.
-- 씬 전환은 로딩 동안 Time.timeScale을 0으로 두었다가 1로 되돌리므로, Start에서 로딩이 끝나기(시간이 다시 흐르기)를 기다린 뒤 저장된 배속을 적용한다.
-- 버튼을 누를 수 없는 동안(안내가 감춤)은 보통 속도로 두고, 다시 보이면 고른 배속으로 되돌린다.
-- 바가 없어질 때(전투를 떠날 때) 보통 속도로 되돌린다.
-
-[AUTO]
-- 스킬 쪽은 스테이지가 시작될 때마다 자동 시전을 켠다. (CCompanionAutoCaster.BeginBattle)
-  그래서 사용자가 고른 값(CCombatSettings.AutoCast)이 꺼짐이면, 켜졌다는 알림을 받자마자 끈다. 고른 값은 다음 전투에도 이어진다.
-- 버튼을 누를 수 없는 동안(안내가 감춤)은 AUTO를 꺼 두고, 다시 보이면 고른 값으로 되돌린다. 키 입력도 듣지 않는다.
-*/
-#endregion
 /// <summary>
 /// 전투 HUD 오른쪽 위 AUTO, 배속 버튼을 관리하는 스크립트
 /// 사용 방법

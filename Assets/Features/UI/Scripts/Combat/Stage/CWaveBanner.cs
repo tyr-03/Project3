@@ -5,25 +5,6 @@ using UnityEngine.UI;
 using TMPro;
 using Cysharp.Threading.Tasks;
 
-#region 상세 설명
-/*
-[UniTask로 나타남 → 아이콘 깜빡임 → 머무름 → 사라짐]
-연출 흐름은 async 함수 하나(ShowAsync)에 순서대로 적고, await로 한 단계씩 기다린다.
-보여 주는 중에 Show()가 다시 불리면 이전 흐름을 토큰(CancellationTokenSource)으로 끊고 처음부터 다시 시작한다.
-오브젝트가 꺼지면(OnDisable) 같은 토큰으로 끊고, 파괴될 때는 GetCancellationTokenOnDestroy 토큰으로도 끊긴다.
-(두 토큰은 CreateLinkedTokenSource로 하나로 합친다. 예제 CPauseUIBinder_UniTask와 같은 방식)
-
-- 전투 쪽 CCombatManager.OnHordeStarted(호드 지속 초)가 오면 배너를 띄운다. 지속 시간은 배너에 쓰지 않는다.
-- 배너를 보여 주는 중에 호드가 끝나면(OnHordeEnded) 남은 깜빡임을 건너뛰고 사라진다.
-- 엘리트나 보스가 나오면(OnEliteSpawned, OnBossSpawned) 같은 배너로 출현을 알린다. _useEnemyAlert를 켰을 때만 알리고, 끄면 웨이브만 알린다.
-- 알림이 겹치면 보스, 엘리트, 웨이브 순으로 우선한다(EAlertType). 떠 있는 알림보다 낮은 것은 띄우지 않고, 높은 것이 오면 바꾼다.
-  호드가 끝나도 엘리트, 보스 알림은 그대로 둔다.
-- 전투가 끝나거나 새 스테이지가 시작되면 보여 주는 중이어도 바로 숨긴다. (결과 창이나 다음 층에 남지 않게)
-- 글자는 그대로 두고 경고 아이콘만 _blinkCount번 깜빡이고, 머무르는 동안 한 번 더 밝게 남는다.
-- 시간은 실제 시간(unscaled)이다. 경고음이 배속과 일시정지에 상관없이 실제 시간으로 나오므로 배너도 같은 시간을 쓴다.
-- 기본값은 경고음(8.3초, 세 번 울림)에 맞춘 값이다. 울리는 때는 0.4초, 3.1초, 5.7초쯤이고 한 번에 약 1.3초 울린다.
-*/
-#endregion
 /// <summary>
 /// 웨이브가 시작될 때 화면 가운데 위에 배너를 잠깐 보여 준다. 설정에 따라 엘리트, 보스 출현도 알린다.
 /// 사용 방법

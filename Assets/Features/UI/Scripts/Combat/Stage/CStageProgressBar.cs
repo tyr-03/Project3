@@ -4,21 +4,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-- 진행도는 CCombatManager.OnProgressChanged, 층은 OnStageStarted를 받아 그린다.
-- 웨이브, 엘리트, 보스가 나오는 진행도에 해골 아이콘을 놓는다. 지나간 아이콘도 그대로 둔다.
-
-[아이콘 위치를 정하는 규칙]
-- 웨이브: 전투 쪽(CCombatManager)이 호드를 시작하는 규칙과 같다.
-  HordeTriggerProgresses에 값이 있으면 그 목록만 쓰고, 비어 있으면 HordeTriggerProgress 하나를 쓴다.
-- 엘리트, 보스: ScriptedWaves에서 몸집이 커진 적(IsGiant)이 있는 웨이브다. 둘을 가르는 규칙은 CGiantWaveRule에 있다.
-
-[아이콘이 겹칠 때]
-가까워서 겹치는 아이콘은 한 묶음으로 만들어 나란히 놓는다. 묶음의 가운데는 원래 위치들의 평균이다.
-묶음이 옆 묶음과 또 겹치면 합친다.
-*/
-#endregion
 /// <summary>
 /// 전투 HUD 위쪽 가운데 층 표시(B3F)와 적 처치 진행도 바, 웨이브, 엘리트, 보스 아이콘 표시.
 /// 사용 방법

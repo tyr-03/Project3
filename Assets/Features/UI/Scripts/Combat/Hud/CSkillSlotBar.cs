@@ -1,18 +1,6 @@
 using System;
 using UnityEngine;
 
-#region 상세 설명
-/*
-- 편성이 바뀌면(OnSlotsChanged) 칸을 다시 그리고, 쿨타임은 매 프레임 GetCooldownRatio와 GetCooldownRemaining으로 그린다.
-- 칸 클릭과 Gameplay 맵의 Slot1~4 입력은 모두 RequestCast(번호)로 보낸다.
-- 동료는 1~4명이라 빈 칸이 생길 수 있다. 빈 칸은 흐리게 그리고(CSkillSlotView), 클릭과 키 입력은 무시한다.
-  파티 편성은 캠프에서 하므로 전투 중 빈 칸을 눌러 편성 화면을 열지는 않는다.
-- CSkillSlotController에 레거시 Input 단축키 처리(_useHotkeys)가 따로 있어 Slot1~4 입력과 겹친다.
-  _disableLegacyHotkeys를 켜 두면 UseHotkeys를 꺼서 입력을 이 스크립트 한 곳에서만 처리한다.
-  스킬 키 입력은 UI(이 스크립트)가 받고 UseHotkeys는 끈다.
-- 칸의 스킬 그림은 지금 쓰는 성급의 스킬 그림이다. 고르는 규칙은 편성 화면과 같은 CUIArtData.GetSlotSkillIcon에 있다.
-*/
-#endregion
 /// <summary>
 /// 전투 HUD 왼쪽 아래 스킬 칸 4개를 팀원의 CSkillSlotController와 이어 준다. (표시, 클릭과 키 입력 → 스킬 사용)
 /// 사용 방법
