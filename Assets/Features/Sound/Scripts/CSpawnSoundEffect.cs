@@ -14,7 +14,8 @@ public class CSpawnSoundEffect<T> : MonoBehaviour where T : CSpawnSoundEffect<T>
     [SerializeField] protected CSoundControllerEffect _prefab;
 
     [SerializeField] 
-    [Header("사운드 풀 숫자")] protected int _soundCount; 
+    [Header("사운드 풀 숫자")] 
+    [Range(1,15)] protected int _soundCount; 
 
     [SerializeField]
     [Header("중첩 방지 간격")]
@@ -101,6 +102,7 @@ public class CSpawnSoundEffect<T> : MonoBehaviour where T : CSpawnSoundEffect<T>
     /// <param name="name">실행될 클립 이름</param> 
     private async UniTask PlayEffect(Transform transform, string name)
     {
+        //중복 소리일 시에 제한
         if(_lastPlayTimes.ContainsKey(name))
         {
             if(Time.time - _lastPlayTimes[name] < _timeInterval)
@@ -115,9 +117,11 @@ public class CSpawnSoundEffect<T> : MonoBehaviour where T : CSpawnSoundEffect<T>
 
         if (effect == null)
         {
-            return;
+            _pool.ReturnFirst();
+            effect = _pool.Get(transform.position, transform.rotation);
         }
-         
+
+        //번호가 다르면 누군가 ReturnFirst로 가져간 것
         int num = effect.Num = _index;
 
         _index++;
@@ -129,6 +133,7 @@ public class CSpawnSoundEffect<T> : MonoBehaviour where T : CSpawnSoundEffect<T>
 
         effect.Stop();
 
+        //랜덤 피치 조절
         float ranAddPitch = UnityEngine.Random.Range(-_pitchInterval, _pitchInterval);
 
         effect.SetPitch(ranAddPitch);

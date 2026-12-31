@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class CSoundControllerEffect : CSoundController
 {
+    /// <summary>
+    /// 프리팹에 붙일 임시 번호
+    /// </summary>
     [NonSerialized] public int Num;
 
     [SerializeField]

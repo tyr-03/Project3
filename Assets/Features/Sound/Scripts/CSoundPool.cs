@@ -43,7 +43,7 @@ public class CSoundPool<T> where T : Component
     { 
         if(_pool.Count == 0)
         {
-            ReturnFirst();
+            return null;
         }
 
         T item = _pool.Pop();
