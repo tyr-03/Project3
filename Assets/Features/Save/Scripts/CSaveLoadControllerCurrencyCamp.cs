@@ -2,14 +2,13 @@ using UnityEngine;
 
 public class CSaveLoadControllerCurrencyCamp : CSaveLoadController<CCurrencyManager, CCurrencySaveData>
 { 
-    [SerializeField] private CGachaManager _gacha;
-
+    
     // CCurrencyManager.OnSaveRequested 구독 대상 (중복 구독 / 누락 방지)
     private CCurrencyManager _subscribedCurrency;
      
     private void Start()
     {
-        if (CSaveLoadDatas.Instance == null || _gacha == null)
+        if (CSaveLoadDatas.Instance == null)
         {
             Debug.Log("인스펙터 확인");
             return;
@@ -25,19 +24,12 @@ public class CSaveLoadControllerCurrencyCamp : CSaveLoadController<CCurrencyMana
 
     private void OnEnable()
     {
-        SubscribeCurrency();
-
-        _gacha.OnWeaponGacha += SaveData;
-        _gacha.OnCompanionGacha += SaveData; 
+        SubscribeCurrency(); 
     }
 
     private void OnDisable()
     {
-        UnsubscribeCurrency();
-
-        _gacha.OnWeaponGacha -= SaveData;
-        _gacha.OnCompanionGacha -= SaveData;
-       
+        UnsubscribeCurrency(); 
     } 
 
     /// <summary>
@@ -55,7 +47,7 @@ public class CSaveLoadControllerCurrencyCamp : CSaveLoadController<CCurrencyMana
 
         UnsubscribeCurrency();
 
-        currency.OnSaveRequested += SaveData;
+        currency.OnSaveRequested += LateSaveData;
         _subscribedCurrency = currency;
     }
 
@@ -66,7 +58,7 @@ public class CSaveLoadControllerCurrencyCamp : CSaveLoadController<CCurrencyMana
             return;
         }
 
-        _subscribedCurrency.OnSaveRequested -= SaveData;
+        _subscribedCurrency.OnSaveRequested -= LateSaveData;
         _subscribedCurrency = null;
     }
 }

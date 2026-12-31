@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 /// <summary>
@@ -9,8 +10,9 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
 { 
     #region 내부 변수
     protected TSaveData _saveData;
+    protected bool _isSaved;
     #endregion
-     
+
     protected virtual void OnApplicationPause(bool pause)
     {  
         if(!pause || _saveData == null || CSaveLoadManager.Instance == null)
@@ -58,5 +60,33 @@ public class CSaveLoadController<TGameData, TSaveData> : MonoBehaviour
 
         _saveData.RefreshData();
         CSaveLoadManager.Instance.SaveData(_saveData);
+    }
+    
+    protected void LateSaveData()
+    {
+        if(_isSaved)
+        {
+            return;
+        }
+
+        _isSaved = true;
+
+        Save().Forget();
+          
+    }
+
+    private async UniTask Save()
+    {
+        try
+        {
+            await UniTask.WaitForEndOfFrame(this);
+
+            SaveData();
+        }
+
+        finally
+        {
+            _isSaved = false;
+        } 
     }
 }
