@@ -196,7 +196,7 @@ public class CCompanionDetailInfo
             return;
         }
 
-        info.cooldown = skill.cooldown;
+        info.cooldown = data.SkillCooldown;
         info.duration = skill.duration;
         info.effects = CSkillValuePreview.GetEffects(skill, info.star, info.level, data.skillGrowthRate, data.upgradeTable);
         info.selectedSkillStar = skill.ResolveSelectedStar(info.star, selectedSkillStar);
