@@ -17,13 +17,13 @@ MonoBehaviour:
   description: "\uC801\uC5D0\uAC8C \uB370\uBBF8\uC9C0\uB97C \uC900\uB2E4."
   cooldown: 10
   duration: 4
-  value: 90
+  value: 135
   range: 14
   isPassive: 0
   starUnlocks:
   - star: 1
     effect: 9
-    value: 90
+    value: 135
     description: "\uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uC801\uC5D0\uAC8C \uD654\uC0B4 \uD53C\uD574"
     icon: {fileID: 21300000, guid: 8da55ea49d1f4441b85c5cba1f3f3252, type: 3}
     vfx: {fileID: 2457285412779223385, guid: c8b0ea0c5b17ae44c822ed3d10b9b96c, type: 3}
@@ -31,7 +31,7 @@ MonoBehaviour:
     isPassive: 0
   - star: 2
     effect: 10
-    value: 120
+    value: 180
     description: "\uAC00\uAE4C\uC6B4 \uC801 \uC8FC\uBCC0\uC5D0 \uD3ED\uBC1C \uD53C\uD574"
     icon: {fileID: 21300000, guid: 991830e5a4084f96a9ef1b22a8516f5d, type: 3}
     vfx: {fileID: 2457285412779223385, guid: 6795531b2ad890246a47816714b40274, type: 3}
@@ -39,7 +39,7 @@ MonoBehaviour:
     isPassive: 0
   - star: 3
     effect: 11
-    value: 18
+    value: 27
     description: "\uC8FC\uBCC0 \uC801\uC5D0\uAC8C \uBC14\uB78C \uC9C0\uC18D \uD53C\uD574"
     icon: {fileID: 21300000, guid: 5cdfe5aa7bdb496487e05ae95c4ad693, type: 3}
     vfx: {fileID: 2457285412779223385, guid: ae987e458c6961142a1ad5b9faf49251, type: 3}

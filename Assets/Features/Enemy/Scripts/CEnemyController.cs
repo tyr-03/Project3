@@ -1,10 +1,9 @@
 using System;
-using TMPro;
 using UnityEngine;
 
 public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEffectTarget, ISlowable
 {
-    private enum EEnemyState
+    private enum EEnemyState    
     {
         Spawn,
         Move,
@@ -60,6 +59,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
     private static readonly int _glTFBaseColorId = Shader.PropertyToID("baseColorFactor");
     private static readonly int _animStunHash = Animator.StringToHash("IsStunned");
     private static readonly int _animIsGroggyHash = Animator.StringToHash("IsGroggy");
+    private static readonly int _animMoveStateHash = Animator.StringToHash("Move");
 
     private CEnemyDataSO _data;
     private EnemyStatData _runtimeStat;
@@ -163,6 +163,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         if (_animator != null)
         {
             _animator.applyRootMotion = false;
+            _animator.keepAnimatorStateOnDisable = true;
         }
 
         CacheDefaults();
@@ -232,7 +233,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         }
         else
         {
-            ClearVisualTint(true);
+            ClearVisualTint();
         }
 
         float giantRangeBonus = Mathf.Max(0.0f, scaleMult - 1.0f) * 0.45f;
@@ -273,10 +274,12 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             _hitCollider.enabled = true;
         }
 
+        CacheAnimatorParameters();
+        ApplyAnimationVariation();
         ResetAnimatorState();
         SetState(EEnemyState.Move);
-        ApplyAnimationVariation();
         RefreshGroggyAnimation();
+
         OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
         OnArmorChanged?.Invoke(_currentArmor, _maxArmor);
         OnTargetedChanged?.Invoke(false);
@@ -313,17 +316,29 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _isStunned = false;
         _hasCorridorBounds = false;
 
-        if (_animator != null && _hasStunParam) _animator.SetBool(_animStunHash, false);
-        if (_animator != null && _hasIsGroggyParam)
+        if (_animator != null)
         {
-            _animator.SetBool(_animIsGroggyHash, false);
+            _animator.ResetTrigger(_animAttackHash);
+            _animator.ResetTrigger(_animDieHash);
+
+            if (_hasStunParam)
+            {
+                _animator.SetBool(_animStunHash, false);
+            }
+
+            if (_hasIsGroggyParam)
+            {
+                _animator.SetBool(_animIsGroggyHash, false);
+            }
+
+            _animator.speed = 1.0f;
         }
 
         if (_isDefaultsCached)
         {
             transform.localScale = _defaultLocalScale;
             _runtimeSeparationRadius = _separationRadius;
-            ClearVisualTint(true);
+            ClearVisualTint();
         }
 
         if (_hitCollider != null)
@@ -699,9 +714,13 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             return;
         }
 
+        float remainingDamage = context.FinalDamage;
+
         if (_currentArmor > 0.0f)
         {
-            _currentArmor = Mathf.Max(0.0f, _currentArmor - context.FinalDamage);
+            float absorbed = Mathf.Min(_currentArmor, remainingDamage);
+            _currentArmor -= absorbed;
+            remainingDamage -= absorbed;
             OnArmorChanged?.Invoke(_currentArmor, _maxArmor);
 
             if (_currentArmor <= 0.0f)
@@ -710,8 +729,11 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             }
         }
 
-        _currentHp = Mathf.Max(0.0f, _currentHp - context.FinalDamage);
-        OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
+        if (remainingDamage > 0.0f)
+        {
+            _currentHp = Mathf.Max(0.0f, _currentHp - remainingDamage);
+            OnHpChanged?.Invoke(_currentHp, _runtimeStat.MaxHp);
+        }
 
         if(CSpawnSoundEffectEnemy.Instance != null && _currentHp > 0f)
         {
@@ -794,9 +816,7 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
         _armorBreakEndTime = Time.time + _breakDuration;
 
         ApplyStun(_breakDuration);
-        RefreshGroggyAnimation();
         OnArmorBroken?.Invoke(_breakDuration);
-        Debug.Log($"아머 파괴! {_breakDuration:F1}초 그로기 + 받는 피해 x{_breakDamageMultiplier:F1}");
     }
 
     public void ApplyKnockback(Vector3 direction, float distance)
@@ -935,7 +955,8 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             return;
         }
 
-        _animator.speed = (_state == EEnemyState.Dead || IsGroggyAnimActive) ? 1.0f : _baseAnimSpeed * _moveSpeedMultiplier;
+        bool isStunOrGroggy = IsGroggyAnimActive || (_hasStunParam && IsAlive && _isStunned);
+        _animator.speed = (_state == EEnemyState.Dead || isStunOrGroggy) ? 1.0f : _baseAnimSpeed * _moveSpeedMultiplier;
     }
 
     private void ResetAnimatorState()
@@ -945,8 +966,31 @@ public class CEnemyController : MonoBehaviour, IDamageable, IPoolable, IStatusEf
             return;
         }
 
-        _animator.Rebind();
-        _animator.Update(0.0f);
+        _animator.ResetTrigger(_animAttackHash);
+        _animator.ResetTrigger(_animDieHash);
+        _animator.SetBool(_animIsMovingHash, true);
+
+        if (_hasStunParam)
+        {
+            _animator.SetBool(_animStunHash, false);
+        }
+
+        if (_hasIsGroggyParam)
+        {
+            _animator.SetBool(_animIsGroggyHash, false);
+        }
+
+        if (_animator.HasState(0, _animMoveStateHash))
+        {
+            float startNormalizedTimie = _hasAnimOffsetParam ? 0.0f : UnityEngine.Random.value;
+            _animator.Play(_animMoveStateHash, 0, startNormalizedTimie);
+            _animator.Update(0.0f);
+        }
+        else
+        {
+            _animator.Rebind();
+            _animator.Update(0.0f);
+        }
     }
 
     private void RefreshGroggyAnimation()

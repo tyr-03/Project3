@@ -84,7 +84,7 @@ public class CSkillInfoPopup : CUIWindow
 
         if (!info.isPassive)
         {
-            AddCastRows(info, data.skill);
+            AddCastRows(info, data);
         }
 
         DrawRows(info.rows);
@@ -112,13 +112,13 @@ public class CSkillInfoPopup : CUIWindow
     }
 
     // 직접 쓰는 스킬에만 있는 값
-    private static void AddCastRows(CSkillInfo info, CSkillData skill)
+    private static void AddCastRows(CSkillInfo info, CCompanionData data)
     {
-        AddRow(info, CooldownName, CSkillValuePreview.FormatValue(SkillValueKind.Seconds, skill.cooldown));
+        AddRow(info, CooldownName, CSkillValuePreview.FormatValue(SkillValueKind.Seconds, data.SkillCooldown));
 
-        if (skill.range > 0f)
+        if (data.skill.range > 0f)
         {
-            AddRow(info, RangeName, skill.range.ToString(RangeFormat));
+            AddRow(info, RangeName, data.skill.range.ToString(RangeFormat));
         }
     }
 

@@ -15,8 +15,9 @@ MonoBehaviour:
   _floorIndex: 7
   _targetKillCount: 90
   _maxActiveEnemies: 50
-  _enemyStatMultiplier: 2.5
+  _enemyStatMultiplier: 2.2
   _baseSpawnInterval: 0.65
+  _stopNormalSpawnAfterKillGoal: 1
   _hordeTriggerProgress: 0.55
   _hordeTriggerProgresses: []
   _hordeSpawnInterval: 0.25
@@ -46,6 +47,11 @@ MonoBehaviour:
       GoldMultiplier: 0
       UseTintColor: 0
       TintColor: {r: 0, g: 0, b: 0, a: 0}
+      ArmorRatio: 0
+      ArmorDamageReduction: 0.3
+      BreakDuration: 2
+      BreakDamageMultiplier: 1.5
+      ClearTargetRule: 0
     - EnemyData: {fileID: 11400000, guid: 0e7952eff93aaaf44829f76b6b552720, type: 2}
       Count: 3
       Layout: 1
@@ -57,6 +63,11 @@ MonoBehaviour:
       GoldMultiplier: 0
       UseTintColor: 0
       TintColor: {r: 0, g: 0, b: 0, a: 0}
+      ArmorRatio: 0
+      ArmorDamageReduction: 0.3
+      BreakDuration: 2
+      BreakDamageMultiplier: 1.5
+      ClearTargetRule: 0
   _clearCoreReward: 75
   _clearTicketReward: 0
   _unlockFeatureId: 
