@@ -1,12 +1,5 @@
 using UnityEngine;
 
-#region 상세 설명
-/*
-[CPauseMenu와 나눈 이유]
-일시정지 메뉴는 "화면"만 맡고, 게임 시간을 멈추는 일은 이 컴포넌트가 맡는다.
-멈춤은 CCombatTimeScale의 AddPause와 RemovePause로 알린다. 배속과 같은 곳에서 Time.timeScale을 정하므로, 풀면 멈추기 전 배속으로 돌아간다.
-*/
-#endregion
 /// <summary>
 /// 일시정지 메뉴가 열리고 닫힐 때 게임 시간을 멈추고 되돌린다.
 /// 사용 방법

@@ -2,18 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-#region 상세 설명
-/*
-PlayerPrefs.SetXxx()는 값을 메모리에 "기록"만 하고, 실제 디스크 저장은 PlayerPrefs.Save() 때 한다.
-슬라이더를 움직일 때마다 디스크에 쓰면 느리므로, Set 메서드는 기록 + 즉시 적용만 하고
-설정 패널이 닫힐 때 Save()로 한 번에 저장한다.
-(static 클래스라 오브젝트 없이 CGameSettings.SetMasterVolume(0.5f)처럼 바로 부른다)
-
-- 저장된 값이 없으면 프로젝트 기본 설정을 그대로 사용한다.
-- 전체 음량은 AudioListener, 배경음과 효과음은 CSoundManager의 믹서에 적용한다. 믹서의 Master는 쓰지 않는다.
-  (둘 다 줄이면 전체 음량이 두 번 적용된다)
-*/
-#endregion
 /// <summary>
 /// 게임 설정(오디오 음량, 해상도, 전체 화면, 수직 동기화, 프레임 제한) 값을 기록하고 게임에 적용한다.
 /// 사용 방법
