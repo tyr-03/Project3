@@ -1,13 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-#region 상세 설명
-/*
-PlayerPrefs에 id를 이어 붙인 글자 하나로 저장한다. (예: camp_first|summon)
-매 프레임 확인하므로 처음 한 번만 읽어 목록으로 들고 있는다.
-세이브 파일과 따로 저장되므로 새 게임을 시작할 때 Clear로 함께 지운다.
-*/
-#endregion
 /// <summary>
 /// 어떤 안내와 가이드를 봤는지 기억한다.
 /// 사용 방법

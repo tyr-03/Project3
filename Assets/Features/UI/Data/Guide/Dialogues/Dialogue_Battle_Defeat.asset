@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0b493262a8996e47a637db0dd358845, type: 3}
+  m_Name: Dialogue_Battle_Defeat
+  m_EditorClassIdentifier: 
+  _lines:
+  - speaker: {fileID: 11400000, guid: cee60806984e0c64aa3fbd91e8101d50, type: 2}
+    expression: 2
+    text: "\uC18C\uC7A5\uB2D8, \uC54C\uD30C\uAC00 \uB354\uB294 \uBC84\uD2F0\uC9C0 \uBABB\uD574\uC694!"
+  - speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+    expression: 2
+    text: "\uAC70\uAE30\uAE4C\uC9C0\uB2E4. \uC54C\uD30C, \uBB3C\uB7EC\uB098\uB77C."
+  - speaker: {fileID: 11400000, guid: 48e48e1717491114e90e7f2527f0613a, type: 2}
+    expression: 0
+    text: "\uC9C0\uAE08 \uD654\uB825\uC73C\uB85C\uB294 \uBB34\uB9AC\uB2E4. \uC5F0\uAD6C\uC2E4\uC5D0\uC11C \uACF5\uACA9\uB825\uBD80\uD130 \uAC15\uD654\uD574\uB77C."

@@ -1,0 +1,102 @@
+﻿using System.Collections;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// <summary>
+/// 오브젝트가 켜질 때 키보드, 게임패드로 바로 조작할 수 있도록 첫 UI를 선택한다.
+/// 사용 방법
+///  - 창(패널) 루트에 붙인다. _first에 처음 고를 UI를 넣고, 비우면 자식 중 처음으로 선택할 수 있는 UI를 고른다.
+///  - 위에 겹쳐 뜨는 창이면 _restoreOnDisable을 켠다. 닫힐 때 열기 전 선택으로 되돌린다.
+/// </summary>
+public class CSelectOnEnable : MonoBehaviour
+{
+    #region 인스펙터
+    [SerializeField] private Selectable _first;
+    [SerializeField] private bool _restoreOnDisable;
+    #endregion
+
+    #region 내부 변수
+    private GameObject _previous;   // 켜지기 직전에 선택돼 있던 UI
+    #endregion
+
+    #region 이벤트 함수
+    private void OnEnable()
+    {
+        if (EventSystem.current == null)
+        {
+            return;
+        }
+
+        // 되돌릴 대상은 켜지는 순간의 선택
+        _previous = EventSystem.current.currentSelectedGameObject;
+
+        StartCoroutine(SelectNextFrame());
+    }
+
+    private void OnDisable()
+    {
+        // 코루틴은 오브젝트가 꺼지면 자동으로 멈춤
+        if (!_restoreOnDisable || EventSystem.current == null)
+        {
+            return;
+        }
+
+        // 되돌릴 UI가 아직 보이고 누를 수 있을 때만 (메뉴 전체가 닫히는 중이면 안 함)
+        if (CUISelection.CanSelect(_previous))
+        {
+            CUISelection.Select(_previous);
+        }
+    }
+    #endregion
+
+    /// <summary>
+    /// 처음 고를 UI를 바꾼다. 켜진 프레임에 부르면 이번 선택부터 적용된다. (선택은 다음 프레임에 하므로)
+    /// </summary>
+    public void SetFirst(Selectable first)
+    {
+        _first = first;
+    }
+
+    /// <summary>
+    /// 한 프레임 기다린 뒤 첫 UI를 선택한다.
+    /// </summary>
+    private IEnumerator SelectNextFrame()
+    {
+        // 같은 프레임에 켜진 자식 버튼들의 OnEnable이 끝나도록 한 프레임 대기
+        yield return null;
+
+        // 기다리는 사이 EventSystem이 사라졌을 수 있어 다시 확인
+        if (EventSystem.current == null)
+        {
+            yield break;
+        }
+
+        // 인스펙터의 첫 UI를 쓸 수 있으면 그것, 아니면 자식 중에서
+        Selectable target = CUISelection.CanSelect(_first) ? _first : FindFirst();
+
+        if (target != null)
+        {
+            CUISelection.Select(target.gameObject);
+        }
+    }
+
+    /// <summary>
+    /// 자식 중에서 지금 선택할 수 있는 첫 번째 UI를 찾는다. 없으면 null.
+    /// </summary>
+    private Selectable FindFirst()
+    {
+        // Hierarchy 위에서 아래 순서
+        Selectable[] selectables = GetComponentsInChildren<Selectable>();
+
+        foreach (Selectable selectable in selectables)
+        {
+            if (CUISelection.CanSelect(selectable))
+            {
+                return selectable;
+            }
+        }
+
+        return null;
+    }
+}

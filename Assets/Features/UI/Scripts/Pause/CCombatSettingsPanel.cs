@@ -3,14 +3,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-#region 상세 설명
-/*
-- 대기 시간은 ‹ › 버튼(또는 값 버튼)으로 즉시 / 5초 / 10초 중에서 고른다.
-- 패널이 켜질 때마다 저장된 값을 UI에 채우고, 꺼질 때 바뀐 값을 저장한다.
-- 방향 입력 이동은 이 패널의 줄 사이로만 정해 둔다. 자동 이동에 맡기면 왼쪽 메뉴 열로 빠질 수 있다.
-- 값을 바꾸면 CCombatSettings.OnChanged가 나가고, CCombatUIBinder가 받아 전투 매니저(SetAutoAdvance, SetAutoAdvanceDelay)에 넘긴다.
-*/
-#endregion
 /// <summary>
 /// 전투 설정 패널(자동 진행 켜기와 끄기, 다음 스테이지까지 대기 시간, 튜토리얼 자동 넘기기).
 /// 사용 방법
@@ -116,11 +108,6 @@ public class CCombatSettingsPanel : MonoBehaviour
     {
         int count = CCombatSettings.AutoAdvanceDelays.Length;
 
-        /*
-        순환 인덱스: (현재 + 방향 + 개수) % 개수
-        - 마지막에서 +1 → 처음, 처음에서 -1 → 마지막
-        - 개수를 더해 음수가 되지 않게 함
-        */
         _delayIndex = (_delayIndex + direction + count) % count;
         CCombatSettings.AutoAdvanceDelay = CCombatSettings.AutoAdvanceDelays[_delayIndex];
         RefreshDelayRow();
