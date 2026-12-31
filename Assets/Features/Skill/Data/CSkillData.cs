@@ -13,7 +13,7 @@ public class CSkillData : ScriptableObject, IDataId
     [TextArea] public string description;
 
     [Header("기본 수치")]
-    public float cooldown = 10f;   // 초
+    public float cooldown = 10f;   // 초. 등급별 감소 전 기본값 (실제 쿨타임은 CCompanionData.SkillCooldown)
     public float duration = 0f;    // 초 (쉴드, 장판 등)
     public float value = 0f;       // 기본 효과 수치 (회복량/데미지 등)
     public float range = 0f;       // 효과 범위

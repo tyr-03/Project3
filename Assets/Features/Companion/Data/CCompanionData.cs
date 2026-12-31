@@ -20,10 +20,20 @@ public class CCompanionData : CUpgradableData
 	public StatBlock baseStat;
 	[Tooltip("등급별 스킬 수치 증가율 (레벨당")]
 	public float skillGrowthRate = 0.05f;
+	[Tooltip("등급별 스킬 쿨타임 감소 비율 (0.3 = 30% 짧아짐). 기본 쿨타임은 스킬 데이터(CSkillData.cooldown)")]
+	[Range(0f, 0.9f)] public float skillCooldownReduction = 0f;
 
 	[Header("전투")]
 	[Tooltip("전투 발사 지점 프리팹 (루트에 CWeaponShooter, 자식에 Muzzle, 외형 없음). 비우면 CCompanionCombatSpawner의 기본 프리팹 사용")]
 	public GameObject battlePrefab;
+	#endregion
+
+	#region 프로퍼티
+	/// <summary>
+	/// 이 동료의 실제 스킬 쿨타임 (초) = 스킬 기본 쿨타임 x (1 - 등급별 감소 비율). 스킬이 없으면 0
+	/// 전투와 쿨타임 표시는 CSkillData.cooldown 대신 이 값을 사용
+	/// </summary>
+	public float SkillCooldown => skill != null ? skill.cooldown * (1f - skillCooldownReduction) : 0f;
 	#endregion
 
 }

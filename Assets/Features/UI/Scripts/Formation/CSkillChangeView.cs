@@ -49,7 +49,7 @@ public class CSkillChangeView : MonoBehaviour
         gameObject.SetActive(true);
         UsingStar = owned.GetSkillStar(data.skill);
         _cooldownRow.SetActive(!data.skill.isPassive);
-        _cooldownLabel.text = string.Format(CooldownFormat, data.skill.cooldown);
+        _cooldownLabel.text = string.Format(CooldownFormat, data.SkillCooldown);
 
         for (int i = 0; i < _cards.Length; i++)
         {
