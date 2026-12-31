@@ -23,6 +23,7 @@ public class CGuideTopicRow : MonoBehaviour, ISelectHandler
 
     #region 프로퍼티
     public CGuideTopicData Topic { get; private set; }
+    public Button Button { get; private set; }
     #endregion
 
     #region 이벤트 함수
@@ -35,6 +36,8 @@ public class CGuideTopicRow : MonoBehaviour, ISelectHandler
             enabled = false;
         }
         #endregion
+
+        Button = GetComponent<Button>();
     }
     #endregion
 
