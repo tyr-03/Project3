@@ -252,7 +252,7 @@ public class CElevatorScreen : CCampScreen
         // 사운드 매니저는 타이틀 씬에서 시작해야 있으므로, 없으면 소리만 건너뛴다
         if (CSoundControllerUI.Instance != null)
         {
-            CSoundControllerUI.Instance.PlayUISound(EUISound.Elevator);
+            CSoundControllerUI.Instance.PlaySound(EUISound.Elevator);
         }
 
         CSceneManager.Instance.LoadScene(ESceneName.Stage);
